@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-aot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          global-json-file: global.json
+      - run: dotnet tool restore
+      - run: dotnet restore Mauve.Rpc.slnx --locked-mode
+      - run: dotnet build Mauve.Rpc.slnx -c Release --no-restore
+      - run: dotnet test Mauve.Rpc.slnx -c Release --no-build -- --ignore-exit-code 8
+      - run: dotnet tool run governance -- repo validate .
+      - run: dotnet publish src/Mauve.Rpc.Cli -c Release -r linux-x64 -p:PublishAot=true -p:MauveAotPublish=true -p:RestoreLockedMode=false -o artifacts/aot
+      - run: ./artifacts/aot/Mauve.Rpc.Cli

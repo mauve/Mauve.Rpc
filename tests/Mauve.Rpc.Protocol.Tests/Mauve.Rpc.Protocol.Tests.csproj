@@ -1,0 +1,11 @@
+﻿<Project Sdk="MSTest.Sdk/4.5.3">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Mauve.Governance.Testing.MSTest" Version="0.22.0" />
+    <PackageReference Include="Mauve.Governance.Testing.Analyzers" Version="0.22.0" PrivateAssets="all" />
+    <ProjectReference Include="../../src/Mauve.Rpc.Protocol/Mauve.Rpc.Protocol.csproj" />
+  </ItemGroup>
+</Project>

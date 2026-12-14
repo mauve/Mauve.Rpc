@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net11.0": {
+      "Mauve.Cli": {
+        "type": "Direct",
+        "requested": "[1.1.0, )",
+        "resolved": "1.1.0",
+        "contentHash": "IPPjz5qsJIV/jOWbmFXWA97SnXXHUZHqJEjHmWeeEVPvrA1c6TTmytISig4ouzY0ZyR+QXbJb9IStOe1FBZ3Mg=="
+      },
+      "Mauve.Governance.Logging.Analyzers": {
+        "type": "Direct",
+        "requested": "[0.22.0, )",
+        "resolved": "0.22.0",
+        "contentHash": "8yx1+HJW471nWAWqyEWix9c+onZ7ae9j8GIwg6fd+yLMEGYncPEWN5YyOCmuYMfkEnCr9A5U8KgGpcpQYSXsDw=="
+      },
+      "Microsoft.NET.ILLink.Tasks": {
+        "type": "Direct",
+        "requested": "[11.0.0, )",
+        "resolved": "11.0.0",
+        "contentHash": "gK2aq4XvChj5kvozpPHrkfKkr7zc5Z4xoTrJb4GPZzDEPMlCk0TX632bwY3LsWcX2UVcVRQBBGzsBGC2lq6YhA=="
+      },
+      "mauve.rpc.protocol": {
+        "type": "Project"
+      }
+    }
+  }
+}

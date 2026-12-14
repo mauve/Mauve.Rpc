@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Mauve.Rpc.Cli/Mauve.Rpc.Cli.csproj" />
+    <Project Path="src/Mauve.Rpc.Protocol/Mauve.Rpc.Protocol.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Mauve.Rpc.Protocol.Tests/Mauve.Rpc.Protocol.Tests.csproj" />
+  </Folder>
+</Solution>
