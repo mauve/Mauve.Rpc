@@ -84,17 +84,18 @@ valid non-deterministic CBOR that otherwise satisfies this specification.
 A writer MUST NOT emit duplicate keys in a header map.
 
 A reader MUST match defined message-header and payload-header field names
-case-sensitively. A reader MUST ignore unrecognized fields. When a header map
-contains duplicate keys, a reader MUST use the last value for that key.
-A writer MUST omit an optional field when it has no value. A reader MUST
-reject CBOR null for a known optional field.
+case-sensitively. A reader MUST reject a header map containing identical
+text keys, including unrecognized keys. A reader MUST ignore unrecognized
+fields otherwise. A writer MUST omit an optional field when it has no value.
+A reader MUST reject CBOR null for a known optional field.
 
 **Security:** Header boundaries and schema checks prevent ambiguous parsing.
 Unknown fields remain untrusted input even when ignored.
 
 **Acceptance:** Planned tests cover deterministic output, valid
-non-deterministic input, unknown fields, duplicate keys, null optional
-fields, non-text keys, malformed CBOR, and bytes outside the enclosed map.
+non-deterministic input, unknown fields, rejection of identical text keys
+in message and payload headers, null optional fields, non-text keys,
+malformed CBOR, and bytes outside the enclosed map.
 
 ### FEAT-0001-004 - Message header
 
@@ -136,8 +137,9 @@ Each key in `headers` MUST be a nonempty ASCII HTTP field-name token as
 defined by `field-name` and `token` in
 [RFC 9110, sections 5.1 and 5.6.2](https://www.rfc-editor.org/rfc/rfc9110).
 Custom header names MUST be compared using ASCII case-insensitive comparison.
-A writer MUST NOT emit names that compare equal. A reader MUST use the last
-value when custom header names compare equal, even if their casing differs.
+A writer MUST NOT emit names that compare equal. A reader MUST reject
+identical text keys in the `headers` map. When differently spelled custom
+header names compare equal, a reader MUST use the last value in map order.
 
 Each custom header value MUST be one of:
 
@@ -157,8 +159,9 @@ tags 2 and 3. A reader MUST reject invalid custom header names.
 interpretation. Native CBOR integer values can exceed signed 64-bit ranges;
 implementations must not silently truncate them.
 
-**Acceptance:** Planned tests cover ASCII token syntax, case-insensitive
-collisions, each supported type, integer limits, non-finite floats, offset
+**Acceptance:** Planned tests cover ASCII token syntax, rejection of
+identical text keys, case-insensitive collisions between differently spelled
+names, each supported type, integer limits, non-finite floats, offset
 date-times, unsupported values, and bignum rejection.
 
 ### FEAT-0001-007 - Payload headers and content
