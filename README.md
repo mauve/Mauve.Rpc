@@ -8,6 +8,9 @@ implemented yet.
 - `tests/Mauve.Rpc.Protocol.Tests`: MSTest / Microsoft.Testing.Platform
   project referencing the protocol library. It contains no product tests yet.
 
+The [runtime compatibility and performance policy](docs/Policies/POL-0001-Runtime-Compatibility-And-Performance.md)
+sets the .NET 11, NativeAOT and copy-avoidance expectations for contributors.
+
 ## Local verification
 
 Install .NET SDK 11.0.100 and a NativeAOT toolchain for your platform. On Linux,
