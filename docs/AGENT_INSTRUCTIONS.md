@@ -7,6 +7,7 @@ required ADRs, test conventions, build commands and local policies. The
 [Mauve.Governance Policy](../governance.md) still applies and a rule documented
 here is not enforced until its own validator or required gate exists.
 
-Target .NET 11 and preserve NativeAOT compatibility for the protocol library
-and CLI. Add feature requirements and MSTest/MTP behavioral tests alongside
-new functionality. See the root README for local verification commands.
+Follow the [runtime compatibility and performance policy](Policies/POL-0001-Runtime-Compatibility-And-Performance.md)
+for .NET 11, NativeAOT and copy avoidance. Add feature requirements and
+MSTest/MTP behavioral tests alongside new functionality. See the root README
+for local verification commands.
