@@ -26,6 +26,16 @@ outcomes. Follow the [installed Governance policy](../governance.md).
 | FEAT-0003-002 | portable automated | [PushParserTests](../tests/Mauve.Rpc.Protocol.Tests/PushParserTests.cs) | Maintainers | portable | .NET SDK | None |
 | FEAT-0003-003 | portable automated | [PushParserTests](../tests/Mauve.Rpc.Protocol.Tests/PushParserTests.cs) | Maintainers | portable | .NET SDK | None |
 | FEAT-0003-004 | portable automated | [PushParserTests](../tests/Mauve.Rpc.Protocol.Tests/PushParserTests.cs) | Maintainers | portable | .NET SDK | None |
+| FEAT-0004-001 | portable automated | [TransportTests](../tests/Mauve.Rpc.Tests/TransportTests.cs) | Maintainers | portable | .NET SDK | None |
+| FEAT-0004-002 | portable automated | [TransportTests](../tests/Mauve.Rpc.Tests/TransportTests.cs) | Maintainers | portable | Loopback TCP | None |
+| FEAT-0004-003 | portable automated | [TransportTests](../tests/Mauve.Rpc.Tests/TransportTests.cs) | Maintainers | portable | Unix-domain socket support | Unsupported platforms are unavailable, not passing |
+| FEAT-0005-001 | portable automated | [RpcTests](../tests/Mauve.Rpc.Tests/RpcTests.cs) | Maintainers | portable | .NET SDK | None |
+| FEAT-0005-002 | portable automated | [RpcTests](../tests/Mauve.Rpc.Tests/RpcTests.cs) | Maintainers | portable | Loopback TCP | None |
+| FEAT-0005-003 | portable automated | [RpcTests](../tests/Mauve.Rpc.Tests/RpcTests.cs) | Maintainers | portable | Loopback TCP | None |
+| FEAT-0005-004 | portable automated | [BidirectionalTests](../tests/Mauve.Rpc.Tests/BidirectionalTests.cs) | Maintainers | portable | Loopback TCP; native procedure also exercises reverse requests | None |
+| FEAT-0006-001 | portable automated | [CliTests](../tests/Mauve.Rpc.Cli.Tests/CliTests.cs) | Maintainers | portable | Built executable; TCP and Unix sockets | None |
+| FEAT-0006-002 | portable automated | [CliTests](../tests/Mauve.Rpc.Cli.Tests/CliTests.cs) | Maintainers | portable | .NET SDK | None |
+| FEAT-0006-003 | portable automated | [CliTests](../tests/Mauve.Rpc.Cli.Tests/CliTests.cs) | Maintainers | portable | NativeAOT verification also requires the README procedure and native toolchain | JIT runs alone do not prove native execution |
 
 Use one row for each validation method. The method must be one of
 **missing**, **manual**, **portable automated**,

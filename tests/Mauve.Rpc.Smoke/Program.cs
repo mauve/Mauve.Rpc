@@ -1,0 +1,209 @@
+using System.Buffers;
+using System.Diagnostics;
+using System.Net.Sockets;
+using System.Text;
+using System.Text.Json;
+using Mauve.Rpc;
+using Mauve.Rpc.Cli;
+using Mauve.Rpc.Protocol;
+using Mauve.Rpc.Transport;
+
+namespace Mauve.Rpc.Smoke;
+
+internal static class Program
+{
+    private static async Task<int> Main(string[] args)
+    {
+        using var lifetime = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        await VerifyTypedRequestAsync("tcp://127.0.0.1:0/", lifetime.Token);
+        if (args.Length != 1)
+        {
+            throw new ArgumentException("Supply the CLI executable path for process verification.");
+        }
+
+        await VerifyCliAsync(args[0], "tcp://127.0.0.1:0/", lifetime.Token);
+        if (!Socket.OSSupportsUnixDomainSockets)
+        {
+            throw new PlatformNotSupportedException("The complete smoke run requires Unix-domain sockets.");
+        }
+
+        string path = Path.Combine(Path.GetTempPath(), $"rpc-smoke-{Guid.NewGuid():N}.sock");
+        try
+        {
+            await VerifyTypedRequestAsync($"unix://{path}", lifetime.Token);
+            File.Delete(path);
+            await VerifyCliAsync(args[0], $"unix://{path}", lifetime.Token);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+
+        Console.WriteLine("Passed: bidirectional typed requests and real CLI exchanges over TCP and Unix.");
+        return 0;
+    }
+
+    private static async Task VerifyTypedRequestAsync(string endpoint, CancellationToken cancellationToken)
+    {
+        var serializer = new SmokeSerializer();
+        var arguments = new SmokeArguments();
+        ReadOnlyMemory<byte> bytes = new byte[] { 0xa0 };
+        await using ITransportListener listener = CliTransport.Listen(new Uri(endpoint));
+        await using var server = new RpcServer(listener)
+        {
+            OnError = error => throw new InvalidOperationException("Typed smoke session failed.", error),
+            OnSessionAsync = (session, _) =>
+            {
+                session.OnRequestAsync = async (request, respond, token) =>
+                {
+                    Message reverse = await session.Request("/reverse", "", new byte[26], [],
+                        new ReadOnlyMemory<byte>(request.Payloads[0].Content.ToArray()), [], token);
+                    Require(reverse.MessageId == request.MessageId, "Independent request ID spaces did not overlap.");
+                    await respond(200, reverse.Payloads, [], token);
+                };
+                return Task.CompletedTask;
+            }
+        };
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        Task run = server.RunAsync(stop.Token);
+        await using (var client = new RpcClient(await CliTransport.ConnectAsync(listener.Endpoint, cancellationToken),
+            serializer: serializer,
+            onRequestAsync: (request, respond, token) => respond(200, request.Payloads, [], token)))
+        {
+            Message response = await client.Request("/typed", "", new byte[26], [], arguments, [], cancellationToken);
+            Require(response.Payloads[0].Content.ToArray().AsSpan().SequenceEqual(bytes.Span), "Typed request bytes changed.");
+        }
+
+        await stop.CancelAsync();
+        await run;
+    }
+
+    private static async Task VerifyCliAsync(string executable, string endpoint, CancellationToken cancellationToken)
+    {
+        using Process server = Start(executable, "server", endpoint);
+        Task<string> errors = server.StandardError.ReadToEndAsync(cancellationToken);
+        try
+        {
+            string? ready = await server.StandardOutput.ReadLineAsync(cancellationToken);
+            Require(ready is not null && ready.StartsWith("Listening ", StringComparison.Ordinal), "Server did not report readiness.");
+            string bound = ready!["Listening ".Length..];
+            var hello = await RunAsync(executable, cancellationToken, "client", bound, "/hello");
+            Require(hello.ExitCode == 0 && hello.Output.Contains("Status: 200", StringComparison.Ordinal) &&
+                hello.Output.Contains("body (text/plain): hello", StringComparison.Ordinal), "CLI hello failed.");
+            var error = await RunAsync(executable, cancellationToken, "client", bound, "/error");
+            Require(error.ExitCode != 0 && error.Output.Contains("Status: 500", StringComparison.Ordinal), "CLI error failed.");
+            var unknown = await RunAsync(executable, cancellationToken, "client", bound, "/missing");
+            Require(unknown.ExitCode != 0 && unknown.Output.Contains("Status: 404", StringComparison.Ordinal), "CLI 404 failed.");
+            foreach (string? payload in new string?[] { null, "", "hello \u00e9\n\u001b[31m" })
+            {
+                string[] command = payload is null ? ["client", bound, "/echo"] : ["client", bound, "/echo", payload];
+                var echo = await RunAsync(executable, cancellationToken, command);
+                Require(echo.ExitCode == 0 && !echo.Output.Contains('\u001b'), "CLI echo failed or emitted a terminal escape.");
+                string line = echo.Output.Split('\n').Single(value => value.StartsWith("body (text/plain): ", StringComparison.Ordinal));
+                string description = JsonSerializer.Deserialize(line["body (text/plain): ".Length..].Insert(0, "\"") + "\"",
+                    SmokeJsonContext.Default.String)!;
+                using JsonDocument document = JsonDocument.Parse(description);
+                JsonElement payloads = document.RootElement.GetProperty("payloads");
+                Require(payloads.GetArrayLength() == (payload is null ? 1 : 2), "CLI payload presence mismatch.");
+                if (payload is not null)
+                {
+                    Require(Encoding.UTF8.GetString(payloads[1].GetProperty("contentBase64").GetBytesFromBase64()) == payload,
+                        "CLI text payload bytes changed.");
+                }
+            }
+
+            var invalid = await RunAsync(executable, cancellationToken, "client", "tcp://localhost:42/", "/hello");
+            Require(invalid.ExitCode != 0 && invalid.Error.Contains("RPC1006", StringComparison.Ordinal), "Invalid endpoint was not reported.");
+        }
+        finally
+        {
+            if (!server.HasExited)
+            {
+                if (OperatingSystem.IsWindows())
+                {
+                    server.Kill(entireProcessTree: true);
+                }
+                else
+                {
+                    using Process signal = Process.Start(new ProcessStartInfo("/bin/kill")
+                    {
+                        ArgumentList = { "-TERM", server.Id.ToString(System.Globalization.CultureInfo.InvariantCulture) }
+                    }) ?? throw new InvalidOperationException("Could not signal the CLI server.");
+                    await signal.WaitForExitAsync(cancellationToken);
+                }
+            }
+
+            try
+            {
+                await server.WaitForExitAsync(cancellationToken);
+                if (!OperatingSystem.IsWindows())
+                {
+                    Require(server.ExitCode == 130, "Server did not shut down through cancellation.");
+                }
+            }
+            finally
+            {
+                if (!server.HasExited)
+                {
+                    server.Kill(entireProcessTree: true);
+                    await server.WaitForExitAsync(CancellationToken.None);
+                }
+            }
+
+            string diagnostics = await errors;
+            Require(!diagnostics.Contains("RPC1005", StringComparison.Ordinal), "Server reported a session failure during normal exchanges.");
+        }
+    }
+
+    private static Process Start(string executable, params string[] args)
+    {
+        var start = new ProcessStartInfo(executable) { RedirectStandardOutput = true, RedirectStandardError = true };
+        foreach (string arg in args)
+        {
+            start.ArgumentList.Add(arg);
+        }
+
+        return Process.Start(start) ?? throw new InvalidOperationException("Could not start the CLI executable.");
+    }
+
+    private static async Task<(int ExitCode, string Output, string Error)> RunAsync(string executable, CancellationToken cancellationToken,
+        params string[] args)
+    {
+        using Process process = Start(executable, args);
+        Task<string> output = process.StandardOutput.ReadToEndAsync(cancellationToken);
+        Task<string> errors = process.StandardError.ReadToEndAsync(cancellationToken);
+        try
+        {
+            await process.WaitForExitAsync(cancellationToken);
+            return (process.ExitCode, await output, await errors);
+        }
+        finally
+        {
+            if (!process.HasExited)
+            {
+                process.Kill(entireProcessTree: true);
+                await process.WaitForExitAsync(CancellationToken.None);
+            }
+        }
+    }
+
+    private static void Require(bool condition, string message)
+    {
+        if (!condition)
+        {
+            throw new InvalidOperationException(message);
+        }
+    }
+
+    private sealed record SmokeArguments;
+
+    // A fixed CBOR fixture tests the injection boundary, not a substitute object serializer.
+    private sealed class SmokeSerializer : IArgumentSerializer
+    {
+        public ReadOnlyMemory<byte> Serialize<T>(T value) => value is SmokeArguments ?
+            new byte[] { 0xa0 } : throw new NotSupportedException("Unsupported smoke fixture.");
+    }
+}
+
+[System.Text.Json.Serialization.JsonSerializable(typeof(string))]
+internal sealed partial class SmokeJsonContext : System.Text.Json.Serialization.JsonSerializerContext;

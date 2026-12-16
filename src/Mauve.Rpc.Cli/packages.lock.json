@@ -2,11 +2,14 @@
   "version": 1,
   "dependencies": {
     "net11.0": {
-      "Mauve.Cli": {
+      "Mauve.Cli.Generators": {
         "type": "Direct",
         "requested": "[1.1.0, )",
         "resolved": "1.1.0",
-        "contentHash": "IPPjz5qsJIV/jOWbmFXWA97SnXXHUZHqJEjHmWeeEVPvrA1c6TTmytISig4ouzY0ZyR+QXbJb9IStOe1FBZ3Mg=="
+        "contentHash": "+DcumRBpqr0qBTXlYbB4bYxVKXZ5oh6aeOGaQspir59NiyabEnEcEGZyXK5GxW1WN/BlEyKaMQKHtpP+nK4hYA==",
+        "dependencies": {
+          "Mauve.Cli": "[1.1.0]"
+        }
       },
       "Mauve.Governance.Logging.Analyzers": {
         "type": "Direct",
@@ -20,8 +23,35 @@
         "resolved": "11.0.0",
         "contentHash": "gK2aq4XvChj5kvozpPHrkfKkr7zc5Z4xoTrJb4GPZzDEPMlCk0TX632bwY3LsWcX2UVcVRQBBGzsBGC2lq6YhA=="
       },
+      "Mauve.Cli": {
+        "type": "Transitive",
+        "resolved": "1.1.0",
+        "contentHash": "IPPjz5qsJIV/jOWbmFXWA97SnXXHUZHqJEjHmWeeEVPvrA1c6TTmytISig4ouzY0ZyR+QXbJb9IStOe1FBZ3Mg=="
+      },
+      "mauve.rpc": {
+        "type": "Project",
+        "dependencies": {
+          "Mauve.Rpc.Protocol": "[1.0.0, )",
+          "Mauve.Rpc.Transport": "[1.0.0, )"
+        }
+      },
       "mauve.rpc.protocol": {
         "type": "Project"
+      },
+      "mauve.rpc.transport": {
+        "type": "Project"
+      },
+      "mauve.rpc.transport.tcp": {
+        "type": "Project",
+        "dependencies": {
+          "Mauve.Rpc.Transport": "[1.0.0, )"
+        }
+      },
+      "mauve.rpc.transport.unix": {
+        "type": "Project",
+        "dependencies": {
+          "Mauve.Rpc.Transport": "[1.0.0, )"
+        }
       }
     }
   }

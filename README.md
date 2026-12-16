@@ -1,12 +1,18 @@
 # Mauve.Rpc
 
-An initial .NET 11 RPC project. The protocol library reads version 1 message
-frames and writes them asynchronously; CLI commands are not implemented yet.
+A .NET 11 RPC runtime and diagnostic CLI using version 1 message frames.
 
 - `src/Mauve.Rpc.Protocol`: NativeAOT-compatible message reader and writer.
-- `src/Mauve.Rpc.Cli`: NativeAOT-publishable executable referencing Mauve.Cli.
+- `src/Mauve.Rpc`: client, server, sessions, and serializer-neutral request APIs.
+- `src/Mauve.Rpc.Transport`: shared framed connection and listener interfaces.
+- `src/Mauve.Rpc.Transport.Tcp`: raw TCP.
+- `src/Mauve.Rpc.Transport.Unix`: raw Unix-domain sockets.
+- `src/Mauve.Rpc.Cli`: NativeAOT-publishable client/server using Mauve.Cli.
 - `tests/Mauve.Rpc.Protocol.Tests`: MSTest / Microsoft.Testing.Platform
   project referencing the protocol library, including deterministic fuzz tests.
+- `tests/Mauve.Rpc.Tests`: real sockets, framing, and concurrent request tests.
+- `tests/Mauve.Rpc.Cli.Tests`: CLI process tests and a JIT-only generated CBOR example.
+- `tests/Mauve.Rpc.Smoke`: executable shared by process tests and native verification.
 
 The [runtime compatibility and performance policy](docs/Policies/POL-0001-Runtime-Compatibility-And-Performance.md)
 sets the .NET 11, NativeAOT and copy-avoidance expectations for contributors.
@@ -23,13 +29,130 @@ dotnet build Mauve.Rpc.slnx -c Release --no-restore
 dotnet test Mauve.Rpc.slnx -c Release --no-build
 dotnet tool run governance -- repo validate .
 dotnet publish src/Mauve.Rpc.Cli -c Release -r linux-x64 -p:PublishAot=true -p:MauveAotPublish=true -p:RestoreLockedMode=false -o artifacts/aot
-./artifacts/aot/Mauve.Rpc.Cli
+dotnet publish tests/Mauve.Rpc.Smoke -c Release -r linux-x64 -p:PublishAot=true -p:MauveAotPublish=true -p:RestoreLockedMode=false -o artifacts/smoke-aot
+./artifacts/smoke-aot/Mauve.Rpc.Smoke "$(pwd)/artifacts/aot/Mauve.Rpc.Cli"
 ```
 
 Use the runtime identifier for your machine instead of `linux-x64` when
 publishing locally. The AOT publish uses an unlocked, RID-specific restore in
 `obj/`; it does not change the checked-in solution lock files. The normal
 test run includes a reproducible bounded mutation and random-input fuzz test.
+The smoke host checks actual CLI exchanges over both transports and the generic
+request injection boundary, and shuts down its server processes. It requires
+Unix-domain socket support. A native publish alone is not execution evidence.
+
+## CLI
+
+```sh
+dotnet run --project src/Mauve.Rpc.Cli -- server tcp://127.0.0.1:8080/
+dotnet run --project src/Mauve.Rpc.Cli -- client tcp://127.0.0.1:8080/ /hello
+dotnet run --project src/Mauve.Rpc.Cli -- client tcp://127.0.0.1:8080/ /echo "some text"
+dotnet run --project src/Mauve.Rpc.Cli -- server unix:///tmp/my-rpc.sock
+dotnet run --project src/Mauve.Rpc.Cli -- client unix:///tmp/my-rpc.sock /error
+```
+
+Server targets: `/hello` returns status 200 and `hello`; `/error` returns 500;
+`/echo` returns 200 with a JSON text description of every message field and
+base64 payload bytes (413 if the description exceeds response limits).
+Other targets return 404. The client prints status and payloads and exits
+nonzero on non-2xx or local errors. Its optional UTF-8 `text/plain` payload is
+named `body` and follows empty CBOR arguments; an explicitly empty string still
+creates the second payload. Output escapes terminal control characters.
+
+**Warning:** `/echo` exposes authorization, custom headers, and complete payloads.
+Never send sensitive data to this diagnostic server. Both transports are raw:
+no encryption, authentication, or authorization enforcement.
+
+Use Ctrl+C to stop the server. Unix listeners never unlink endpoint paths,
+including on disposal: remove your own stale socket after verifying shutdown
+and ownership. Pre-existing paths cause bind to fail; no automatic deletion is
+attempted. Prefer private directories to shared temporary paths.
+TCP URLs require numeric IP addresses (IPv6 uses brackets); URL paths are not
+message targets. Listeners accept port zero and print their actual endpoint.
+
+## Runtime requests
+
+```csharp
+using Mauve.Rpc;
+using Mauve.Rpc.Protocol;
+using Mauve.Rpc.Transport.Tcp;
+
+await using var client = new RpcClient(
+    await TcpTransport.ConnectAsync(new Uri("tcp://127.0.0.1:8080/"),
+        cancellationToken: cancellationToken));
+Message response = await client.Request(
+    target: "/hello", authorization: "", traceParent: new byte[26], headers: [],
+    arguments: ReadOnlyMemory<byte>.Empty, otherPayloads: [],
+    cancellationToken: cancellationToken);
+```
+
+Import `Mauve.Rpc.Protocol` for `Message` and `Payload`. The raw overload accepts
+already-serialized CBOR bytes without decoding them; empty means omitted
+arguments. Use `ReadOnlyMemory<byte>` explicitly to select the raw overload.
+For typed arguments, inject an `IArgumentSerializer` into `RpcClient`, then call
+`Request<T>` with the same headers and payload list. The runtime has no CBOR
+serializer dependency. Null typed arguments omit arguments without requiring a
+serializer; non-null values without one fail before sending.
+
+After establishment, connections are **bidirectional**: either peer may request
+or respond, regardless of which side connected or accepted. `RpcSession` owns
+both request overloads, response correlation, inbound dispatch, and disposal.
+`RpcClient` is a thin convenience subclass with the same capabilities;
+`RpcServer` only manages listeners and accepted-session initialization.
+You can also construct `RpcSession` directly from any connected transport.
+
+Each peer's outbound IDs are unique per connection. Opposite-direction requests
+may use the same ID concurrently; pending outbound IDs and active inbound IDs
+are separate. Requests use sequence zero, and final
+responses use sequence one. Concurrent requests may finish out of order.
+Non-success statuses remain raw responses, not exceptions. No implicit timeout,
+retry, reconnect, or wire cancellation is provided. Canceling a sent request
+leaves its capacity slot occupied until reply or disconnect. A canceled partial
+write closes the connection and fails outstanding requests.
+
+`RpcServer` owns its listener and accepted connections. Configure `OnError` and
+`OnSessionAsync`, install `session.OnRequestAsync`, then await `RunAsync(token)`.
+The request callback receives the parsed message, an async response delegate
+accepting status/payloads/headers/token, and the session token. It must honor
+cancellation and await one response. The same callback is available on
+`RpcClient` or a directly constructed `RpcSession`; constructor parameters let
+you install it before any incoming request is dispatched. Without a handler,
+incoming requests receive 501, while outbound requests continue to work.
+With an error observer, failures or missing responses are reported and produce
+a safe 500 when possible. Without an observer, handler failures fault the
+session rather than disappearing. Responses automatically preserve request
+ID, target, and trace context but not authorization.
+
+Request handlers can await further requests back to the peer: the receive loop
+keeps processing responses while handlers run. A server's `OnSessionAsync`
+callback may also send and await requests, including typed ones using the
+serializer passed to `RpcServer`. Incoming application handlers wait until that
+initialization callback finishes, but responses do not.
+
+`RpcOptions` configures message limits and concurrency. Defaults are 16 MiB per
+message, 64 KiB per header, 16 payloads, 8 MiB per payload, 64 in-flight requests
+per direction/session, and 128 accepted sessions. Excess outbound requests fail
+locally; excess inbound requests receive 503 and excess accepted sessions are
+closed and reported.
+Inbound capacity tracks unfinished callbacks, including work after a response
+has been written; receipt of a response does not imply the peer's callback has
+already returned.
+Tune the aggregate memory budget for your deployment. Outbound messages are
+buffered before sending; received messages retain GC-owned frame memory and
+remain valid after disposal. Keep send buffers unchanged until transmission.
+Observe `RpcSession.Completion`; terminal connection errors also propagate through
+disposal. Clean peer EOF with no pending requests completes normally.
+
+### Optional object serialization
+
+The [Dahomey adapter example](tests/Mauve.Rpc.Cli.Tests/DahomeyArgumentSerializer.cs)
+and [generated DTO tests](tests/Mauve.Rpc.Cli.Tests/CliTests.cs) are **JIT-only**.
+Dahomey.Cbor 1.28.0 generated contexts still produce trimming/AOT errors in the
+verified path. The dependency is confined to tests, not the runtime or production
+CLI; no warnings are suppressed. Native integration remains
+[planned](docs/Requirements/Planned/FEAT-0006-Diagnostic-Cli.md).
+The CLI command intentionally takes no typed arguments, so it requires no object
+serializer. Applications can supply their own serializer or pre-serialized bytes.
 
 ## Reading a message
 
