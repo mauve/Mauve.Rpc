@@ -42,11 +42,23 @@ public sealed class FrameParser
     /// <returns>State and the number of bytes consumed from this chunk.</returns>
     public ParseResult Parse(ReadOnlyMemory<byte> chunk)
     {
-        if (status != ParseStatus.NeedMoreData) return new(status, 0, error);
+        if (status != ParseStatus.NeedMoreData)
+        {
+            return new(status, 0, error);
+        }
+
         int consumed = Math.Min(remaining, chunk.Length);
-        if (consumed > 0) receiver!.OnFrameChunk(chunk[..consumed]);
+        if (consumed > 0)
+        {
+            receiver!.OnFrameChunk(chunk[..consumed]);
+        }
+
         remaining -= consumed;
-        if (remaining == 0) status = ParseStatus.Completed;
+        if (remaining == 0)
+        {
+            status = ParseStatus.Completed;
+        }
+
         return new(status, consumed, error);
     }
 

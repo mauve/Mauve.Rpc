@@ -1,3 +1,5 @@
+using System.Buffers;
+
 namespace Mauve.Rpc.Protocol;
 
 /// <summary>Reads one complete version 1 message frame with explicit resource limits.</summary>
@@ -12,7 +14,11 @@ public sealed class MessageReader
     public MessageReader(MessageReaderLimits limits)
     {
         ArgumentNullException.ThrowIfNull(limits);
-        if (!limits.IsValid) throw new ArgumentOutOfRangeException(nameof(limits), "Limits must be nonnegative.");
+        if (!limits.IsValid)
+        {
+            throw new ArgumentOutOfRangeException(nameof(limits), "Limits must be nonnegative.");
+        }
+
         this.limits = limits;
     }
 
@@ -23,33 +29,81 @@ public sealed class MessageReader
     public Message Read(ReadOnlyMemory<byte> frame)
     {
         if (frame.Length > limits.MaxMessageBytes)
+        {
             throw new FormatException("Message exceeds the configured size limit.");
+        }
 
         var receiver = new MessageCapture();
         var parser = new MessageParser(limits, receiver);
         ParseResult result = parser.Parse(frame);
-        if (result.Status == ParseStatus.NeedMoreData) result = parser.Finish();
-        if (result.Status == ParseStatus.Error) throw new FormatException($"Invalid message: {result.Error}.");
-        if (result.BytesConsumed != frame.Length) throw new FormatException("Trailing bytes after message.");
-        MessageHeader header = receiver.Header!;
-        var payloads = new List<Payload>(header.Payloads.Count);
-        int offset = header.Size;
-        foreach (PayloadDescriptor payload in header.Payloads)
+        if (result.Status == ParseStatus.NeedMoreData)
         {
-            payloads.Add(new Payload(payload.Name, payload.ContentType, frame.Slice(offset, payload.Size)));
-            offset += payload.Size;
+            result = parser.Finish();
         }
 
-        return new Message(header, frame.Slice(9, 26), payloads);
+        if (result.Status == ParseStatus.Error)
+        {
+            throw new FormatException($"Invalid message: {result.Error}.");
+        }
+
+        if (result.BytesConsumed != frame.Length)
+        {
+            throw new FormatException("Trailing bytes after message.");
+        }
+
+        MessageHeader header = receiver.Header!;
+        return new Message(header, frame.Slice(17, 26), receiver.Payloads);
     }
 
     private sealed class MessageCapture : IMessageReceiver
     {
         internal MessageHeader? Header { get; private set; }
+        internal List<Payload> Payloads { get; } = [];
+        private PayloadDescriptor? descriptor;
+        private ReadOnlyMemory<byte> first;
+        private PayloadSegment? start;
+        private PayloadSegment? end;
 
         public void OnHeader(MessageHeader header) => Header = header;
-        public void OnPayloadStart(PayloadDescriptor payload) { }
-        public void OnPayloadChunk(ReadOnlyMemory<byte> chunk) { }
-        public void OnPayloadEnd() { }
+        public void OnPayloadStart(PayloadDescriptor payload)
+        {
+            descriptor = payload;
+            first = default;
+            start = null;
+            end = null;
+        }
+
+        public void OnPayloadChunk(ReadOnlyMemory<byte> chunk)
+        {
+            if (first.IsEmpty)
+            {
+                first = chunk;
+                return;
+            }
+
+            start ??= end = new PayloadSegment(first);
+
+            end = end!.Append(chunk);
+        }
+
+        public void OnPayloadEnd()
+        {
+            ReadOnlySequence<byte> content = start is null
+                ? new ReadOnlySequence<byte>(first)
+                : new ReadOnlySequence<byte>(start, 0, end!, end!.Memory.Length);
+            Payloads.Add(new Payload(descriptor!.Name, descriptor.ContentType, content));
+        }
+    }
+
+    private sealed class PayloadSegment : ReadOnlySequenceSegment<byte>
+    {
+        internal PayloadSegment(ReadOnlyMemory<byte> memory) => Memory = memory;
+
+        internal PayloadSegment Append(ReadOnlyMemory<byte> memory)
+        {
+            var next = new PayloadSegment(memory) { RunningIndex = RunningIndex + Memory.Length };
+            Next = next;
+            return next;
+        }
     }
 }

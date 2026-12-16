@@ -1,22 +1,5 @@
 namespace Mauve.Rpc.Protocol;
 
-/// <summary>Receives the portions of a caller-delimited frame.</summary>
-/// <remarks>Chunks are tentative until the frame parser reports completion.</remarks>
-public interface IFrameReceiver
-{
-    /// <summary>Receives nonempty frame bytes, borrowed only until this callback returns.</summary>
-    /// <param name="chunk">The next frame bytes in wire order.</param>
-    void OnFrameChunk(ReadOnlyMemory<byte> chunk);
-}
-
-/// <summary>Receives a validated message header.</summary>
-public interface IHeaderReceiver
-{
-    /// <summary>Receives the complete, owned header once.</summary>
-    /// <param name="header">The validated header.</param>
-    void OnHeader(MessageHeader header);
-}
-
 /// <summary>Receives a message header and its uninterpreted payloads in wire order.</summary>
 /// <remarks>
 /// Events are tentative until the parser completes and the caller verifies the frame boundary.

@@ -10,13 +10,16 @@ internal static class Wire
     internal static byte[] Frame(
         (string Name, string ContentType, byte[] Content)[]? payloads = null,
         string type = "req", ushort status = 0, byte[]? trace = null,
+        uint messageId = 0, uint sequenceId = 0,
         string target = "x", string authorization = "",
-        (string Key, string Value)[]? headers = null)
+        (string Key, string Value)[]? headers = null, bool chunked = false)
     {
         payloads ??= [];
         headers ??= [];
         var result = new List<byte> { 1, 0, 0, 0 };
         result.AddRange(Encoding.ASCII.GetBytes(type));
+        AddUInt32(result, messageId);
+        AddUInt32(result, sequenceId);
         AddUInt16(result, status);
         result.AddRange(trace ?? new byte[26]);
         AddString(result, target);
@@ -29,9 +32,8 @@ internal static class Wire
         }
 
         result.Add(checked((byte)payloads.Length));
-        foreach (var (name, contentType, content) in payloads)
+        foreach (var (name, contentType, _) in payloads)
         {
-            AddUInt32(result, (uint)content.Length);
             AddString(result, name);
             AddString(result, contentType);
         }
@@ -42,7 +44,25 @@ internal static class Wire
         result[3] = (byte)(size >> 16);
         foreach (var (_, _, content) in payloads)
         {
-            result.AddRange(content);
+            if (chunked)
+            {
+                result.Add(2);
+                for (int offset = 0; offset < content.Length;)
+                {
+                    int count = Math.Min(ushort.MaxValue, content.Length - offset);
+                    AddUInt16(result, (ushort)count);
+                    result.AddRange(content.AsSpan(offset, count).ToArray());
+                    offset += count;
+                }
+
+                AddUInt16(result, 0);
+            }
+            else
+            {
+                result.Add(1);
+                AddUInt32(result, (uint)content.Length);
+                result.AddRange(content);
+            }
         }
 
         return [.. result];

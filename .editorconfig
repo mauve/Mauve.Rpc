@@ -7,3 +7,19 @@ root = true
 charset = utf-8
 end_of_line = lf
 insert_final_newline = true
+
+# IDE0251: Make member 'readonly'
+dotnet_diagnostic.IDE0251.severity = error
+
+[*.cs]
+csharp_prefer_braces = true
+dotnet_diagnostic.IDE0011.severity = error
+dotnet_style_coalesce_assignment = true
+dotnet_diagnostic.IDE0074.severity = error
+dotnet_diagnostic.MSTEST0037.severity = error
+dotnet_diagnostic.MSTEST0044.severity = error
+dotnet_diagnostic.MSTEST0045.severity = error
+dotnet_diagnostic.MSTEST0049.severity = error
+dotnet_diagnostic.MSTEST0058.severity = error
+dotnet_diagnostic.MSTEST0068.severity = error
+dotnet_diagnostic.MSTEST0086.severity = error

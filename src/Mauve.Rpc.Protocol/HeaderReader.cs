@@ -12,7 +12,11 @@ public sealed class HeaderReader
     public HeaderReader(MessageReaderLimits limits)
     {
         ArgumentNullException.ThrowIfNull(limits);
-        if (!limits.IsValid) throw new ArgumentOutOfRangeException(nameof(limits), "Limits must be nonnegative.");
+        if (!limits.IsValid)
+        {
+            throw new ArgumentOutOfRangeException(nameof(limits), "Limits must be nonnegative.");
+        }
+
         this.limits = limits;
     }
 
@@ -25,9 +29,21 @@ public sealed class HeaderReader
         var receiver = new HeaderCapture();
         var parser = new HeaderParser(limits, receiver);
         ParseResult result = parser.Parse(bytes);
-        if (result.Status == ParseStatus.NeedMoreData) result = parser.Finish();
-        if (result.Status == ParseStatus.Error) throw new FormatException($"Invalid header: {result.Error}.");
-        if (result.BytesConsumed != bytes.Length) throw new FormatException("Trailing bytes after header.");
+        if (result.Status == ParseStatus.NeedMoreData)
+        {
+            result = parser.Finish();
+        }
+
+        if (result.Status == ParseStatus.Error)
+        {
+            throw new FormatException($"Invalid header: {result.Error}.");
+        }
+
+        if (result.BytesConsumed != bytes.Length)
+        {
+            throw new FormatException("Trailing bytes after header.");
+        }
+
         return receiver.Header!;
     }
 
