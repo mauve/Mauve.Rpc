@@ -11,6 +11,19 @@ outcomes. Follow the [installed Governance policy](../governance.md).
 
 | Requirement | Validation method | Evidence or procedure | Owner | Validation targets | Prerequisites | Gap or waiver details |
 | --- | --- | --- | --- | --- | --- | --- |
+| FEAT-0001-012 | portable automated | [MessageReaderTests](../tests/Mauve.Rpc.Protocol.Tests/MessageReaderTests.cs) | Maintainers | portable | .NET SDK | None |
+| FEAT-0001-013 | portable automated | [MessageReaderTests](../tests/Mauve.Rpc.Protocol.Tests/MessageReaderTests.cs) | Maintainers | portable | .NET SDK | None |
+| FEAT-0001-014 | portable automated | [MessageReaderTests](../tests/Mauve.Rpc.Protocol.Tests/MessageReaderTests.cs) | Maintainers | portable | .NET SDK | None |
+| FEAT-0001-015 | portable automated | [MessageReaderTests](../tests/Mauve.Rpc.Protocol.Tests/MessageReaderTests.cs) | Maintainers | portable | .NET SDK | None |
+| FEAT-0001-016 | portable automated | [MessageReaderTests](../tests/Mauve.Rpc.Protocol.Tests/MessageReaderTests.cs) | Maintainers | portable | .NET SDK | None |
+| FEAT-0001-017 | portable automated | [MessageReaderTests](../tests/Mauve.Rpc.Protocol.Tests/MessageReaderTests.cs) | Maintainers | portable | .NET SDK | None |
+| FEAT-0001-018 | portable automated | [MessageReaderTests](../tests/Mauve.Rpc.Protocol.Tests/MessageReaderTests.cs) | Maintainers | portable | .NET SDK | None |
+| FEAT-0002-001 | portable automated | [MessageReaderFuzzTests](../tests/Mauve.Rpc.Protocol.Tests/MessageReaderFuzzTests.cs) | Maintainers | portable | .NET SDK | None |
+| FEAT-0002-001 | portable automated | [PushParserFuzzTests](../tests/Mauve.Rpc.Protocol.Tests/PushParserFuzzTests.cs) | Maintainers | portable | .NET SDK | None |
+| FEAT-0003-001 | portable automated | [PushParserTests](../tests/Mauve.Rpc.Protocol.Tests/PushParserTests.cs) | Maintainers | portable | .NET SDK | None |
+| FEAT-0003-002 | portable automated | [PushParserTests](../tests/Mauve.Rpc.Protocol.Tests/PushParserTests.cs) | Maintainers | portable | .NET SDK | None |
+| FEAT-0003-003 | portable automated | [PushParserTests](../tests/Mauve.Rpc.Protocol.Tests/PushParserTests.cs) | Maintainers | portable | .NET SDK | None |
+| FEAT-0003-004 | portable automated | [PushParserTests](../tests/Mauve.Rpc.Protocol.Tests/PushParserTests.cs) | Maintainers | portable | .NET SDK | None |
 
 Use one row for each validation method. The method must be one of
 **missing**, **manual**, **portable automated**,
