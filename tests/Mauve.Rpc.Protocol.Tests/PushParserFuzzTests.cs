@@ -59,8 +59,17 @@ public sealed class PushParserFuzzTests
             var frameMany = new FrameParser(frameLength, 200, frameManyReceiver);
             one = Feed(input, frameOne.Parse, frameOne.Finish, random, false);
             many = Feed(input, frameMany.Parse, frameMany.Finish, random, true);
-            Assert.AreEqual(one, many, $"Frame seed {seed}, case {i}: {Convert.ToHexString(input)}");
-            CollectionAssert.AreEqual(frameOneReceiver.Bytes, frameManyReceiver.Bytes);
+            (ParseStatus Status, ParseError Error, int Consumed) expected = frameLength > 200
+                ? (ParseStatus.Error, ParseError.FrameTooLarge, 0)
+                : frameLength <= input.Length
+                    ? (ParseStatus.Completed, ParseError.None, frameLength)
+                    : (ParseStatus.Error, ParseError.UnexpectedEnd, input.Length);
+            string context = $"Frame seed {seed}, case {i}: {Convert.ToHexString(input)}";
+            Assert.AreEqual(expected, one, context);
+            Assert.AreEqual(expected, many, context);
+            byte[] expectedBytes = input[..expected.Consumed];
+            CollectionAssert.AreEqual(expectedBytes, frameOneReceiver.Bytes, context);
+            CollectionAssert.AreEqual(expectedBytes, frameManyReceiver.Bytes, context);
         }
     }
 
