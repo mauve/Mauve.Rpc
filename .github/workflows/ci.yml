@@ -21,7 +21,7 @@ jobs:
       - run: dotnet tool restore
       - run: dotnet restore Mauve.Rpc.slnx --locked-mode
       - run: dotnet build Mauve.Rpc.slnx -c Release --no-restore
-      - run: dotnet test Mauve.Rpc.slnx -c Release --no-build -- --ignore-exit-code 8
+      - run: dotnet test Mauve.Rpc.slnx -c Release --no-build
       - run: dotnet tool run governance -- repo validate .
       - run: dotnet publish src/Mauve.Rpc.Cli -c Release -r linux-x64 -p:PublishAot=true -p:MauveAotPublish=true -p:RestoreLockedMode=false -o artifacts/aot
       - run: ./artifacts/aot/Mauve.Rpc.Cli

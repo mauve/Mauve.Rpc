@@ -1,0 +1,226 @@
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System.Text;
+
+namespace Mauve.Rpc.Protocol.Tests;
+
+[TestClass]
+public sealed class MessageReaderTests
+{
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0001/FEAT-0001-012")]
+    [TestProperty("Requirement", "FEAT-0001/FEAT-0001-013")]
+    [TestProperty("Requirement", "FEAT-0001/FEAT-0001-014")]
+    public void ReadsAnIndependentlySpecifiedMinimalFrame()
+    {
+        byte[] frame =
+        [
+            0x01, 0x2a, 0x00, 0x00, 0x72, 0x65, 0x71, 0x34, 0x12,
+            0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0,
+            0,
+            0x01, 0x00, 0x78, 0x00, 0x00, 0x00, 0x00
+        ];
+        Message message = Wire.Reader.Read(frame);
+        Assert.AreEqual(MessageType.Request, message.MessageType);
+        Assert.AreEqual((ushort)0x1234, message.StatusCode);
+        Assert.AreEqual("x", message.Target);
+        Assert.AreEqual(0, message.Payloads.Count);
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0001/FEAT-0001-012")]
+    [TestProperty("Requirement", "FEAT-0001/FEAT-0001-014")]
+    [TestProperty("Requirement", "FEAT-0001/FEAT-0001-015")]
+    [TestProperty("Requirement", "FEAT-0001/FEAT-0001-017")]
+    public void ReadsFixedFieldsAndPayloadsWithoutCopying()
+    {
+        byte[] trace = Enumerable.Range(0, 26).Select(i => (byte)i).ToArray();
+        byte[] frame = Wire.Frame(
+            [("arguments", "cbor", [0xff]), ("file", "", [0, 255])],
+            type: "res", status: 0xabcd, trace: trace, authorization: "secret");
+        Message message = Wire.Reader.Read(frame);
+        Assert.AreEqual(MessageType.Response, message.MessageType);
+        Assert.AreEqual((ushort)0xabcd, message.StatusCode);
+        Assert.AreEqual("x", message.Target);
+        Assert.AreEqual("secret", message.Authorization);
+        CollectionAssert.AreEqual(trace, message.TraceParent.ToArray());
+        Assert.AreEqual(2, message.Payloads.Count);
+        Assert.AreEqual("arguments", message.Payloads[0].Name);
+        Assert.AreEqual("cbor", message.Payloads[0].ContentType);
+        Assert.AreEqual("", message.Payloads[1].ContentType);
+        CollectionAssert.AreEqual(new byte[] { 0, 255 }, message.Payloads[1].Content.ToArray());
+
+        frame[9] = 77;
+        frame[^1] = 42;
+        Assert.AreEqual((byte)77, message.TraceParent.Span[0]);
+        Assert.AreEqual((byte)42, message.Payloads[1].Content.Span[1]);
+        Assert.AreEqual(MessageType.Request, Wire.Reader.Read(Wire.Frame()).MessageType);
+        Assert.AreEqual(0, Wire.Reader.Read(Wire.Frame()).Payloads.Count);
+        Assert.AreEqual(ushort.MaxValue, Wire.Reader.Read(Wire.Frame(status: ushort.MaxValue)).StatusCode);
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0001/FEAT-0001-012")]
+    [TestProperty("Requirement", "FEAT-0001/FEAT-0001-013")]
+    public void RejectsTruncationAndIncorrectFrameAndHeaderBoundaries()
+    {
+        byte[] frame = Wire.Frame([("arguments", "cbor", [1, 2]), ("file", "", [3])],
+            headers: [("Name", "value")]);
+        for (int i = 0; i < frame.Length; i++)
+        {
+            byte[] truncated = frame[..i];
+            Assert.ThrowsExactly<FormatException>(() => Wire.Reader.Read(truncated), $"Truncation at {i}");
+        }
+
+        Assert.ThrowsExactly<FormatException>(() => Wire.Reader.Read(new byte[] { 2 }));
+        byte[] trailing = [.. frame, 0];
+        Assert.ThrowsExactly<FormatException>(() => Wire.Reader.Read(trailing));
+        int size = frame[1] | (frame[2] << 8) | (frame[3] << 16);
+        foreach (int changed in new[] { 0, 3, size - 1, size + 1, frame.Length + 1 })
+        {
+            byte[] invalid = (byte[])frame.Clone();
+            invalid[1] = (byte)changed;
+            invalid[2] = (byte)(changed >> 8);
+            invalid[3] = (byte)(changed >> 16);
+            Assert.ThrowsExactly<FormatException>(() => Wire.Reader.Read(invalid), $"Header size {changed}");
+        }
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0001/FEAT-0001-013")]
+    [TestProperty("Requirement", "FEAT-0001/FEAT-0001-014")]
+    public void UsesLittleEndianLengthsAndRejectsInvalidAsciiAndFixedFields()
+    {
+        byte[] frame = Wire.Frame(status: 0x1234, target: new string('x', 256));
+        Assert.AreEqual((byte)0, frame[35]);
+        Assert.AreEqual((byte)1, frame[36]);
+        Assert.AreEqual((byte)0x34, frame[7]);
+        Assert.AreEqual((byte)0x12, frame[8]);
+        Assert.AreEqual((ushort)0x1234, Wire.Reader.Read(frame).StatusCode);
+        Assert.AreEqual(256, Wire.Reader.Read(frame).Target.Length);
+
+        byte[] maxString = Wire.Frame(target: new string('a', ushort.MaxValue));
+        var reader = new MessageReader(new(100_000, 100_000, 0, 0));
+        Assert.AreEqual(ushort.MaxValue, reader.Read(maxString).Target.Length);
+        Assert.AreEqual((byte)1, maxString[3]);
+
+        byte[] invalidAscii = Wire.Frame();
+        invalidAscii[37] = 0x80;
+        Assert.ThrowsExactly<FormatException>(() => Wire.Reader.Read(invalidAscii));
+        Assert.ThrowsExactly<FormatException>(() => Wire.Reader.Read(Wire.Frame(type: "abc")));
+        Assert.ThrowsExactly<FormatException>(() => Wire.Reader.Read(Wire.Frame(target: "")));
+        Assert.AreEqual("", Wire.Reader.Read(Wire.Frame()).Authorization);
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0001/FEAT-0001-013")]
+    public void RejectsNonAsciiInEveryStringField()
+    {
+        byte[] frame = Wire.Frame([("arguments", "cbor", []), ("Other-Payload", "Other-Type", [])],
+            target: "Target-Name", authorization: "Auth-Value", headers: [("Custom-Key", "Custom-Value")]);
+        foreach (string field in new[]
+        {
+            "Target-Name", "Auth-Value", "Custom-Key", "Custom-Value",
+            "arguments", "cbor", "Other-Payload", "Other-Type"
+        })
+        {
+            byte[] invalid = (byte[])frame.Clone();
+            int offset = invalid.AsSpan().IndexOf(Encoding.ASCII.GetBytes(field));
+            Assert.IsGreaterThanOrEqualTo(0, offset);
+            invalid[offset] = 0xff;
+            Assert.ThrowsExactly<FormatException>(() => Wire.Reader.Read(invalid), field);
+        }
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0001/FEAT-0001-016")]
+    public void AppliesCustomHeaderNameRulesAndCaseInsensitiveLastValue()
+    {
+        Message message = Wire.Reader.Read(Wire.Frame(headers: [("Name", "first"), ("name", "last"), ("x-ok", "")]));
+        Assert.AreEqual("last", message.Headers["NAME"]);
+        Assert.AreEqual("", message.Headers["X-OK"]);
+        foreach (string key in new[] { "", "bad key", "a:b" })
+        {
+            Assert.ThrowsExactly<FormatException>(() => Wire.Reader.Read(Wire.Frame(headers: [(key, "value")])));
+        }
+
+        Assert.ThrowsExactly<FormatException>(() =>
+            Wire.Reader.Read(Wire.Frame(headers: [("key", "one"), ("key", "two")])));
+
+        byte[] invalidValue = Wire.Frame(headers: [("key", "z")]);
+        invalidValue[^2] = 0xff;
+        Assert.ThrowsExactly<FormatException>(() => Wire.Reader.Read(invalidValue));
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0001/FEAT-0001-017")]
+    public void EnforcesArgumentsDescriptorAndUniquePayloadNames()
+    {
+        Message omitted = Wire.Reader.Read(Wire.Frame([("arguments", "cbor", []), ("File", "", [1]), ("file", "raw", [])]));
+        Assert.AreEqual(0, omitted.Payloads[0].Content.Length);
+        Assert.AreEqual(3, omitted.Payloads.Count);
+        foreach (var payloads in new (string Name, string ContentType, byte[] Content)[][]
+        {
+            [("other", "cbor", [])],
+            [("arguments", "", [])],
+            [("arguments", "CBOR", [])],
+            [("arguments", "cbor", []), ("", "", [])],
+            [("arguments", "cbor", []), ("arguments", "", [])]
+        })
+        {
+            Assert.ThrowsExactly<FormatException>(() => Wire.Reader.Read(Wire.Frame(payloads)));
+        }
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0001/FEAT-0001-013")]
+    [TestProperty("Requirement", "FEAT-0001/FEAT-0001-018")]
+    public void EnforcesConfiguredLimitsBeforeReadingPayloads()
+    {
+        byte[] frame = Wire.Frame([("arguments", "cbor", [1, 2])]);
+        int headerSize = frame[1] | (frame[2] << 8) | (frame[3] << 16);
+        Assert.AreEqual(1, new MessageReader(new(frame.Length, headerSize, 1, 2)).Read(frame).Payloads.Count);
+        foreach (var limits in new MessageReaderLimits[]
+        {
+            new(frame.Length - 1, headerSize, 1, 2), new(frame.Length, headerSize - 1, 1, 2),
+            new(frame.Length, headerSize, 0, 2), new(frame.Length, headerSize, 1, 1)
+        })
+        {
+            Assert.ThrowsExactly<FormatException>(() => new MessageReader(limits).Read(frame));
+        }
+
+        byte[] oversized = (byte[])frame.Clone();
+        Array.Fill(oversized, (byte)0xff, 42, 4);
+        Assert.ThrowsExactly<FormatException>(() => Wire.Reader.Read(oversized));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new MessageReader(new(-1, 1, 1, 1)));
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0001/FEAT-0001-013")]
+    [TestProperty("Requirement", "FEAT-0001/FEAT-0001-017")]
+    public void ReadsLittleEndianUint32PayloadSizes()
+    {
+        byte[] content = new byte[65_537];
+        content[^1] = 123;
+        byte[] frame = Wire.Frame([("arguments", "cbor", content)]);
+        CollectionAssert.AreEqual(new byte[] { 1, 0, 1, 0 }, frame[42..46]);
+        var reader = new MessageReader(new(frame.Length, frame.Length, 1, content.Length));
+        Payload payload = reader.Read(frame).Payloads[0];
+        Assert.AreEqual(content.Length, payload.Content.Length);
+        Assert.AreEqual((byte)123, payload.Content.Span[^1]);
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0001/FEAT-0001-017")]
+    [TestProperty("Requirement", "FEAT-0001/FEAT-0001-018")]
+    public void AcceptsTheMaximumBytePayloadCount()
+    {
+        var payloads = new (string Name, string ContentType, byte[] Content)[255];
+        payloads[0] = ("arguments", "cbor", []);
+        for (int i = 1; i < payloads.Length; i++) payloads[i] = ($"p{i}", "", []);
+        byte[] frame = Wire.Frame(payloads);
+        var reader = new MessageReader(new(16_384, 16_384, 255, 0));
+        Assert.AreEqual(255, reader.Read(frame).Payloads.Count);
+    }
+}
