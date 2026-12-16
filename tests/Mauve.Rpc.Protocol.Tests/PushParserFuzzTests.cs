@@ -16,13 +16,18 @@ public sealed class PushParserFuzzTests
         var limits = new MessageReaderLimits(1_024, 512, 16, 512);
         byte[] valid = Wire.Frame([("arguments", "cbor", [1, 2, 3]), ("data", "", [4, 5])],
             headers: [("Example", "value")]);
+        byte[] chunked = Wire.Frame([("arguments", "cbor", [1, 2, 3]), ("data", "", [4, 5])],
+            headers: [("Example", "value")], chunked: true);
         for (int i = 0; i < 5_000; i++)
         {
             byte[] input;
             if ((i & 1) == 0)
             {
-                input = (byte[])valid.Clone();
-                for (int j = random.Next(1, 5); j > 0; j--) input[random.Next(input.Length)] = (byte)random.Next(256);
+                input = (byte[])((i & 2) == 0 ? valid : chunked).Clone();
+                for (int j = random.Next(1, 5); j > 0; j--)
+                {
+                    input[random.Next(input.Length)] = (byte)random.Next(256);
+                }
             }
             else
             {
@@ -38,9 +43,11 @@ public sealed class PushParserFuzzTests
             var many = Feed(input, messageMany.Parse, messageMany.Finish, random, true);
             Assert.AreEqual(one, many, $"Message seed {seed}, case {i}: {Convert.ToHexString(input)}");
             Assert.AreEqual(messageOneReceiver.Header?.Target, messageManyReceiver.Header?.Target);
-            Assert.AreEqual(messageOneReceiver.Payloads.Count, messageManyReceiver.Payloads.Count);
+            Assert.HasCount(messageOneReceiver.Payloads.Count, messageManyReceiver.Payloads);
             for (int j = 0; j < messageOneReceiver.Payloads.Count; j++)
-                CollectionAssert.AreEqual(messageOneReceiver.Payloads[j], messageManyReceiver.Payloads[j]);
+            {
+                Assert.AreSequenceEqual(messageOneReceiver.Payloads[j], messageManyReceiver.Payloads[j]);
+            }
 
             var headerOneReceiver = new RecordingHeaderReceiver();
             var headerManyReceiver = new RecordingHeaderReceiver();
@@ -68,8 +75,8 @@ public sealed class PushParserFuzzTests
             Assert.AreEqual(expected, one, context);
             Assert.AreEqual(expected, many, context);
             byte[] expectedBytes = input[..expected.Consumed];
-            CollectionAssert.AreEqual(expectedBytes, frameOneReceiver.Bytes, context);
-            CollectionAssert.AreEqual(expectedBytes, frameManyReceiver.Bytes, context);
+            Assert.AreSequenceEqual(expectedBytes, frameOneReceiver.Bytes, context);
+            Assert.AreSequenceEqual(expectedBytes, frameManyReceiver.Bytes, context);
         }
     }
 
@@ -84,7 +91,11 @@ public sealed class PushParserFuzzTests
             Assert.IsGreaterThanOrEqualTo(0, result.BytesConsumed);
             Assert.IsLessThanOrEqualTo(length, result.BytesConsumed);
             offset += result.BytesConsumed;
-            if (result.Status != ParseStatus.NeedMoreData) return (result.Status, result.Error, offset);
+            if (result.Status != ParseStatus.NeedMoreData)
+            {
+                return (result.Status, result.Error, offset);
+            }
+
             Assert.AreEqual(length, result.BytesConsumed);
         }
 

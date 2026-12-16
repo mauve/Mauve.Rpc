@@ -6,11 +6,13 @@ namespace Mauve.Rpc.Protocol;
 /// <remarks>All data in this object is owned and remains valid after the callback returns.</remarks>
 public sealed class MessageHeader
 {
-    internal MessageHeader(int size, MessageType messageType, ushort statusCode, byte[] traceParent,
+    internal MessageHeader(int size, MessageType messageType, uint messageId, uint sequenceId, ushort statusCode, byte[] traceParent,
         string target, string authorization, Dictionary<string, string> headers, List<PayloadDescriptor> payloads)
     {
         Size = size;
         MessageType = messageType;
+        MessageId = messageId;
+        SequenceId = sequenceId;
         StatusCode = statusCode;
         TraceParent = traceParent;
         Target = target;
@@ -23,6 +25,10 @@ public sealed class MessageHeader
     public int Size { get; }
     /// <summary>Gets the message type.</summary>
     public MessageType MessageType { get; }
+    /// <summary>Gets the message identifier used by callers to correlate responses.</summary>
+    public uint MessageId { get; }
+    /// <summary>Gets the message sequence identifier.</summary>
+    public uint SequenceId { get; }
     /// <summary>Gets the status code.</summary>
     public ushort StatusCode { get; }
     /// <summary>Gets an owned copy of the 26-byte trace context.</summary>
@@ -38,7 +44,6 @@ public sealed class MessageHeader
 }
 
 /// <summary>Describes one payload in the message header.</summary>
-/// <param name="Size">The payload size in bytes.</param>
 /// <param name="Name">The case-sensitive payload name.</param>
 /// <param name="ContentType">The content type, possibly empty except for arguments.</param>
-public sealed record PayloadDescriptor(int Size, string Name, string ContentType);
+public sealed record PayloadDescriptor(string Name, string ContentType);

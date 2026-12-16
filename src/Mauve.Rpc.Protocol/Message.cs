@@ -1,3 +1,5 @@
+using System.Buffers;
+
 namespace Mauve.Rpc.Protocol;
 
 /// <summary>Identifies a request or response message.</summary>
@@ -16,6 +18,8 @@ public sealed class Message
     internal Message(MessageHeader header, ReadOnlyMemory<byte> traceParent, List<Payload> payloads)
     {
         MessageType = header.MessageType;
+        MessageId = header.MessageId;
+        SequenceId = header.SequenceId;
         StatusCode = header.StatusCode;
         TraceParent = traceParent;
         Target = header.Target;
@@ -26,6 +30,10 @@ public sealed class Message
 
     /// <summary>Gets the message type.</summary>
     public MessageType MessageType { get; }
+    /// <summary>Gets the message identifier used by callers to correlate responses.</summary>
+    public uint MessageId { get; }
+    /// <summary>Gets the message sequence identifier.</summary>
+    public uint SequenceId { get; }
     /// <summary>Gets the unsigned 16-bit status code.</summary>
     public ushort StatusCode { get; }
     /// <summary>Gets the 26-byte trace context, borrowed from the input frame.</summary>
@@ -47,4 +55,4 @@ public sealed class Message
 /// <param name="Name">The case-sensitive payload name.</param>
 /// <param name="ContentType">The ASCII content type, possibly empty except for arguments.</param>
 /// <param name="Content">The uninterpreted payload bytes.</param>
-public sealed record Payload(string Name, string ContentType, ReadOnlyMemory<byte> Content);
+public sealed record Payload(string Name, string ContentType, ReadOnlySequence<byte> Content);

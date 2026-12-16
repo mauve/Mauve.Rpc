@@ -1,9 +1,9 @@
 # Mauve.Rpc
 
 An initial .NET 11 RPC project. The protocol library reads version 1 message
-frames; message writing and CLI commands are not implemented yet.
+frames and writes them asynchronously; CLI commands are not implemented yet.
 
-- `src/Mauve.Rpc.Protocol`: NativeAOT-compatible message reader.
+- `src/Mauve.Rpc.Protocol`: NativeAOT-compatible message reader and writer.
 - `src/Mauve.Rpc.Cli`: NativeAOT-publishable executable referencing Mauve.Cli.
 - `tests/Mauve.Rpc.Protocol.Tests`: MSTest / Microsoft.Testing.Platform
   project referencing the protocol library, including deterministic fuzz tests.
@@ -43,13 +43,36 @@ Message message = reader.Read(frame);
 ```
 
 `frame` is a `ReadOnlyMemory<byte>` containing exactly one message. Invalid
-frames and limit violations throw `FormatException`. Payload content borrows
+frames and limit violations throw `FormatException`. Payload content is a
+`ReadOnlySequence<byte>` that borrows
 the frame: keep its backing memory alive and unchanged while using the message.
 The 26-byte trace context also borrows the frame. The reader does not decode or
 validate CBOR payloads. Choose resource limits appropriate for the application.
 Authorization and custom header values may contain sensitive data. The
 [message format](docs/Requirements/FEAT-0001-Message-Format.md) documents the
 wire layout and payload conventions.
+
+## Writing a message
+
+```csharp
+var limits = new MessageReaderLimits(1_000_000, 16_384, 16, 500_000);
+var writer = new MessageWriter(outputStream, limits);
+var header = new MessageWriterHeader(
+    MessageType.Request, MessageId: 42, SequenceId: 0, StatusCode: 0,
+    TraceParent: new byte[26], Target: "example", Authorization: "",
+    Headers: [], Payloads: [new PayloadDescriptor("arguments", "cbor")]);
+await writer.WriteHeaderAsync(header);
+await writer.BeginChunkedPayloadAsync();
+await writer.WritePayloadAsync(payloadChunk);
+await writer.EndPayloadAsync();
+writer.Complete();
+```
+
+For a known payload size, use `BeginSizedPayloadAsync(size)` instead. End
+each payload explicitly, including empty payloads. The writer does not close
+or flush the caller-owned stream. Keep each input buffer unchanged until its
+write completes. Discard output if writing fails or the message is incomplete.
+Callers match response message IDs and apply conversation sequence conventions.
 
 ## Incremental parsing
 

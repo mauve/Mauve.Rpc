@@ -44,6 +44,8 @@ public enum ParseError
     TooManyPayloads,
     /// <summary>A payload size exceeds its configured limit.</summary>
     PayloadTooLarge,
+    /// <summary>The payload framing version is not supported.</summary>
+    UnsupportedPayloadVersion,
     /// <summary>A payload name is empty or duplicated.</summary>
     InvalidPayloadName,
     /// <summary>The arguments descriptor has an invalid name or content type.</summary>

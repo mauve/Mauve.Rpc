@@ -23,8 +23,16 @@ public sealed class FrameReader
     {
         var parser = new FrameParser(frameLength, maxFrameBytes, new FrameCapture());
         ParseResult result = parser.Parse(input);
-        if (result.Status == ParseStatus.NeedMoreData) result = parser.Finish();
-        if (result.Status == ParseStatus.Error) throw new FormatException($"Invalid frame: {result.Error}.");
+        if (result.Status == ParseStatus.NeedMoreData)
+        {
+            result = parser.Finish();
+        }
+
+        if (result.Status == ParseStatus.Error)
+        {
+            throw new FormatException($"Invalid frame: {result.Error}.");
+        }
+
         return input[..result.BytesConsumed];
     }
 

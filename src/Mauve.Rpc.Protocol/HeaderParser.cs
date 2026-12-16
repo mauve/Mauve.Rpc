@@ -36,14 +36,21 @@ public sealed class HeaderParser
     /// <returns>State and the number of bytes consumed from this chunk.</returns>
     public ParseResult Parse(ReadOnlyMemory<byte> chunk)
     {
-        if (status != ParseStatus.NeedMoreData) return new(status, 0, error);
+        if (status != ParseStatus.NeedMoreData)
+        {
+            return new(status, 0, error);
+        }
+
         int consumed = 0;
         if (prefixLength == 0 && !chunk.IsEmpty)
         {
             prefix[0] = chunk.Span[0];
             prefixLength = 1;
             consumed = 1;
-            if (prefix[0] != 1) return Fail(ParseError.UnsupportedVersion, consumed);
+            if (prefix[0] != 1)
+            {
+                return Fail(ParseError.UnsupportedVersion, consumed);
+            }
         }
 
         if (prefixLength < prefix.Length)
@@ -52,15 +59,30 @@ public sealed class HeaderParser
             chunk.Span.Slice(consumed, count).CopyTo(prefix.AsSpan(prefixLength));
             prefixLength += count;
             consumed += count;
-            if (prefixLength < prefix.Length) return new(status, consumed, error);
+            if (prefixLength < prefix.Length)
+            {
+                return new(status, consumed, error);
+            }
         }
 
         if (buffer is null)
         {
             int size = prefix[1] | (prefix[2] << 8) | (prefix[3] << 16);
-            if (size < prefix.Length) return Fail(ParseError.InvalidHeaderSize, consumed);
-            if (size > limits!.MaxHeaderBytes) return Fail(ParseError.HeaderTooLarge, consumed);
-            if (size > limits.MaxMessageBytes) return Fail(ParseError.MessageTooLarge, consumed);
+            if (size < prefix.Length)
+            {
+                return Fail(ParseError.InvalidHeaderSize, consumed);
+            }
+
+            if (size > limits!.MaxHeaderBytes)
+            {
+                return Fail(ParseError.HeaderTooLarge, consumed);
+            }
+
+            if (size > limits.MaxMessageBytes)
+            {
+                return Fail(ParseError.MessageTooLarge, consumed);
+            }
+
             buffer = new byte[size];
             prefix.CopyTo(buffer, 0);
             buffered = prefix.Length;
@@ -70,11 +92,18 @@ public sealed class HeaderParser
         chunk.Span.Slice(consumed, copy).CopyTo(buffer.AsSpan(buffered));
         buffered += copy;
         consumed += copy;
-        if (buffered < buffer.Length) return new(status, consumed, error);
+        if (buffered < buffer.Length)
+        {
+            return new(status, consumed, error);
+        }
 
         error = HeaderDecoder.Decode(buffer.AsSpan(4), buffer.Length, limits!, out MessageHeader? header);
         buffer = null;
-        if (error != ParseError.None) return Fail(error, consumed);
+        if (error != ParseError.None)
+        {
+            return Fail(error, consumed);
+        }
+
         status = ParseStatus.Completed;
         receiver!.OnHeader(header!);
         return new(status, consumed, error);

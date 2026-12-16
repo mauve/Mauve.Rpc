@@ -27,11 +27,10 @@ public sealed class PushParserTests
             Assert.AreEqual(ParseStatus.Completed, second.Status, $"Split {split}");
             Assert.AreEqual(frame.Length - split, second.BytesConsumed, $"Split {split}");
             Assert.AreEqual(ParseError.None, second.Error);
-            CollectionAssert.AreEqual(new[] { "header", "start:arguments", "end", "start:file", "end" },
-                receiver.Events);
+            Assert.AreSequenceEqual(new[] { "header", "start:arguments", "end", "start:file", "end" }, receiver.Events);
             Assert.AreEqual("value", receiver.Header!.Headers["name"]);
-            Assert.AreEqual(0, receiver.Payloads[0].Length);
-            CollectionAssert.AreEqual(new byte[] { 1, 2, 3 }, receiver.Payloads[1]);
+            Assert.IsEmpty(receiver.Payloads[0]);
+            Assert.AreSequenceEqual(new byte[] { 1, 2, 3 }, receiver.Payloads[1]);
             Assert.AreEqual(new ParseResult(ParseStatus.Completed, 0, ParseError.None), parser.Finish());
             Assert.AreEqual(new ParseResult(ParseStatus.Completed, 0, ParseError.None), parser.Parse(input));
         }
@@ -66,8 +65,8 @@ public sealed class PushParserTests
         }
 
         Assert.AreEqual(3, chunks);
-        CollectionAssert.AreEqual(new byte[] { 9, 8, 7 }, receiver.Payloads[0]);
-        CollectionAssert.AreEqual(trace, receiver.Header!.TraceParent.ToArray());
+        Assert.AreSequenceEqual(new byte[] { 9, 8, 7 }, receiver.Payloads[0]);
+        Assert.AreSequenceEqual(trace, receiver.Header!.TraceParent.ToArray());
     }
 
     [TestMethod]
@@ -82,7 +81,7 @@ public sealed class PushParserTests
         Assert.AreEqual(new ParseResult(ParseStatus.NeedMoreData, 2, ParseError.None), parser.Parse(firstChunk));
         Assert.AreEqual(new ParseResult(ParseStatus.NeedMoreData, 0, ParseError.None), parser.Parse(ReadOnlyMemory<byte>.Empty));
         Assert.AreEqual(new ParseResult(ParseStatus.Completed, 2, ParseError.None), parser.Parse(new byte[] { 3, 4, 5 }));
-        CollectionAssert.AreEqual(new byte[] { 1, 2, 3, 4 }, receiver.Bytes);
+        Assert.AreSequenceEqual(new byte[] { 1, 2, 3, 4 }, receiver.Bytes);
         Assert.AreEqual(new ParseResult(ParseStatus.Completed, 0, ParseError.None), parser.Parse(new byte[] { 6 }));
 
         var truncated = new FrameParser(2, 2, new RecordingFrameReceiver());
@@ -116,7 +115,7 @@ public sealed class PushParserTests
             ParseResult second = parser.Parse(input.AsMemory(split));
             Assert.AreEqual(ParseStatus.Completed, second.Status);
             Assert.AreEqual(4 - split, second.BytesConsumed);
-            CollectionAssert.AreEqual(new byte[] { 1, 2, 3, 4 }, receiver.Bytes);
+            Assert.AreSequenceEqual(new byte[] { 1, 2, 3, 4 }, receiver.Bytes);
         }
     }
 
@@ -137,7 +136,7 @@ public sealed class PushParserTests
         Assert.AreEqual(frame.Length - split, result.BytesConsumed);
         Assert.AreEqual(ParseStatus.Completed, messagesInFrame.Result.Status);
         Assert.IsFalse(messagesInFrame.HasTrailingBytes);
-        CollectionAssert.AreEqual(new byte[] { 1, 2 }, messages.Payloads[0]);
+        Assert.AreSequenceEqual(new byte[] { 1, 2 }, messages.Payloads[0]);
 
         var tooLong = new MessageFrameReceiver(new MessageParser(Limits, new RecordingMessageReceiver()));
         var longFrame = new FrameParser(frame.Length + 1, frame.Length + 1, tooLong);
@@ -165,7 +164,7 @@ public sealed class PushParserTests
             Assert.AreEqual(size - split, second.BytesConsumed);
             Assert.AreEqual(1, receiver.Count);
             Assert.AreEqual("secret", receiver.Header!.Authorization);
-            Assert.AreEqual(1, receiver.Header.Payloads[0].Size);
+            Assert.AreEqual("arguments", receiver.Header.Payloads[0].Name);
         }
 
         var reader = new HeaderReader(Limits);
@@ -177,7 +176,7 @@ public sealed class PushParserTests
         Assert.AreEqual(new ParseResult(ParseStatus.Error, 0, ParseError.UnexpectedEnd), incomplete.Finish());
         Assert.AreEqual(new ParseResult(ParseStatus.Error, 0, ParseError.UnexpectedEnd), incomplete.Parse(frame));
         var frameReader = new FrameReader(2);
-        CollectionAssert.AreEqual(new byte[] { 1, 2 }, frameReader.Read(new byte[] { 1, 2, 3 }, 2).ToArray());
+        Assert.AreSequenceEqual(new byte[] { 1, 2 }, frameReader.Read(new byte[] { 1, 2, 3 }, 2).ToArray());
         Assert.ThrowsExactly<FormatException>(() => frameReader.Read(new byte[] { 1 }, 2));
         Assert.AreEqual("x", Wire.Reader.Read(frame).Target);
     }
@@ -199,7 +198,7 @@ public sealed class PushParserTests
             if (i == frame.Length - 1)
             {
                 Assert.IsNotNull(receiver.Header);
-                Assert.AreEqual(0, receiver.Payloads.Count);
+                Assert.IsEmpty(receiver.Payloads);
             }
         }
 
@@ -208,7 +207,7 @@ public sealed class PushParserTests
         byte[] invalidType = (byte[])frame.Clone();
         invalidType[4] = (byte)'x';
         byte[] invalidAscii = (byte[])frame.Clone();
-        invalidAscii[37] = 0xff;
+        invalidAscii[45] = 0xff;
         byte[] shortSize = (byte[])frame.Clone();
         shortSize[1] = 3;
         byte[] emptyHeader = (byte[])frame.Clone();
@@ -284,7 +283,9 @@ public sealed class PushParserTests
         {
             Result = parser.Parse(chunk);
             if (Result.Status == ParseStatus.Completed && Result.BytesConsumed < chunk.Length)
+            {
                 HasTrailingBytes = true;
+            }
         }
 
     }
