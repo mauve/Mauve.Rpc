@@ -14,12 +14,12 @@ their own listeners and exporters to send spans to an analysis platform.
 
 ## Context
 
-[FEAT-0001-022](../FEAT-0001-Message-Format.md#feat-0001-022---traceparent-representation)
+[FEAT-0001-022](FEAT-0001-Message-Format.md#feat-0001-022---traceparent-representation)
 defines a length-prefixed ASCII traceparent field and requires the protocol
 reader to preserve its value without W3C semantic validation.
-[FEAT-0005](../FEAT-0005-Rpc-Runtime.md) defines bidirectional sessions,
+[FEAT-0005](FEAT-0005-Rpc-Runtime.md) defines bidirectional sessions,
 explicit traceparent request arguments, response correlation, and cancellation.
-[ADR-004](../../Architecture/ADR-004-Distributed-Tracing.md) describes the
+[ADR-004](../Architecture/ADR-004-Distributed-Tracing.md) describes the
 instrumentation and compatibility boundaries.
 
 The terms trace ID, span ID, trace flags, and remote parent refer to
@@ -205,7 +205,7 @@ Tracestate and baggage are not propagated by this feature.
 Focused MSTest/MTP tests in
 [DistributedTracingTests](../../tests/Mauve.Rpc.Tests/DistributedTracingTests.cs)
 cover automatic context, explicit invalid-value compatibility, and linked
-client/server Activities. The [validation ledger](../../validation-gaps.md)
+client/server Activities. The [validation ledger](../validation-gaps.md)
 records remaining portable and missing methods. The NativeAOT smoke host
 checks automatic traceparent propagation, sampled client-to-server Activity
 parentage, the remote-parent marker, and response echo on linux-x64. The
