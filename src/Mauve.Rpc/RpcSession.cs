@@ -89,6 +89,7 @@ public class RpcSession : IAsyncDisposable
         IReadOnlyList<KeyValuePair<string, string>> headers, T? arguments, List<Payload> otherPayloads,
         CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         ReadOnlyMemory<byte> encoded = arguments is null ? default :
             (serializer ?? throw new InvalidOperationException("Typed arguments require an IArgumentSerializer.")).Serialize(arguments);
         return Request(target, authorization, headers, encoded, otherPayloads, cancellationToken);

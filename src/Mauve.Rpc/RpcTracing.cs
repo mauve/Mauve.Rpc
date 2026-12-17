@@ -21,7 +21,7 @@ internal sealed class ActivityScope : IDisposable
         Activity? ambient = Activity.Current;
         ActivityContext parent = RpcTracing.GetUsableContext(ambient);
         ActivityScope scope = PushWithoutCurrent();
-        Activity? activity = RpcTracing.Source.StartActivity(
+        Activity? activity = StartW3CActivity(
             RpcTracing.ClientOperationName,
             ActivityKind.Client,
             parent);
@@ -37,7 +37,7 @@ internal sealed class ActivityScope : IDisposable
         Activity? activity;
         if (parent.TraceId != default)
         {
-            activity = RpcTracing.Source.StartActivity(
+            activity = StartW3CActivity(
                 RpcTracing.ServerOperationName,
                 ActivityKind.Server,
                 parent);
@@ -45,9 +45,10 @@ internal sealed class ActivityScope : IDisposable
         }
         else
         {
-            activity = RpcTracing.Source.StartActivity(
+            activity = StartW3CActivity(
                 RpcTracing.ServerOperationName,
-                ActivityKind.Server);
+                ActivityKind.Server,
+                default);
         }
 
         return activity is null
@@ -78,8 +79,23 @@ internal sealed class ActivityScope : IDisposable
     private static Activity? StartPropagationOnly(ActivityContext parent)
     {
         return new Activity(RpcTracing.ServerOperationName)
+            .SetIdFormat(ActivityIdFormat.W3C)
             .SetParentId(parent.TraceId, parent.SpanId, parent.TraceFlags)
             .Start();
+    }
+
+    private static Activity? StartW3CActivity(
+        string operationName,
+        ActivityKind kind,
+        ActivityContext parent)
+    {
+        return RpcTracing.Source.CreateActivity(
+            operationName,
+            kind,
+            parent,
+            tags: null,
+            links: null,
+            idFormat: ActivityIdFormat.W3C)?.Start();
     }
 }
 

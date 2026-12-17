@@ -84,15 +84,47 @@ public sealed class DistributedTracingTests
 
     [TestMethod]
     [TestProperty("Requirement", "FEAT-0007/FEAT-0007-002")]
+    public async Task TypedAutomaticRequestChecksCancellationBeforeSerialization()
+    {
+        using var lifetime = Lifetime();
+        await using ITransportListener listener = TcpTransport.Listen(new Uri("tcp://127.0.0.1:0/"));
+        await using ITransportConnection connector = await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: lifetime.Token);
+        await using ITransportConnection acceptor = await listener.AcceptAsync(lifetime.Token);
+        await using var server = new RpcSession(acceptor);
+        await using var client = new RpcClient(connector);
+        using var canceled = new CancellationTokenSource();
+        canceled.Cancel();
+
+        Assert.ThrowsExactly<OperationCanceledException>(() =>
+            client.Request(
+                "/canceled",
+                "",
+                [],
+                new object(),
+                [],
+                canceled.Token));
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0007/FEAT-0007-002")]
     [TestProperty("Requirement", "FEAT-0007/FEAT-0007-003")]
     [TestProperty("Requirement", "FEAT-0007/FEAT-0007-004")]
     public async Task AutomaticRequestLinksClientAndServerActivities()
     {
         var activities = new ConcurrentQueue<Activity>();
+        var serverParents = new ConcurrentQueue<ActivityContext>();
         using var rpcListener = new ActivityListener
         {
             ShouldListenTo = source => source.Name is "Mauve.Rpc",
-            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+            Sample = (ref ActivityCreationOptions<ActivityContext> options) =>
+            {
+                if (options.Kind == ActivityKind.Server)
+                {
+                    serverParents.Enqueue(options.Parent);
+                }
+
+                return ActivitySamplingResult.AllDataAndRecorded;
+            },
         };
         rpcListener.ActivityStopped = activities.Enqueue;
         ActivitySource.AddActivityListener(rpcListener);
@@ -114,11 +146,13 @@ public sealed class DistributedTracingTests
         await using ITransportConnection connector = await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: lifetime.Token);
         await using ITransportConnection acceptor = await listener.AcceptAsync(lifetime.Token);
         var serverActivity = new TaskCompletionSource<Activity?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var receivedRequest = new TaskCompletionSource<Message>(TaskCreationOptions.RunContinuationsAsynchronously);
         await using var server = new RpcSession(acceptor)
         {
             OnRequestAsync = (request, respond, token) =>
             {
                 serverActivity.SetResult(Activity.Current);
+                receivedRequest.SetResult(request);
                 return respond(200, request.Payloads, [], token);
             }
         };
@@ -133,11 +167,100 @@ public sealed class DistributedTracingTests
             lifetime.Token);
 
         Activity? inbound = await serverActivity.Task.WaitAsync(lifetime.Token);
+        Message request = await receivedRequest.Task.WaitAsync(lifetime.Token);
         Assert.IsNotNull(inbound);
+        Assert.AreEqual(ActivityIdFormat.W3C, inbound.IdFormat);
         Assert.AreEqual(ambient.TraceId, inbound.TraceId);
         Assert.AreEqual(ActivityKind.Server, inbound.Kind);
-        Assert.AreEqual(ActivityKind.Client, activities.First(activity => activity.Kind == ActivityKind.Client).Kind);
-        Assert.AreEqual(ambient.TraceId, response.TraceParent is null ? default : ParseTraceParent(response.TraceParent).TraceId);
+        Activity clientActivity = activities.Single(activity =>
+            activity.Kind == ActivityKind.Client && activity.TraceId == ambient.TraceId);
+        (ActivityTraceId requestTraceId, ActivitySpanId requestSpanId) = ParseTraceParent(request.TraceParent);
+        Assert.AreEqual(ActivityIdFormat.W3C, clientActivity.IdFormat);
+        Assert.AreEqual(ambient.TraceId, clientActivity.TraceId);
+        Assert.AreEqual(ambient.SpanId, clientActivity.ParentSpanId);
+        Assert.AreEqual(clientActivity.TraceId, requestTraceId);
+        Assert.AreEqual(clientActivity.SpanId, requestSpanId);
+        Assert.AreEqual(clientActivity.SpanId, inbound.ParentSpanId);
+        Assert.IsTrue(serverParents.Single(parent => parent.TraceId == ambient.TraceId).IsRemote);
+        Assert.AreEqual(request.TraceParent, response.TraceParent);
+    }
+
+    [TestMethod]
+    [DoNotParallelize]
+    [TestProperty("Requirement", "FEAT-0007/FEAT-0007-002")]
+    [TestProperty("Requirement", "FEAT-0007/FEAT-0007-003")]
+    public async Task TracingUsesW3CIdsWhenHierarchicalFormatIsForced()
+    {
+        ActivityIdFormat previousFormat = Activity.DefaultIdFormat;
+        bool previousForceDefault = Activity.ForceDefaultIdFormat;
+        Activity? previousActivity = Activity.Current;
+        try
+        {
+            Activity.Current = null;
+            Activity.DefaultIdFormat = ActivityIdFormat.Hierarchical;
+            Activity.ForceDefaultIdFormat = true;
+
+            var clientActivities = new ConcurrentQueue<Activity>();
+            using var listener = new ActivityListener
+            {
+                ShouldListenTo = source => source.Name is "Mauve.Rpc",
+                Sample = (ref ActivityCreationOptions<ActivityContext> options) =>
+                {
+                    if (options.Kind == ActivityKind.Server)
+                    {
+                        return ActivitySamplingResult.None;
+                    }
+
+                    return ActivitySamplingResult.AllDataAndRecorded;
+                },
+            };
+            listener.ActivityStopped = clientActivities.Enqueue;
+            ActivitySource.AddActivityListener(listener);
+
+            using var lifetime = Lifetime();
+            await using ITransportListener transport = TcpTransport.Listen(new Uri("tcp://127.0.0.1:0/"));
+            await using ITransportConnection connector = await TcpTransport.ConnectAsync(transport.Endpoint, cancellationToken: lifetime.Token);
+            await using ITransportConnection acceptor = await transport.AcceptAsync(lifetime.Token);
+            var serverActivity = new TaskCompletionSource<Activity?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var receivedRequest = new TaskCompletionSource<Message>(TaskCreationOptions.RunContinuationsAsynchronously);
+            await using var server = new RpcSession(acceptor)
+            {
+                OnRequestAsync = (request, respond, token) =>
+                {
+                    serverActivity.SetResult(Activity.Current);
+                    receivedRequest.SetResult(request);
+                    return respond(200, request.Payloads, [], token);
+                }
+            };
+            await using var client = new RpcClient(connector);
+
+            await client.Request(
+                "/hierarchical-default",
+                "",
+                [],
+                ReadOnlyMemory<byte>.Empty,
+                [],
+                lifetime.Token);
+
+            Message request = await receivedRequest.Task.WaitAsync(lifetime.Token);
+            Activity? clientActivity = clientActivities.Single(activity => activity.Kind == ActivityKind.Client);
+            Activity? inboundActivity = await serverActivity.Task.WaitAsync(lifetime.Token);
+            ActivityContext transmittedContext = ParseTraceParentContext(request.TraceParent);
+            Assert.AreEqual(ActivityIdFormat.W3C, clientActivity.IdFormat);
+            Assert.AreNotEqual(default, transmittedContext.TraceId);
+            Assert.AreEqual(clientActivity.TraceId, transmittedContext.TraceId);
+            Assert.AreEqual(clientActivity.SpanId, transmittedContext.SpanId);
+            Assert.IsNotNull(inboundActivity);
+            Assert.AreEqual(ActivityIdFormat.W3C, inboundActivity.IdFormat);
+            Assert.AreEqual(transmittedContext.TraceId, inboundActivity.TraceId);
+            Assert.AreEqual(transmittedContext.SpanId, inboundActivity.ParentSpanId);
+        }
+        finally
+        {
+            Activity.Current = previousActivity;
+            Activity.DefaultIdFormat = previousFormat;
+            Activity.ForceDefaultIdFormat = previousForceDefault;
+        }
     }
 
     [TestMethod]
@@ -189,6 +312,12 @@ public sealed class DistributedTracingTests
     {
         ActivityContext.TryParse(traceParent, null, out ActivityContext context);
         return (context.TraceId, context.SpanId);
+    }
+
+    private static ActivityContext ParseTraceParentContext(string traceParent)
+    {
+        ActivityContext.TryParse(traceParent, null, out ActivityContext context);
+        return context;
     }
 
     private CancellationTokenSource Lifetime()
