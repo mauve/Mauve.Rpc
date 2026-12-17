@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Text;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace Mauve.Rpc.Protocol.Tests;
@@ -10,7 +11,7 @@ public sealed class MessageWriterTests
 
     private static MessageWriterHeader Header(params PayloadDescriptor[] payloads) =>
         new(MessageType.Request, 0x12345678, 0xfedcba98, 0x1234,
-            new byte[26], "x", "", [], payloads);
+            "", "x", "", [], payloads);
 
     [TestMethod]
     [TestProperty("Requirement", "FEAT-0001/FEAT-0001-019")]
@@ -23,10 +24,9 @@ public sealed class MessageWriterTests
         writer.Complete();
         byte[] expected =
         [
-            1, 0x32, 0, 0, (byte)'r', (byte)'e', (byte)'q',
+            1, 0x1a, 0, 0, (byte)'r', (byte)'e', (byte)'q',
             0x78, 0x56, 0x34, 0x12, 0x98, 0xba, 0xdc, 0xfe, 0x34, 0x12,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0,
             1, 0, (byte)'x', 0, 0, 0, 0
         ];
         Assert.AreSequenceEqual(expected, output.ToArray());
@@ -174,7 +174,8 @@ public sealed class MessageWriterTests
         MessageWriterHeader[] invalid =
         [
             valid with { MessageType = (MessageType)99 },
-            valid with { TraceParent = new byte[25] },
+            valid with { TraceParent = "\u0080" },
+            valid with { TraceParent = new string('x', 65_536) },
             valid with { Target = "" },
             valid with { Authorization = "\u0080" },
             valid with { Target = new string('x', 65_536) },
@@ -246,7 +247,7 @@ public sealed class MessageWriterTests
     [TestProperty("Requirement", "FEAT-0001/FEAT-0001-019")]
     public async Task WritesValidFieldsAndEnforcesHeaderBounds()
     {
-        byte[] trace = Enumerable.Range(0, 26).Select(value => (byte)(255 - value)).ToArray();
+        const string trace = "01-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01-extra";
         using var output = new MemoryStream();
         var writer = new MessageWriter(output, Limits);
         await writer.WriteHeaderAsync(Header() with
@@ -261,7 +262,7 @@ public sealed class MessageWriterTests
         Assert.AreEqual(ushort.MaxValue, message.Target.Length);
         Assert.AreEqual("secret", message.Authorization);
         Assert.AreEqual("last", message.Headers["NAME"]);
-        Assert.AreSequenceEqual(trace, message.TraceParent.ToArray());
+        Assert.AreEqual(trace, message.TraceParent);
 
         using var invalidOutput = new MemoryStream();
         var invalid = new MessageWriter(invalidOutput, Limits);
@@ -269,6 +270,44 @@ public sealed class MessageWriterTests
         await Assert.ThrowsExactlyAsync<ArgumentException>(() =>
             invalid.WriteHeaderAsync(Header() with { Headers = headers }, TestContext.CancellationToken).AsTask());
         Assert.AreEqual(0L, invalidOutput.Length);
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0001/FEAT-0001-022")]
+    [TestProperty("Requirement", "FEAT-0001/FEAT-0001-019")]
+    public async Task RoundTripsVariableLengthTraceparentWithoutInterpretingItsValue()
+    {
+        string[] values =
+        [
+            "",
+            "not-w3c",
+            "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+            "01-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01-extension",
+            new string('a', ushort.MaxValue)
+        ];
+        foreach (string value in values)
+        {
+            using var output = new MemoryStream();
+            var writer = new MessageWriter(output, Limits);
+            await writer.WriteHeaderAsync(Header() with { TraceParent = value }, TestContext.CancellationToken);
+            writer.Complete();
+            byte[] frame = output.ToArray();
+            Assert.AreEqual((byte)value.Length, frame[17]);
+            Assert.AreEqual((byte)(value.Length >> 8), frame[18]);
+            Assert.AreSequenceEqual(Encoding.ASCII.GetBytes(value), frame.AsSpan(19, value.Length).ToArray());
+            Assert.AreEqual(value, new MessageReader(Limits).Read(frame).TraceParent);
+            Assert.AreEqual(value, new HeaderReader(Limits).Read(frame).TraceParent);
+        }
+
+        string trace = new('a', 300);
+        byte[] expected = Wire.Frame(trace: trace);
+        using var limitedOutput = new MemoryStream();
+        var limitedWriter = new MessageWriter(limitedOutput, new(expected.Length, expected.Length - 1, 0, 0));
+        await Assert.ThrowsExactlyAsync<ArgumentException>(() =>
+            limitedWriter.WriteHeaderAsync(Header() with { TraceParent = trace }, TestContext.CancellationToken).AsTask());
+        Assert.AreEqual(0L, limitedOutput.Length);
+        Assert.ThrowsExactly<FormatException>(() =>
+            new MessageReader(new(expected.Length, expected.Length - 1, 0, 0)).Read(expected));
     }
 
     [TestMethod]

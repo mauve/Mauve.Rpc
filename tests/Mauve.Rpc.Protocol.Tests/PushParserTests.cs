@@ -41,7 +41,7 @@ public sealed class PushParserTests
     [TestProperty("Requirement", "FEAT-0003/FEAT-0003-003")]
     public void ParsesReusedSingleByteChunksAndBorrowsPayloadMemory()
     {
-        byte[] trace = Enumerable.Range(0, 26).Select(i => (byte)i).ToArray();
+        const string trace = "01-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01-extra";
         byte[] frame = Wire.Frame([("arguments", "cbor", [9, 8, 7])], trace: trace);
         byte[] reusable = new byte[1];
         int chunks = 0;
@@ -66,7 +66,7 @@ public sealed class PushParserTests
 
         Assert.AreEqual(3, chunks);
         Assert.AreSequenceEqual(new byte[] { 9, 8, 7 }, receiver.Payloads[0]);
-        Assert.AreSequenceEqual(trace, receiver.Header!.TraceParent.ToArray());
+        Assert.AreEqual(trace, receiver.Header!.TraceParent);
     }
 
     [TestMethod]
@@ -207,7 +207,7 @@ public sealed class PushParserTests
         byte[] invalidType = (byte[])frame.Clone();
         invalidType[4] = (byte)'x';
         byte[] invalidAscii = (byte[])frame.Clone();
-        invalidAscii[45] = 0xff;
+        invalidAscii[21] = 0xff;
         byte[] shortSize = (byte[])frame.Clone();
         shortSize[1] = 3;
         byte[] emptyHeader = (byte[])frame.Clone();

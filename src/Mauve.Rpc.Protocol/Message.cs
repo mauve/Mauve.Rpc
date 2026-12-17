@@ -11,17 +11,17 @@ public enum MessageType
     Response
 }
 
-/// <summary>A parsed message whose trace context and payloads borrow the input frame.</summary>
+/// <summary>A parsed message whose payloads borrow the input frame.</summary>
 /// <remarks>The caller must keep the frame alive and unchanged while using this message.</remarks>
 public sealed class Message
 {
-    internal Message(MessageHeader header, ReadOnlyMemory<byte> traceParent, List<Payload> payloads)
+    internal Message(MessageHeader header, List<Payload> payloads)
     {
         MessageType = header.MessageType;
         MessageId = header.MessageId;
         SequenceId = header.SequenceId;
         StatusCode = header.StatusCode;
-        TraceParent = traceParent;
+        TraceParent = header.TraceParent;
         Target = header.Target;
         Authorization = header.Authorization;
         Headers = header.Headers;
@@ -36,8 +36,8 @@ public sealed class Message
     public uint SequenceId { get; }
     /// <summary>Gets the unsigned 16-bit status code.</summary>
     public ushort StatusCode { get; }
-    /// <summary>Gets the 26-byte trace context, borrowed from the input frame.</summary>
-    public ReadOnlyMemory<byte> TraceParent { get; }
+    /// <summary>Gets the ASCII traceparent value, or an empty string when absent.</summary>
+    public string TraceParent { get; }
     /// <summary>Gets the nonempty ASCII target.</summary>
     public string Target { get; }
     /// <summary>Gets the ASCII authorization value, which may be empty and may contain sensitive data.</summary>

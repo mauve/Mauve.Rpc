@@ -74,7 +74,7 @@ public class RpcSession : IAsyncDisposable
     internal void ActivateHandlers() => initialized.SetResult();
 
     /// <summary>Serializes typed arguments using the application-supplied serializer.</summary>
-    public Task<Message> Request<T>(string target, string authorization, ReadOnlyMemory<byte> traceParent,
+    public Task<Message> Request<T>(string target, string authorization, string traceParent,
         IReadOnlyList<KeyValuePair<string, string>> headers, T? arguments, List<Payload> otherPayloads,
         CancellationToken cancellationToken)
     {
@@ -86,7 +86,7 @@ public class RpcSession : IAsyncDisposable
 
     /// <summary>Sends raw CBOR arguments without decoding them; empty means omitted arguments.</summary>
     /// <remarks>Requests may also be sent during server session initialization.</remarks>
-    public async Task<Message> Request(string target, string authorization, ReadOnlyMemory<byte> traceParent,
+    public async Task<Message> Request(string target, string authorization, string traceParent,
         IReadOnlyList<KeyValuePair<string, string>> headers, ReadOnlyMemory<byte> arguments, List<Payload> otherPayloads,
         CancellationToken cancellationToken)
     {

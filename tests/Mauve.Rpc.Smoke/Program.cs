@@ -56,7 +56,7 @@ internal static class Program
             {
                 session.OnRequestAsync = async (request, respond, token) =>
                 {
-                    Message reverse = await session.Request("/reverse", "", new byte[26], [],
+                    Message reverse = await session.Request("/reverse", "", "", [],
                         new ReadOnlyMemory<byte>(request.Payloads[0].Content.ToArray()), [], token);
                     Require(reverse.MessageId == request.MessageId, "Independent request ID spaces did not overlap.");
                     await respond(200, reverse.Payloads, [], token);
@@ -70,7 +70,7 @@ internal static class Program
             serializer: serializer,
             onRequestAsync: (request, respond, token) => respond(200, request.Payloads, [], token)))
         {
-            Message response = await client.Request("/typed", "", new byte[26], [], arguments, [], cancellationToken);
+            Message response = await client.Request("/typed", "", "", [], arguments, [], cancellationToken);
             Require(response.Payloads[0].Content.ToArray().AsSpan().SequenceEqual(bytes.Span), "Typed request bytes changed.");
         }
 

@@ -8,14 +8,14 @@ namespace Mauve.Rpc.Protocol;
 /// <param name="MessageId">Identifier used by callers to correlate responses.</param>
 /// <param name="SequenceId">Message sequence identifier.</param>
 /// <param name="StatusCode">Unsigned status code.</param>
-/// <param name="TraceParent">Exactly 26 uninterpreted trace bytes.</param>
+/// <param name="TraceParent">ASCII traceparent value, or empty when absent.</param>
 /// <param name="Target">Nonempty ASCII target.</param>
 /// <param name="Authorization">ASCII authorization value, possibly empty.</param>
 /// <param name="Headers">Ordered custom header names and values.</param>
 /// <param name="Payloads">Ordered payload descriptors without sizes.</param>
 public sealed record MessageWriterHeader(
     MessageType MessageType, uint MessageId, uint SequenceId, ushort StatusCode,
-    ReadOnlyMemory<byte> TraceParent, string Target, string Authorization,
+    string TraceParent, string Target, string Authorization,
     IReadOnlyList<KeyValuePair<string, string>> Headers, IReadOnlyList<PayloadDescriptor> Payloads);
 
 /// <summary>Writes one version 1 message to a caller-owned stream.</summary>
@@ -188,11 +188,6 @@ public sealed class MessageWriter
             throw new ArgumentOutOfRangeException(nameof(header), "Unsupported message type.");
         }
 
-        if (header.TraceParent.Length != 26)
-        {
-            throw new ArgumentException("Trace context must contain 26 bytes.", nameof(header));
-        }
-
         ArgumentNullException.ThrowIfNull(header.Headers);
         ArgumentNullException.ThrowIfNull(header.Payloads);
         if (header.Headers.Count > byte.MaxValue)
@@ -217,7 +212,8 @@ public sealed class MessageWriter
             throw new ArgumentException("Too many payloads.", nameof(header));
         }
 
-        long size = 4 + 3 + 4 + 4 + 2 + 26 + 1 + 1;
+        long size = 4 + 3 + 4 + 4 + 2 + 1 + 1;
+        size += StringSize(header.TraceParent, "traceparent");
         size += StringSize(header.Target, "target");
         if (header.Target.Length == 0)
         {
@@ -270,8 +266,7 @@ public sealed class MessageWriter
         position += 4;
         BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(position), header.StatusCode);
         position += 2;
-        header.TraceParent.Span.CopyTo(bytes.AsSpan(position));
-        position += 26;
+        WriteString(bytes, ref position, header.TraceParent);
         WriteString(bytes, ref position, header.Target);
         WriteString(bytes, ref position, header.Authorization);
         bytes[position++] = (byte)headers.Length;
