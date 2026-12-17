@@ -30,7 +30,7 @@ public sealed class BidirectionalTests
             OnSessionAsync = async (session, token) =>
             {
                 session.OnRequestAsync = (request, respond, cancellation) => respond(200, request.Payloads, [], cancellation);
-                Message response = await session.Request("/from-acceptor", "", new byte[26], [], (byte)2, [], token);
+                Message response = await session.Request("/from-acceptor", "", "", [], (byte)2, [], token);
                 reverseResponse.SetResult(response);
             }
         };
@@ -45,7 +45,7 @@ public sealed class BidirectionalTests
             },
             onError: errors.Enqueue))
         {
-            Task<Message> forward = client.Request("/from-connector", "", new byte[26], [], (byte)1, [], lifetime.Token);
+            Task<Message> forward = client.Request("/from-connector", "", "", [], (byte)1, [], lifetime.Token);
             Message request = await inbound.Task.WaitAsync(lifetime.Token);
             Assert.AreEqual(1u, request.MessageId);
             Assert.IsFalse(forward.IsCompleted);
@@ -132,7 +132,7 @@ public sealed class BidirectionalTests
     }
 
     private static Task<Message> Request(RpcSession session, string target, byte argument, CancellationToken cancellationToken) =>
-        session.Request(target, "", new byte[26], [], new ReadOnlyMemory<byte>(new byte[] { argument }), [], cancellationToken);
+        session.Request(target, "", "", [], new ReadOnlyMemory<byte>(new byte[] { argument }), [], cancellationToken);
 
     private CancellationTokenSource Lifetime()
     {

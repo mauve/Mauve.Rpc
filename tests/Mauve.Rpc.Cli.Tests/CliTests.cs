@@ -71,7 +71,8 @@ public sealed class CliTests
         Task run = server.RunAsync(lifetime.Token);
         await using (var client = new RpcClient(await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: lifetime.Token)))
         {
-            Message response = await client.Request("/echo", "secret", Enumerable.Range(0, 26).Select(i => (byte)i).ToArray(),
+            const string trace = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
+            Message response = await client.Request("/echo", "secret", trace,
                 [new("X-Example", "value")], new ReadOnlyMemory<byte>(new byte[] { 0xa0 }),
                 [new("binary", "application/octet-stream", new ReadOnlySequence<byte>(new byte[] { 0, 255, 27 }))], lifetime.Token);
             Assert.AreEqual((ushort)200, response.StatusCode);
@@ -84,7 +85,8 @@ public sealed class CliTests
             Assert.AreEqual("/echo", root.GetProperty("target").GetString());
             Assert.AreEqual("secret", root.GetProperty("authorization").GetString());
             Assert.AreEqual("value", root.GetProperty("headers").GetProperty("X-Example").GetString());
-            Assert.AreSequenceEqual(Enumerable.Range(0, 26).Select(i => (byte)i), root.GetProperty("traceParent").GetBytesFromBase64());
+            Assert.AreEqual(trace, root.GetProperty("traceParent").GetString());
+            Assert.AreEqual(trace, response.TraceParent);
             JsonElement payload = root.GetProperty("payloads")[1];
             Assert.AreEqual("binary", payload.GetProperty("name").GetString());
             Assert.AreEqual("application/octet-stream", payload.GetProperty("contentType").GetString());
@@ -115,7 +117,7 @@ public sealed class CliTests
         Task run = server.RunAsync(lifetime.Token);
         await using (var client = new RpcClient(await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: lifetime.Token)))
         {
-            async Task<Message> Echo(int length) => await client.Request("/echo", "", new byte[26], [], ReadOnlyMemory<byte>.Empty,
+            async Task<Message> Echo(int length) => await client.Request("/echo", "", "", [], ReadOnlyMemory<byte>.Empty,
                 [new("body", "text/plain", new ReadOnlySequence<byte>(new byte[length]))], lifetime.Token);
             Message empty = await Echo(0);
             long overhead = empty.Payloads[1].Content.Length;

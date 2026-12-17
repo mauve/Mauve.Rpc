@@ -81,7 +81,7 @@ await using var client = new RpcClient(
     await TcpTransport.ConnectAsync(new Uri("tcp://127.0.0.1:8080/"),
         cancellationToken: cancellationToken));
 Message response = await client.Request(
-    target: "/hello", authorization: "", traceParent: new byte[26], headers: [],
+    target: "/hello", authorization: "", traceParent: "", headers: [],
     arguments: ReadOnlyMemory<byte>.Empty, otherPayloads: [],
     cancellationToken: cancellationToken);
 ```
@@ -169,8 +169,9 @@ Message message = reader.Read(frame);
 frames and limit violations throw `FormatException`. Payload content is a
 `ReadOnlySequence<byte>` that borrows
 the frame: keep its backing memory alive and unchanged while using the message.
-The 26-byte trace context also borrows the frame. The reader does not decode or
-validate CBOR payloads. Choose resource limits appropriate for the application.
+The traceparent is an owned ASCII string; empty means no trace context. The
+reader does not validate its W3C semantics or decode CBOR payloads. Choose
+resource limits appropriate for the application.
 Authorization and custom header values may contain sensitive data. The
 [message format](docs/Requirements/FEAT-0001-Message-Format.md) documents the
 wire layout and payload conventions.
@@ -182,7 +183,7 @@ var limits = new MessageReaderLimits(1_000_000, 16_384, 16, 500_000);
 var writer = new MessageWriter(outputStream, limits);
 var header = new MessageWriterHeader(
     MessageType.Request, MessageId: 42, SequenceId: 0, StatusCode: 0,
-    TraceParent: new byte[26], Target: "example", Authorization: "",
+    TraceParent: "", Target: "example", Authorization: "",
     Headers: [], Payloads: [new PayloadDescriptor("arguments", "cbor")]);
 await writer.WriteHeaderAsync(header);
 await writer.BeginChunkedPayloadAsync();
