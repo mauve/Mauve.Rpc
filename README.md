@@ -37,9 +37,11 @@ Use the runtime identifier for your machine instead of `linux-x64` when
 publishing locally. The AOT publish uses an unlocked, RID-specific restore in
 `obj/`; it does not change the checked-in solution lock files. The normal
 test run includes a reproducible bounded mutation and random-input fuzz test.
-The smoke host checks actual CLI exchanges over both transports and the generic
-request injection boundary, and shuts down its server processes. It requires
-Unix-domain socket support. A native publish alone is not execution evidence.
+The smoke host checks automatic trace propagation and sampled client/server
+Activity parentage in-process, then checks actual CLI exchanges over both
+transports and the generic request injection boundary. It shuts down its server
+processes and requires Unix-domain socket support. A native publish alone is
+not execution evidence.
 
 ## CLI
 

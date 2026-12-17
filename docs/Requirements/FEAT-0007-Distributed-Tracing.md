@@ -206,10 +206,11 @@ Focused MSTest/MTP tests in
 [DistributedTracingTests](../../tests/Mauve.Rpc.Tests/DistributedTracingTests.cs)
 cover automatic context, explicit invalid-value compatibility, and linked
 client/server Activities. The [validation ledger](../../validation-gaps.md)
-records remaining portable and missing methods. NativeAOT and the complete
-concurrency, failure, cancellation, and metadata matrix are not yet passing
-evidence. The NativeAOT CLI and smoke publish completed successfully on
-linux-x64 and exercised bidirectional typed requests and real CLI exchanges.
+records remaining portable and missing methods. The NativeAOT smoke host
+checks automatic traceparent propagation, sampled client-to-server Activity
+parentage, the remote-parent marker, and response echo on linux-x64. The
+complete concurrency, failure, cancellation, and metadata matrix remains
+incomplete.
 
 ## Diagrams
 
@@ -221,5 +222,5 @@ ambient Activity
       server Activity <--traceparent--   (reverse request)
 ```
 
-An unobserved intermediate participant can carry context with a propagation-only
-Activity; its intermediate span is not necessarily exported.
+An unobserved intermediate participant can carry context through the scoped
+context carrier without creating an intermediate span.
