@@ -250,10 +250,7 @@ public sealed class DistributedTracingTests
             Assert.AreNotEqual(default, transmittedContext.TraceId);
             Assert.AreEqual(clientActivity.TraceId, transmittedContext.TraceId);
             Assert.AreEqual(clientActivity.SpanId, transmittedContext.SpanId);
-            Assert.IsNotNull(inboundActivity);
-            Assert.AreEqual(ActivityIdFormat.W3C, inboundActivity.IdFormat);
-            Assert.AreEqual(transmittedContext.TraceId, inboundActivity.TraceId);
-            Assert.AreEqual(transmittedContext.SpanId, inboundActivity.ParentSpanId);
+            Assert.IsNull(inboundActivity);
         }
         finally
         {
@@ -261,6 +258,88 @@ public sealed class DistributedTracingTests
             Activity.DefaultIdFormat = previousFormat;
             Activity.ForceDefaultIdFormat = previousForceDefault;
         }
+    }
+
+    [TestMethod]
+    [DoNotParallelize]
+    [TestProperty("Requirement", "FEAT-0007/FEAT-0007-002")]
+    [TestProperty("Requirement", "FEAT-0007/FEAT-0007-003")]
+    public async Task DeclinedServerSamplingPreservesContextWithoutCreatingActivities()
+    {
+        var started = new ConcurrentQueue<Activity>();
+        int mauveSamples = 0;
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = _ => true,
+            Sample = (ref ActivityCreationOptions<ActivityContext> options) =>
+            {
+                if (options.Source.Name is "Mauve.Rpc")
+                {
+                    Interlocked.Increment(ref mauveSamples);
+                }
+
+                return ActivitySamplingResult.None;
+            },
+            ActivityStarted = started.Enqueue,
+        };
+        ActivitySource.AddActivityListener(listener);
+
+        string traceParent = CreateTraceParent();
+        using var lifetime = Lifetime();
+        await using ITransportListener transport = TcpTransport.Listen(new Uri("tcp://127.0.0.1:0/"));
+        await using ITransportConnection connector = await TcpTransport.ConnectAsync(transport.Endpoint, cancellationToken: lifetime.Token);
+        await using ITransportConnection acceptor = await transport.AcceptAsync(lifetime.Token);
+
+        var clientRequest = new TaskCompletionSource<Message>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var clientActivity = new TaskCompletionSource<Activity?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var client = new RpcClient(connector)
+        {
+            OnRequestAsync = (request, respond, token) =>
+            {
+                clientActivity.SetResult(Activity.Current);
+                clientRequest.SetResult(request);
+                return respond(200, request.Payloads, [], token);
+            }
+        };
+
+        await using var server = new RpcSession(acceptor);
+        var serverActivity = new TaskCompletionSource<Activity?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var reverseResponse = new TaskCompletionSource<Message>(TaskCreationOptions.RunContinuationsAsynchronously);
+        server.OnRequestAsync = async (request, respond, token) =>
+        {
+            serverActivity.SetResult(Activity.Current);
+            await Task.Yield();
+            Message response = await server.Request(
+                "/reverse",
+                "",
+                [],
+                ReadOnlyMemory<byte>.Empty,
+                [],
+                token);
+            reverseResponse.SetResult(response);
+            await respond(200, request.Payloads, [], token);
+        };
+
+        Message outerResponse = await client.Request(
+            "/outer",
+            "",
+            traceParent,
+            [],
+            ReadOnlyMemory<byte>.Empty,
+            [],
+            lifetime.Token);
+
+        Message reverseRequest = await clientRequest.Task.WaitAsync(lifetime.Token);
+        Activity? serverCurrent = await serverActivity.Task.WaitAsync(lifetime.Token);
+        Activity? clientCurrent = await clientActivity.Task.WaitAsync(lifetime.Token);
+        Message reverse = await reverseResponse.Task.WaitAsync(lifetime.Token);
+        Assert.IsNull(serverCurrent);
+        Assert.IsNull(clientCurrent);
+        Assert.AreEqual(traceParent, reverseRequest.TraceParent);
+        Assert.AreEqual(traceParent, reverse.TraceParent);
+        Assert.AreEqual(traceParent, outerResponse.TraceParent);
+        Assert.IsGreaterThan(0, Volatile.Read(ref mauveSamples));
+        Assert.IsEmpty(started.Where(activity => activity.OperationName is "RPC request" or "RPC server"));
     }
 
     [TestMethod]
@@ -318,6 +397,11 @@ public sealed class DistributedTracingTests
     {
         ActivityContext.TryParse(traceParent, null, out ActivityContext context);
         return context;
+    }
+
+    private static string CreateTraceParent()
+    {
+        return $"00-{ActivityTraceId.CreateRandom()}-{ActivitySpanId.CreateRandom()}-01";
     }
 
     private CancellationTokenSource Lifetime()

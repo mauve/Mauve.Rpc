@@ -6,28 +6,33 @@ internal sealed class ActivityScope : IDisposable
 {
     private readonly Activity? activity;
     private readonly Activity? previous;
+    private readonly ActivityContext? previousPropagationContext;
     private readonly string traceParent;
     private int disposed;
 
-    private ActivityScope(Activity? activity, Activity? previous, string traceParent)
+    private ActivityScope(
+        Activity? activity,
+        Activity? previous,
+        ActivityContext? previousPropagationContext,
+        string traceParent)
     {
         this.activity = activity;
         this.previous = previous;
+        this.previousPropagationContext = previousPropagationContext;
         this.traceParent = traceParent;
     }
 
     public static ActivityScope StartClient()
     {
-        Activity? ambient = Activity.Current;
-        ActivityContext parent = RpcTracing.GetUsableContext(ambient);
+        ActivityContext parent = RpcTracing.GetCurrentContext();
         ActivityScope scope = PushWithoutCurrent();
         Activity? activity = StartW3CActivity(
             RpcTracing.ClientOperationName,
             ActivityKind.Client,
             parent);
         return activity is null
-            ? new ActivityScope(null, scope.previous, RpcTracing.GetTraceParent(parent))
-            : new ActivityScope(activity, scope.previous, RpcTracing.GetTraceParent(activity));
+            ? new ActivityScope(null, scope.previous, scope.previousPropagationContext, RpcTracing.GetTraceParent(parent))
+            : new ActivityScope(activity, scope.previous, scope.previousPropagationContext, RpcTracing.GetTraceParent(activity));
     }
 
     public static ActivityScope StartServer(string traceParent)
@@ -41,7 +46,10 @@ internal sealed class ActivityScope : IDisposable
                 RpcTracing.ServerOperationName,
                 ActivityKind.Server,
                 parent);
-            activity ??= StartPropagationOnly(parent);
+            if (activity is null)
+            {
+                RpcTracing.CurrentPropagationContext = parent;
+            }
         }
         else
         {
@@ -53,7 +61,7 @@ internal sealed class ActivityScope : IDisposable
 
         return activity is null
             ? scope
-            : new ActivityScope(activity, scope.previous, "");
+            : new ActivityScope(activity, scope.previous, scope.previousPropagationContext, "");
     }
 
     public string TraceParent => traceParent;
@@ -67,21 +75,16 @@ internal sealed class ActivityScope : IDisposable
 
         activity?.Dispose();
         Activity.Current = previous;
+        RpcTracing.CurrentPropagationContext = previousPropagationContext;
     }
 
     private static ActivityScope PushWithoutCurrent()
     {
         Activity? previous = Activity.Current;
+        ActivityContext? previousPropagationContext = RpcTracing.CurrentPropagationContext;
         Activity.Current = null;
-        return new ActivityScope(null, previous, "");
-    }
-
-    private static Activity? StartPropagationOnly(ActivityContext parent)
-    {
-        return new Activity(RpcTracing.ServerOperationName)
-            .SetIdFormat(ActivityIdFormat.W3C)
-            .SetParentId(parent.TraceId, parent.SpanId, parent.TraceFlags)
-            .Start();
+        RpcTracing.CurrentPropagationContext = null;
+        return new ActivityScope(null, previous, previousPropagationContext, "");
     }
 
     private static Activity? StartW3CActivity(
@@ -101,10 +104,18 @@ internal sealed class ActivityScope : IDisposable
 
 internal static class RpcTracing
 {
+    private static readonly AsyncLocal<ActivityContext?> PropagationContext = new();
+
     internal const string ClientOperationName = "RPC request";
     internal const string ServerOperationName = "RPC server";
 
     internal static ActivitySource Source { get; } = new("Mauve.Rpc", "1.0");
+
+    internal static ActivityContext? CurrentPropagationContext
+    {
+        get => PropagationContext.Value;
+        set => PropagationContext.Value = value;
+    }
 
     internal static ActivityContext ParseTraceParent(string traceParent)
     {
@@ -147,6 +158,14 @@ internal static class RpcTracing
         }
 
         return activity.Context;
+    }
+
+    internal static ActivityContext GetCurrentContext()
+    {
+        ActivityContext activityContext = GetUsableContext(Activity.Current);
+        return activityContext.TraceId != default
+            ? activityContext
+            : CurrentPropagationContext.GetValueOrDefault();
     }
 
     internal static string GetTraceParent(Activity? activity)

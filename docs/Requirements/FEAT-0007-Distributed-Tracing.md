@@ -4,7 +4,7 @@
 
 **PARTIAL** - the session instrumentation and focused automatic/explicit
 compatibility tests are implemented. The full concurrency, failure,
-cancellation, propagation-only, and metadata test matrix remains incomplete.
+cancellation, context-carrier, and metadata test matrix remains incomplete.
 
 ## Capability
 
@@ -19,15 +19,15 @@ defines a length-prefixed ASCII traceparent field and requires the protocol
 reader to preserve its value without W3C semantic validation.
 [FEAT-0005](../FEAT-0005-Rpc-Runtime.md) defines bidirectional sessions,
 explicit traceparent request arguments, response correlation, and cancellation.
-[ADR-004](../../Architecture/ADR-004-Distributed-Tracing.md) proposes the
+[ADR-004](../../Architecture/ADR-004-Distributed-Tracing.md) describes the
 instrumentation and compatibility boundaries.
 
 The terms trace ID, span ID, trace flags, and remote parent refer to
 [W3C Trace Context](https://www.w3.org/TR/trace-context/). A usable context has
 a version the runtime supports and nonzero trace and span IDs. A listener is a
-`System.Diagnostics.ActivityListener`. A propagation-only Activity carries
-context when a listener does not create an observable Activity; it is not
-evidence that a span was exported.
+`System.Diagnostics.ActivityListener`. When a listener declines a server
+Activity, a scoped async-flow context carrier preserves the remote context for
+automatic outgoing requests without creating an Activity or span.
 
 ## Requirements
 
@@ -74,18 +74,20 @@ MUST use the received context as its remote parent. For an inbound request
 without a usable traceparent, an observable server Activity MUST start a new
 trace. The session MUST expose the server Activity as `Activity.Current` during
 asynchronous request handling. When a valid remote context exists but no
-server Activity is created by a listener, the session MUST make a
-propagation-only Activity current during handling. An inbound request MUST NOT
-inherit an unrelated Activity from session creation or the receive loop.
-The session MUST restore the previous execution context when handling ends.
+server Activity is created by a listener, the session MUST make the received
+context available to automatic outgoing requests throughout handling without
+creating an Activity. An inbound request MUST NOT inherit an unrelated Activity
+or carried context from session creation or the receive loop. The session MUST
+restore the previous execution context when handling ends.
 
 **Security:** A peer controls its incoming trace identifiers. A missing or
 invalid context MUST NOT cause unrelated local traces to be joined.
 
 **Acceptance:** Tests assert remote parent IDs, server Activity kind, async
-`Activity.Current`, root behavior for invalid and absent contexts, and
-restoration. A request through an unobserved intermediate participant preserves
-trace identity to a subsequent automatic request.
+`Activity.Current` when sampled, root behavior for invalid and absent contexts,
+and restoration. When a listener declines an inbound Activity, tests assert
+that `Activity.Current` remains empty and an automatic reverse request preserves
+the received trace context.
 
 ### FEAT-0007-004 - Lifetime and isolation
 
@@ -152,10 +154,11 @@ explicit-string overloads. Existing callers must adopt an automatic path to get
 automatically connected outbound client spans.
 
 Use a library-owned `ActivitySource` with stable names and client/server kinds.
-Incoming contexts are remote. The proposed propagation-only fallback preserves
-an incoming trace across a participant without a listener. That fallback may
-introduce an unexported intermediate span ID. It does not configure sampling or
-guarantee that a central platform receives every span. See ADR-004 for tradeoffs.
+Incoming contexts are remote. When a listener declines a server Activity, a
+scoped async-flow context carrier preserves the incoming context for automatic
+outgoing requests. The carrier is not an Activity, does not create a span, and
+does not bypass listener sampling. It does not guarantee that a central
+platform receives every span. See ADR-004 for tradeoffs.
 
 Only traceparent is propagated automatically. Tracestate and baggage are out of
 scope. Applications may continue to use their own custom headers, but this

@@ -44,14 +44,13 @@ validation and ASCII value preservation remain unchanged. The automatic path
 cannot use a non-W3C Activity as a W3C parent. The variable-length field can
 represent extensions, but future semantics still require runtime support.
 
-When a valid remote parent is received but `ActivitySource.StartActivity`
-returns no Activity, use a scoped propagation-only Activity as the initial
-design for making the context available to the handler and its outgoing calls.
-It must not install a listener or override a global sampling decision. A
-propagation-only Activity may introduce an intermediate span ID that no
-exporter records. Verify this behavior, including listener-declined sampling,
-before finalizing the implementation. Without a usable remote parent and
-without an observable server Activity, do not manufacture a trace.
+When a valid remote parent is received but `ActivitySource.CreateActivity`
+returns no Activity, keep its context in a scoped `AsyncLocal<ActivityContext?>`
+carrier for automatic outgoing calls. This preserves propagation across awaits
+without creating an Activity, requesting data, or bypassing listener sampling.
+Keep `Activity.Current` empty when the listener declines the server Activity.
+Without a usable remote parent and without an observable server Activity, do
+not manufacture a trace.
 
 Inbound execution must be isolated from Activities captured during session
 creation or receive-loop execution. In particular, passing a default parent to
@@ -81,11 +80,10 @@ outbound client spans. Adoption requires the new automatic path. This Activity
 proposal does not itself change the wire layout. The earlier unreleased binary
 layout is incompatible with the current string layout and requires migration.
 
-An unobserved participant can keep a trace connected, but a propagation-only
-Activity can leave an unexported intermediate span in the graph. The design
-must respect listener sampling and must not present propagation-only context as
-an exported span. Tracestate-dependent vendor behavior and baggage propagation
-are not provided.
+An unobserved participant can keep a trace connected through the scoped context
+carrier without creating an intermediate span. The design respects listener
+sampling and does not present carried context as an exported span.
+Tracestate-dependent vendor behavior and baggage propagation are not provided.
 
 Activity creation and context conversion add work and may allocate. The design
 does not add payload copies or dependencies and makes no numeric performance
