@@ -304,7 +304,7 @@ public sealed class DistributedTracingTests
         Assert.AreEqual("unchanged", response.Headers["X-Response"]);
         foreach (Activity activity in activities)
         {
-            Assert.IsEmpty(activity.Tags);
+            Assert.IsEmpty(activity.TagObjects);
         }
     }
 
