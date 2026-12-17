@@ -2,10 +2,9 @@
 
 ## Status
 
-**PLANNED**
-
-Activity instrumentation, automatic request APIs, and their verification are
-not implemented.
+**PARTIAL** - the session instrumentation and focused automatic/explicit
+compatibility tests are implemented. The full concurrency, failure,
+cancellation, propagation-only, and metadata test matrix remains incomplete.
 
 ## Capability
 
@@ -200,12 +199,14 @@ Tracestate and baggage are not propagated by this feature.
 
 ## Verification
 
-Planned MSTest/MTP behavioral tests will cover W3C vectors, listener and
-sampling behavior, parentage, reverse and concurrent requests, failures,
-cancellation, and compatibility. Future implementation must update the
-[validation ledger](../../validation-gaps.md) and run applicable .NET 11 and
-NativeAOT checks. This document and existing tests are not evidence that the
-planned behavior works.
+Focused MSTest/MTP tests in
+[DistributedTracingTests](../../tests/Mauve.Rpc.Tests/DistributedTracingTests.cs)
+cover automatic context, explicit invalid-value compatibility, and linked
+client/server Activities. The [validation ledger](../../validation-gaps.md)
+records remaining portable and missing methods. NativeAOT and the complete
+concurrency, failure, cancellation, and metadata matrix are not yet passing
+evidence. The NativeAOT CLI and smoke publish completed successfully on
+linux-x64 and exercised bidirectional typed requests and real CLI exchanges.
 
 ## Diagrams
 

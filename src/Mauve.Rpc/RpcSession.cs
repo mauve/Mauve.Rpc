@@ -84,6 +84,27 @@ public class RpcSession : IAsyncDisposable
         return Request(target, authorization, traceParent, headers, encoded, otherPayloads, cancellationToken);
     }
 
+    /// <summary>Serializes typed arguments and automatically propagates W3C trace context.</summary>
+    public Task<Message> Request<T>(string target, string authorization,
+        IReadOnlyList<KeyValuePair<string, string>> headers, T? arguments, List<Payload> otherPayloads,
+        CancellationToken cancellationToken)
+    {
+        ReadOnlyMemory<byte> encoded = arguments is null ? default :
+            (serializer ?? throw new InvalidOperationException("Typed arguments require an IArgumentSerializer.")).Serialize(arguments);
+        return Request(target, authorization, headers, encoded, otherPayloads, cancellationToken);
+    }
+
+    /// <summary>Sends raw CBOR arguments and automatically propagates W3C trace context.</summary>
+    public async Task<Message> Request(string target, string authorization,
+        IReadOnlyList<KeyValuePair<string, string>> headers, ReadOnlyMemory<byte> arguments, List<Payload> otherPayloads,
+        CancellationToken cancellationToken)
+    {
+        using ActivityScope tracing = ActivityScope.StartClient();
+        string traceParent = tracing.TraceParent;
+        return await Request(target, authorization, traceParent, headers, arguments, otherPayloads,
+            cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>Sends raw CBOR arguments without decoding them; empty means omitted arguments.</summary>
     /// <remarks>Requests may also be sent during server session initialization.</remarks>
     public async Task<Message> Request(string target, string authorization, string traceParent,
@@ -202,7 +223,10 @@ public class RpcSession : IAsyncDisposable
 
                 if (handlers.Count >= options.MaxInFlightRequests)
                 {
-                    await SendResponseAsync(message, 503, [], [], sessionToken).ConfigureAwait(false);
+                    using (ActivityScope tracing = ActivityScope.StartServer(message.TraceParent))
+                    {
+                        await SendResponseAsync(message, 503, [], [], sessionToken).ConfigureAwait(false);
+                    }
                     continue;
                 }
 
@@ -270,6 +294,7 @@ public class RpcSession : IAsyncDisposable
 
     private async Task RunHandlerAsync(Message request, CancellationToken cancellationToken)
     {
+        using ActivityScope tracing = ActivityScope.StartServer(request.TraceParent);
         try
         {
             await initialized.Task.WaitAsync(cancellationToken).ConfigureAwait(false);

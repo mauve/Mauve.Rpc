@@ -94,6 +94,12 @@ For typed arguments, inject an `IArgumentSerializer` into `RpcClient`, then call
 serializer dependency. Null typed arguments omit arguments without requiring a
 serializer; non-null values without one fail before sending.
 
+Automatic raw and typed overloads omit the `traceParent` argument and propagate
+the current usable W3C `Activity` context. Existing overloads that accept
+`traceParent` keep exact explicit-string behavior, including invalid values and
+responses that echo the request value. The runtime creates no listener or
+exporter and applications configure tracing subscriptions themselves.
+
 After establishment, connections are **bidirectional**: either peer may request
 or respond, regardless of which side connected or accepted. `RpcSession` owns
 both request overloads, response correlation, inbound dispatch, and disposal.

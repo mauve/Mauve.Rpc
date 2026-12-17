@@ -37,6 +37,12 @@ outcomes. Follow the [installed Governance policy](../governance.md).
 | FEAT-0006-001 | portable automated | [CliTests](../tests/Mauve.Rpc.Cli.Tests/CliTests.cs) | Maintainers | portable | Built executable; TCP and Unix sockets | None |
 | FEAT-0006-002 | portable automated | [CliTests](../tests/Mauve.Rpc.Cli.Tests/CliTests.cs) | Maintainers | portable | .NET SDK | None |
 | FEAT-0006-003 | portable automated | [CliTests](../tests/Mauve.Rpc.Cli.Tests/CliTests.cs) | Maintainers | portable | NativeAOT verification also requires the README procedure and native toolchain | JIT runs alone do not prove native execution |
+| FEAT-0007-001 | portable automated | [DistributedTracingTests](../tests/Mauve.Rpc.Tests/DistributedTracingTests.cs) | Maintainers | portable | .NET SDK | The full W3C string-vector and invalid-context matrix remains incomplete |
+| FEAT-0007-002 | portable automated | [DistributedTracingTests](../tests/Mauve.Rpc.Tests/DistributedTracingTests.cs) | Maintainers | portable | .NET SDK | Listener, sampling, typed calls, and ambient-context matrices remain incomplete |
+| FEAT-0007-003 | portable automated | [DistributedTracingTests](../tests/Mauve.Rpc.Tests/DistributedTracingTests.cs) | Maintainers | portable | Loopback TCP | Propagation-only and execution-context restoration matrices remain incomplete |
+| FEAT-0007-004 | portable automated | [DistributedTracingTests](../tests/Mauve.Rpc.Tests/DistributedTracingTests.cs) | Maintainers | portable | Loopback TCP | Concurrency, reverse requests, failures, cancellation, late replies, and shutdown remain incomplete |
+| FEAT-0007-005 | portable automated | [DistributedTracingTests](../tests/Mauve.Rpc.Tests/DistributedTracingTests.cs) | Maintainers | portable | Loopback TCP | The complete explicit and automatic response-correlation matrix remains incomplete |
+| FEAT-0007-006 | portable automated | [DistributedTracingTests](../tests/Mauve.Rpc.Tests/DistributedTracingTests.cs) | Maintainers | portable | .NET SDK | Complete listener/exporter-installation and transmitted-header coverage remains incomplete |
 
 Use one row for each validation method. The method must be one of
 **missing**, **manual**, **portable automated**,

@@ -2,11 +2,12 @@
 
 ## Status
 
-Proposed. The behavior in this decision is not implemented.
+PARTIAL. The session instrumentation and automatic overloads are implemented;
+the complete behavioral test matrix remains in FEAT-0007.
 
 ## Context
 
-[FEAT-0007](../Requirements/Planned/FEAT-0007-Distributed-Tracing.md) proposes
+[FEAT-0007](../Requirements/FEAT-0007-Distributed-Tracing.md) specifies
 connecting distributed traces across RPC participants. The existing message
 format contains a length-prefixed ASCII traceparent. The protocol reader preserves
 ASCII values, while `RpcSession.Request` requires callers to supply one.
@@ -20,7 +21,7 @@ contract. Starting an Activity without an appropriate remote parent could join
 unrelated traces. Requiring a listener on every participant would break
 context propagation through unobserved intermediaries.
 
-## Proposed decision
+## Decision
 
 Implement tracing at the session boundary rather than in protocol readers,
 writers, or transports. A library-owned `ActivitySource` creates client and
@@ -92,6 +93,6 @@ claim. NativeAOT and compatibility remain subject to focused verification.
 Tracing metadata excludes credentials, payloads, custom headers, arbitrary
 targets, and raw traceparent values.
 
-Acceptance conditions and planned tests are in
-[FEAT-0007](../Requirements/Planned/FEAT-0007-Distributed-Tracing.md). They are
-not evidence of an implementation or a passing test run.
+Acceptance conditions and verification status are in
+[FEAT-0007](../Requirements/FEAT-0007-Distributed-Tracing.md). Existing focused
+tests are evidence only for the behaviors they cover, not the complete matrix.
