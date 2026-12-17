@@ -19,22 +19,13 @@ internal static class HeaderDecoder
             return ParseError.InvalidHeader;
         }
 
-        MessageType messageType;
-        if (type.SequenceEqual("req"u8))
-        {
-            messageType = MessageType.Request;
-        }
-        else if (type.SequenceEqual("res"u8))
-        {
-            messageType = MessageType.Response;
-        }
-        else
+        if (!MessageTypeCodec.TryParse(type, out MessageType messageType))
         {
             return ParseError.InvalidMessageType;
         }
 
-        if (!input.TryUInt32(out uint messageId) ||
-            !input.TryUInt32(out uint sequenceId) ||
+        if (!input.TryUInt32(out uint flowId) ||
+            !input.TryUInt16(out ushort messageId) ||
             !input.TryUInt16(out ushort status) ||
             !input.TryRead(26, out ReadOnlySpan<byte> trace))
         {
@@ -141,7 +132,7 @@ internal static class HeaderDecoder
         }
 
         header = new MessageHeader(
-            size, messageType, messageId, sequenceId, status, traceParent, target, authorization, headers, descriptors);
+            size, messageType, flowId, messageId, status, traceParent, target, authorization, headers, descriptors);
         return ParseError.None;
     }
 

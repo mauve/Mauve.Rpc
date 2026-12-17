@@ -9,13 +9,13 @@ public sealed class MessageWriterTests
     private static readonly MessageReaderLimits Limits = new(200_000, 100_000, 255, 100_000);
 
     private static MessageWriterHeader Header(params PayloadDescriptor[] payloads) =>
-        new(MessageType.Request, 0x12345678, 0xfedcba98, 0x1234,
+        new(MessageType.Request, 0x12345678, 0x9abc, 0x1234,
             new byte[26], "x", "", [], payloads);
 
     [TestMethod]
     [TestProperty("Requirement", "FEAT-0001/FEAT-0001-019")]
     [TestProperty("Requirement", "FEAT-0001/FEAT-0001-020")]
-    public async Task WritesIndependentlySpecifiedHeaderAndPreservesIdentifiers()
+    public async Task WritesIndependentlySpecifiedHeaderAndPreservesFlowAndMessageIdentifiers()
     {
         using var output = new MemoryStream();
         var writer = new MessageWriter(output, Limits);
@@ -23,16 +23,16 @@ public sealed class MessageWriterTests
         writer.Complete();
         byte[] expected =
         [
-            1, 0x32, 0, 0, (byte)'r', (byte)'e', (byte)'q',
-            0x78, 0x56, 0x34, 0x12, 0x98, 0xba, 0xdc, 0xfe, 0x34, 0x12,
+            1, 0x30, 0, 0, (byte)'r', (byte)'e', (byte)'q',
+            0x78, 0x56, 0x34, 0x12, 0xbc, 0x9a, 0x34, 0x12,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             1, 0, (byte)'x', 0, 0, 0, 0
         ];
         Assert.AreSequenceEqual(expected, output.ToArray());
         Message message = new MessageReader(Limits).Read(expected);
-        Assert.AreEqual(0x12345678u, message.MessageId);
-        Assert.AreEqual(0xfedcba98u, message.SequenceId);
+        Assert.AreEqual(0x12345678u, message.FlowId);
+        Assert.AreEqual((ushort)0x9abc, message.MessageId);
         Assert.AreEqual((ushort)0x1234, message.StatusCode);
 
         var receiver = new RecordingHeaderReceiver();
@@ -42,8 +42,42 @@ public sealed class MessageWriterTests
             parser.Parse(new byte[] { value });
         }
 
-        Assert.AreEqual(0x12345678u, receiver.Header!.MessageId);
-        Assert.AreEqual(0xfedcba98u, receiver.Header.SequenceId);
+        Assert.AreEqual(0x12345678u, receiver.Header!.FlowId);
+        Assert.AreEqual((ushort)0x9abc, receiver.Header.MessageId);
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0001/FEAT-0001-019")]
+    public async Task WritesAndReadsEveryMessageTypeAtIdentifierBoundaries()
+    {
+        var messageTypes = new (MessageType Type, string Token)[]
+        {
+            (MessageType.Request, "req"),
+            (MessageType.Response, "res"),
+            (MessageType.Notification, "not"),
+            (MessageType.Cancel, "can"),
+            (MessageType.CancelResponse, "crs")
+        };
+
+        foreach (var (type, token) in messageTypes)
+        {
+            using var output = new MemoryStream();
+            var writer = new MessageWriter(output, Limits);
+            await writer.WriteHeaderAsync(Header() with
+            {
+                MessageType = type,
+                FlowId = uint.MaxValue,
+                MessageId = ushort.MaxValue
+            }, TestContext.CancellationToken);
+            writer.Complete();
+
+            byte[] frame = output.ToArray();
+            Assert.AreEqual(token, System.Text.Encoding.ASCII.GetString(frame, 4, 3));
+            Message message = new MessageReader(Limits).Read(frame);
+            Assert.AreEqual(type, message.MessageType);
+            Assert.AreEqual(uint.MaxValue, message.FlowId);
+            Assert.AreEqual(ushort.MaxValue, message.MessageId);
+        }
     }
 
     [TestMethod]
@@ -222,8 +256,8 @@ public sealed class MessageWriterTests
         await writer.WriteHeaderAsync(Header(new("arguments", "cbor"), new("other", "")) with
         {
             MessageType = MessageType.Response,
-            MessageId = uint.MaxValue,
-            SequenceId = uint.MaxValue
+            FlowId = uint.MaxValue,
+            MessageId = ushort.MaxValue
         }, TestContext.CancellationToken);
         await writer.BeginChunkedPayloadAsync(TestContext.CancellationToken);
         await writer.WritePayloadAsync(ReadOnlyMemory<byte>.Empty, TestContext.CancellationToken);
@@ -235,8 +269,8 @@ public sealed class MessageWriterTests
         int headerSize = frame[1] | (frame[2] << 8) | (frame[3] << 16);
         Assert.AreSequenceEqual(new byte[] { 2, 0, 0, 1, 0, 0, 0, 0 }, frame[headerSize..]);
         Message message = new MessageReader(Limits).Read(frame);
-        Assert.AreEqual(uint.MaxValue, message.MessageId);
-        Assert.AreEqual(uint.MaxValue, message.SequenceId);
+        Assert.AreEqual(uint.MaxValue, message.FlowId);
+        Assert.AreEqual(ushort.MaxValue, message.MessageId);
         Assert.AreEqual(0L, message.Payloads[0].Content.Length);
         Assert.AreEqual(0L, message.Payloads[1].Content.Length);
         Assert.IsTrue(output.CanWrite);

@@ -37,8 +37,9 @@ Use the runtime identifier for your machine instead of `linux-x64` when
 publishing locally. The AOT publish uses an unlocked, RID-specific restore in
 `obj/`; it does not change the checked-in solution lock files. The normal
 test run includes a reproducible bounded mutation and random-input fuzz test.
-The smoke host checks actual CLI exchanges over both transports and the generic
-request injection boundary, and shuts down its server processes. It requires
+The smoke host checks actual CLI exchanges over both transports, the generic
+request injection boundary, and a long-running flow, and shuts down its server
+processes. It requires
 Unix-domain socket support. A native publish alone is not execution evidence.
 
 ## CLI
@@ -101,12 +102,13 @@ both request overloads, response correlation, inbound dispatch, and disposal.
 `RpcServer` only manages listeners and accepted-session initialization.
 You can also construct `RpcSession` directly from any connected transport.
 
-Each peer's outbound IDs are unique per connection. Opposite-direction requests
-may use the same ID concurrently; pending outbound IDs and active inbound IDs
-are separate. Requests use sequence zero, and final
-responses use sequence one. Concurrent requests may finish out of order.
+Each peer's outbound flow IDs are unique among its active flows. IDs can be
+reused after completion. Opposite-direction
+requests may use the same flow ID concurrently; pending outbound flows and
+active inbound flows are separate. Requests use message ID zero. Notifications
+and final responses use that same ID. Concurrent flows may finish out of order.
 Non-success statuses remain raw responses, not exceptions. No implicit timeout,
-retry, reconnect, or wire cancellation is provided. Canceling a sent request
+retry, or reconnect is provided. Canceling a sent request's local wait
 leaves its capacity slot occupied until reply or disconnect. A canceled partial
 write closes the connection and fails outstanding requests.
 
@@ -137,11 +139,46 @@ closed and reported.
 Inbound capacity tracks unfinished callbacks, including work after a response
 has been written; receipt of a response does not imply the peer's callback has
 already returned.
+Overload replies have a separate queue bounded by the in-flight request limit;
+if it fills before writes complete, the session closes with an error.
 Tune the aggregate memory budget for your deployment. Outbound messages are
 buffered before sending; received messages retain GC-owned frame memory and
 remain valid after disposal. Keep send buffers unchanged until transmission.
 Observe `RpcSession.Completion`; terminal connection errors also propagate through
 disposal. Clean peer EOF with no pending requests completes normally.
+
+### Long-running requests
+
+The initiator sends `req`; the receiver may send `not` notifications before
+its final `res`. Either connected peer can be the initiator. Configure
+`OnRequestFlowAsync` to receive requests and use `NotifyAsync(0, ...)` and
+`RespondAsync(...)` on its `RpcIncomingRequestFlow`. When configured, this
+handler takes precedence over `OnRequestAsync`. Configure `OnCancelAsync` to
+inspect a `can` and optionally respond with `201` or a status from `300` to
+`499`. Applications own cancellation authorization and payload semantics.
+
+```csharp
+RpcRequestFlow flow = await client.StartRequestAsync(
+    "/long", "", new byte[26], [], ReadOnlyMemory<byte>.Empty, [],
+    onNotification: (message, token) => HandleNotificationAsync(message, token),
+    cancellationToken: cancellationToken);
+RpcCancelResult cancel = await flow.CancelAsync(ReadOnlyMemory<byte>.Empty, [], cancellationToken);
+Message final = await flow.Response;
+```
+
+Each explicit cancel has its own message ID and optional payload. A cancel
+response does not end the flow; notifications can continue. If the final
+response arrives first, the cancel result has `Cancelled == true` and no
+response. A cancellation token cancels only the local wait, not remote work.
+Notifications are delivered in order before `Response` completes. The
+application chooses whether queue overflow fails the flow or drops notifications;
+`DroppedNotifications` exposes losses. `NotificationQueueCapacity` and
+`MaxPendingCancellationsPerFlow` bound per-flow work. Handlers and notification
+callbacks must honor the session cancellation token.
+When no notification callback is supplied, notifications are discarded and
+counted in `DroppedNotifications`.
+Ordered transports separate successive uses of a flow ID. Once an ID is reused,
+the wire format cannot identify a nonconforming late message from its earlier flow.
 
 ### Optional object serialization
 
@@ -174,6 +211,9 @@ validate CBOR payloads. Choose resource limits appropriate for the application.
 Authorization and custom header values may contain sensitive data. The
 [message format](docs/Requirements/FEAT-0001-Message-Format.md) documents the
 wire layout and payload conventions.
+`MessageTypeCodec.ToString`, `Parse`, and `TryParse` convert between message
+types and their case-sensitive wire tokens. The enum's instance `ToString()`
+continues to return its member name.
 
 ## Writing a message
 
@@ -181,7 +221,7 @@ wire layout and payload conventions.
 var limits = new MessageReaderLimits(1_000_000, 16_384, 16, 500_000);
 var writer = new MessageWriter(outputStream, limits);
 var header = new MessageWriterHeader(
-    MessageType.Request, MessageId: 42, SequenceId: 0, StatusCode: 0,
+    MessageType.Request, FlowId: 42, MessageId: 0, StatusCode: 0,
     TraceParent: new byte[26], Target: "example", Authorization: "",
     Headers: [], Payloads: [new PayloadDescriptor("arguments", "cbor")]);
 await writer.WriteHeaderAsync(header);
@@ -195,7 +235,7 @@ For a known payload size, use `BeginSizedPayloadAsync(size)` instead. End
 each payload explicitly, including empty payloads. The writer does not close
 or flush the caller-owned stream. Keep each input buffer unchanged until its
 write completes. Discard output if writing fails or the message is incomplete.
-Callers match response message IDs and apply conversation sequence conventions.
+Callers match flow and message IDs and apply the flow rules.
 
 ## Incremental parsing
 

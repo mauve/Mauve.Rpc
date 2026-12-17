@@ -78,8 +78,8 @@ public sealed class CliTests
             using JsonDocument document = JsonDocument.Parse(response.Payloads[1].Content.ToArray());
             JsonElement root = document.RootElement;
             Assert.AreEqual("Request", root.GetProperty("messageType").GetString());
-            Assert.AreEqual(response.MessageId, root.GetProperty("messageId").GetUInt32());
-            Assert.AreEqual(0u, root.GetProperty("sequenceId").GetUInt32());
+            Assert.AreEqual(response.FlowId, root.GetProperty("flowId").GetUInt32());
+            Assert.AreEqual((uint)response.MessageId, root.GetProperty("messageId").GetUInt32());
             Assert.AreEqual(0, root.GetProperty("statusCode").GetInt32());
             Assert.AreEqual("/echo", root.GetProperty("target").GetString());
             Assert.AreEqual("secret", root.GetProperty("authorization").GetString());
@@ -177,6 +177,45 @@ public sealed class CliTests
             {
                 process.Kill(entireProcessTree: true);
                 await process.WaitForExitAsync(CancellationToken.None);
+            }
+        }
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0006/FEAT-0006-003")]
+    public async Task CanceledSmokeCleanupKillsServerThatIgnoresTermination()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Inconclusive("This test requires POSIX signal handling.");
+        }
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(15));
+        using var server = new Process
+        {
+            StartInfo = new ProcessStartInfo("/bin/sh")
+            {
+                RedirectStandardOutput = true,
+                ArgumentList = { "-c", "trap '' TERM; echo ready; exec /bin/sleep 120" }
+            }
+        };
+        server.Start();
+        try
+        {
+            Assert.AreEqual("ready", await server.StandardOutput.ReadLineAsync(timeout.Token));
+            using var canceled = new CancellationTokenSource();
+            await canceled.CancelAsync();
+            await Assert.ThrowsAsync<OperationCanceledException>(() =>
+                Mauve.Rpc.Smoke.Program.StopServerAsync(server, canceled.Token).WaitAsync(timeout.Token));
+            Assert.IsTrue(server.HasExited);
+        }
+        finally
+        {
+            if (!server.HasExited)
+            {
+                server.Kill(entireProcessTree: true);
+                await server.WaitForExitAsync(CancellationToken.None);
             }
         }
     }

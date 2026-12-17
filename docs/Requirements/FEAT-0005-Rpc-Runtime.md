@@ -34,15 +34,16 @@ missing serializers, metadata rejection, and absence of Dahomey dependencies.
 
 ### FEAT-0005-002 - Concurrent correlation and dispatch
 
-Each peer MUST allocate unique outbound IDs without reuse during a connection lifetime.
-Requests MUST use sequence and status zero. Responses MUST use the request ID
-and sequence one. A peer MUST reject responses without an outstanding outbound ID.
+Each peer MUST allocate distinct flow IDs for its simultaneously active outbound
+flows. A peer MAY reuse a flow ID after the previous flow has ended.
+Requests MUST use message ID and status zero. Responses MUST use the request flow
+ID and message ID. A peer MUST ignore stale or unmatched well-formed responses.
 Servers MUST initialize a session before dispatch. Handlers MAY respond out of
 order but MUST send at most one final response per request.
 An exception or missing response MUST be reported and produce a safe 500 when
 no response has started and the connection remains usable.
 
-**Security:** Invalid conversation metadata MUST fail the session. Servers MUST
+**Security:** Malformed frames and invalid status codes MUST fail the session. Servers MUST
 NOT automatically copy authorization into responses. A required error observer
 makes session and handler failures visible.
 
@@ -57,14 +58,16 @@ MUST be 16 MiB/message, 64 KiB/header, 16 payloads, 8 MiB/payload,
 MUST fail explicitly. Requests MUST NOT retry or impose an implicit timeout.
 Canceled sent requests MUST retain correlation capacity until response or
 disconnect. Disconnect MUST fail pending requests. Shutdown MUST cancel and
-await tracked session work.
+await tracked session work. A request canceled before transmission MUST release
+its pending slot without closing the session. Session initialization MUST be
+canceled when the peer disconnects, and its cleanup MUST be awaited.
 
 **Security:** Limits bound admitted work, not arbitrary application delegates.
 Handlers MUST honor cancellation. Applications MUST tune aggregate limits to
 their deployment memory budget.
 
 **Acceptance:** Tests check cancellation with late replies, capacity recovery,
-disconnect failure, and shutdown of a waiting handler.
+disconnect failure, canceled initialization, and shutdown of waiting work.
 
 ### FEAT-0005-004 - Symmetric bidirectional sessions
 
@@ -76,7 +79,10 @@ wrappers MUST NOT restrict request direction.
 Outbound pending requests and inbound active requests MUST use separate ID
 spaces. Opposite-direction requests MAY have equal IDs concurrently. The receive
 loop MUST continue processing responses while application handlers await reverse
-requests. Server initialization MAY send and await requests; inbound application
+requests or overload responses await transport writes. Pending overload
+responses MUST be bounded separately from active handlers; if that bound is
+exhausted, the session MUST fail rather than block the receive loop or buffer
+unbounded work. Server initialization MAY send and await requests; inbound application
 dispatch MUST wait until that initialization finishes. A peer without an inbound
 handler MUST respond 501 without disabling its outbound request path.
 
@@ -86,7 +92,76 @@ without an error observer MUST fault the session rather than disappear.
 
 **Acceptance:** Tests overlap ID one in both directions, perform requests during
 session initialization, await nested requests inside handlers, and verify 501
-on sessions without handlers. Native verification exercises a reverse request.
+on sessions without handlers. Tests exercise simultaneous overload under write
+backpressure. Native verification exercises a reverse request.
+
+### FEAT-0005-005 - Long-running request flows
+
+The initiator is the peer that sends a request. The receiver is the peer that
+receives it. Either peer MAY initiate a flow. A long-running request MUST use
+the same `req` envelope as an ordinary request. The request message ID MUST be
+zero. The receiver MAY send `not` messages before its final `res`. Each
+notification and final response MUST use the request flow ID and message ID.
+Notifications MUST have status zero. The receiver MUST NOT send notifications
+after its final response. The final response MUST terminate the flow.
+The receiver MUST ignore a duplicate request ID while its flow is active.
+The receiver MUST accept a reused flow ID after its previous flow has ended,
+subject to the normal inbound capacity limit.
+
+**Security:** Per-direction flow ID spaces prevent an opposite-direction flow
+from resolving the wrong request. Message and concurrency limits apply.
+
+**Acceptance:** Tests exercise ordered notifications, final response,
+bidirectional correlation, active duplicates and completed ID reuse.
+
+```mermaid
+sequenceDiagram
+    participant I as Initiator
+    participant R as Receiver
+    I->>R: REQ (flow F, message 0)
+    R->>I: NOT (flow F, message 0)
+    I->>R: CAN (flow F, message 1)
+    opt Cancellation response
+        R->>I: CRS (flow F, message 1; status 201 or 300-499)
+    end
+    R->>I: NOT (flow F, message 0)
+    R->>I: RES (flow F, message 0)
+```
+
+### FEAT-0005-006 - Cancellation requests and responses
+
+The initiator MAY send multiple `can` messages with the flow ID and a fresh,
+increasing uint16 message ID for each attempt. A `can` MUST have status zero
+and MAY contain target-specific payloads. The receiver MAY send one `crs` for
+each `can`, echoing its flow and message IDs. A `crs` MUST use status 201 or
+300 through 499. A `crs` MUST NOT end the flow. Notifications MAY follow a
+`can` or `crs`. When `res` arrives, unresolved cancellation attempts MUST
+complete with a local cancelled outcome. Well-formed messages that do not match
+an active flow MUST be ignored. Invalid status codes MUST fail the
+session. The runtime MUST bound pending cancellation attempts and reject
+message ID exhaustion without reuse.
+
+**Security:** Cancellation payloads are untrusted. Applications own target
+authorization and cancellation decisions.
+
+**Acceptance:** Tests exercise repeated attempts, different response statuses,
+optional responses, completion races and the pending-attempt limit.
+
+### FEAT-0005-007 - Bounded notification delivery
+
+Notification callbacks MUST execute outside the receive loop and in wire
+order. The final response MUST be exposed after accepted notifications have
+been delivered. Pending cancellation attempts MUST be completed when the final
+response arrives, independently of notification delivery. Applications MUST
+be able to select a bounded queue that either fails the flow on overflow or
+drops notifications. Dropped notifications MUST be observable. Overflow MUST
+NOT prevent unrelated flows from progressing.
+
+**Security:** Bounded queues limit retained frame memory. Applications MUST
+honor callback cancellation and choose limits for their memory budget.
+
+**Acceptance:** Tests block a callback, exercise both overflow policies, and
+verify that an unrelated request can complete.
 
 ## Design
 
@@ -94,13 +169,24 @@ on sessions without handlers. Native verification exercises a reverse request.
 live in `Mauve.Rpc`. `RpcSession` owns both request overloads and all connected
 behavior. `RpcClient` is a thin convenience subclass for an established local
 connection; `RpcServer` owns listening and session initialization only.
-Each peer has its own outbound ID counter; message type distinguishes incoming
-responses from independent incoming requests using the same ID.
+Each peer has its own outbound flow ID counter; message type distinguishes incoming
+responses from independent incoming requests using the same flow ID. The counter
+wraps and skips IDs still reserved by active or draining outbound flows.
 
 `Request` deliberately keeps the requested name rather than
 the usual `Async` suffix. Callers provide target, authorization, trace context,
 custom headers, arguments, extra payloads, and cancellation; the runtime owns
-IDs, message type, sequence, and request status.
+flow and message IDs, message type, and request status.
+`StartRequestAsync` exposes notifications and explicit cancellation.
+`OnRequestFlowAsync` takes precedence over `OnRequestAsync`; `OnCancelAsync`
+handles cancellation requests. `RpcOptions` bounds pending cancellations and
+the notification queue. The receiver serializes each flow's outgoing messages.
+Cancellation tokens still cancel local waits; they do not send a `can`.
+Completed inbound IDs are not retained indefinitely. Ordered delivery and the
+terminal response separate successive uses of an ID. The wire format cannot
+distinguish a nonconforming late message from a previous flow after that ID is
+reused. Handler cleanup and outgoing cancellation sends remain bounded and
+tracked across flow completion.
 
 Outbound messages are buffered once before framing to validate before network
 output. MemoryStream capacity may exceed encoded length due to growth. Received

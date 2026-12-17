@@ -42,8 +42,8 @@ internal static class CliHandlers
         {
             json.WriteStartObject();
             json.WriteString("messageType", message.MessageType.ToString());
+            json.WriteNumber("flowId", message.FlowId);
             json.WriteNumber("messageId", message.MessageId);
-            json.WriteNumber("sequenceId", message.SequenceId);
             json.WriteNumber("statusCode", message.StatusCode);
             json.WriteBase64String("traceParent", message.TraceParent.Span);
             json.WriteString("target", message.Target);

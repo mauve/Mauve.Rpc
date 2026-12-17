@@ -46,8 +46,8 @@ public sealed class RpcTests
             Assert.IsFalse(first.IsCompleted);
             releaseFirst.SetResult();
             Message response = await first;
-            Assert.AreNotEqual(response.MessageId, retained.MessageId);
-            Assert.AreEqual(1u, response.SequenceId);
+            Assert.AreNotEqual(response.FlowId, retained.FlowId);
+            Assert.AreEqual((ushort)0, response.MessageId);
             Assert.AreSequenceEqual(new byte[] { 1 }, response.Payloads[0].Content.ToArray());
             Assert.AreSequenceEqual(new byte[] { 2 }, retained.Payloads[0].Content.ToArray());
         }
@@ -350,11 +350,11 @@ public sealed class RpcTests
     }
 
     [TestMethod]
-    [DataRow(MessageType.Request, 0u, 1u)]
-    [DataRow(MessageType.Response, 0u, 2u)]
-    [DataRow(MessageType.Response, 100u, 1u)]
+    [DataRow(MessageType.Request)]
+    [DataRow(MessageType.Notification)]
+    [DataRow(MessageType.CancelResponse)]
     [TestProperty("Requirement", "FEAT-0005/FEAT-0005-002")]
-    public async Task InvalidResponseFailsAllPendingRequests(MessageType type, uint idOffset, uint sequence)
+    public async Task InvalidRequestFlowStatusFailsAllPendingRequests(MessageType type)
     {
         using var lifetime = Timeout();
         await using ITransportListener listener = TcpTransport.Listen(new Uri("tcp://127.0.0.1:0/"));
@@ -364,7 +364,7 @@ public sealed class RpcTests
         Message received = new MessageReader(new RpcOptions().MessageLimits).Read((await peer.ReceiveAsync(lifetime.Token))!.Value);
         using var output = new MemoryStream();
         var writer = new MessageWriter(output, new RpcOptions().MessageLimits);
-        await writer.WriteHeaderAsync(new(type, received.MessageId + idOffset, sequence, 200,
+        await writer.WriteHeaderAsync(new(type, received.FlowId, 0, 200,
             new byte[26], "/x", "", [], []), lifetime.Token);
         writer.Complete();
         await peer.SendAsync(output.ToArray(), lifetime.Token);
@@ -381,6 +381,44 @@ public sealed class RpcTests
         await Assert.ThrowsExactlyAsync<IOException>(() => Request(client, "/x", default, TestContext.CancellationToken));
         await Assert.ThrowsExactlyAsync<IOException>(() => client.Completion);
         await Assert.ThrowsExactlyAsync<IOException>(async () => await client.DisposeAsync());
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0005/FEAT-0005-003")]
+    public async Task SendFailureFollowedByEofFaultsCompletionAndDisposal()
+    {
+        var connection = new EofOnCancellationConnection();
+        var client = new RpcClient(connection);
+        IOException requestError = await Assert.ThrowsExactlyAsync<IOException>(() => Request(client, "/x", default, TestContext.CancellationToken));
+        IOException completionError = await Assert.ThrowsExactlyAsync<IOException>(() => client.Completion);
+        IOException disposalError = await Assert.ThrowsExactlyAsync<IOException>(async () => await client.DisposeAsync());
+        Assert.AreSame(connection.Error, requestError);
+        Assert.AreSame(requestError, completionError);
+        Assert.AreSame(requestError, disposalError);
+    }
+
+    private sealed class EofOnCancellationConnection : ITransportConnection
+    {
+        internal IOException Error { get; } = new("Injected write failure before EOF.");
+
+        public async ValueTask<ReadOnlyMemory<byte>?> ReceiveAsync(CancellationToken cancellationToken)
+        {
+            try
+            {
+                await Task.Delay(System.Threading.Timeout.InfiniteTimeSpan, cancellationToken);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                return null;
+            }
+
+            throw new InvalidOperationException("Unreachable receive completion.");
+        }
+
+        public ValueTask SendAsync(ReadOnlyMemory<byte> frame, CancellationToken cancellationToken) =>
+            ValueTask.FromException(Error);
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
     private sealed class SendFailureConnection : ITransportConnection

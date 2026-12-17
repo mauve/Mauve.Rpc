@@ -10,5 +10,7 @@ public sealed class RpcClient(
     RpcOptions? options = null,
     IArgumentSerializer? serializer = null,
     Func<Message, RpcRespondAsync, CancellationToken, Task>? onRequestAsync = null,
-    Action<Exception>? onError = null)
-    : RpcSession(connection, options, serializer, onRequestAsync, onError);
+    Action<Exception>? onError = null,
+    Func<RpcIncomingRequestFlow, CancellationToken, Task>? onRequestFlowAsync = null,
+    Func<Message, Message, RpcRespondAsync, CancellationToken, Task>? onCancelAsync = null)
+    : RpcSession(connection, options, serializer, onRequestAsync, onError, onRequestFlowAsync, onCancelAsync);

@@ -12,18 +12,12 @@ payloads, inside a frame supplied by a transport or separate framing protocol.
 ## Context
 
 This feature defines bytes inside a frame, not stream framing, status-code
-meanings, or conversation flows. CBOR is the format in
+meanings, or flows. CBOR is the format in
 [RFC 8949](https://www.rfc-editor.org/rfc/rfc8949).
 
-This layout replaces the earlier, unreleased CBOR-header proposal. Its
-requirements FEAT-0001-001 through FEAT-0001-011 are retired: they described
-that incompatible envelope, its variable-width integers, typed CBOR headers,
-and its planned writer and leap-second support. New requirement IDs below
-describe the replacement. Existing frames using the earlier proposal require
-re-encoding; the reader does not attempt automatic format detection.
-The unreleased version 1 layout was subsequently changed to add identifiers
-and payload framing. Earlier version 1 frames require re-encoding; the reader
-does not reliably detect them.
+Requirements FEAT-0001-001 through FEAT-0001-011 are retired. The requirements
+below specify the binary message format instead of the earlier CBOR-header
+proposal; the retired IDs are not reused.
 
 ## Requirements
 
@@ -56,17 +50,20 @@ truncation, and non-ASCII rejection.
 ### FEAT-0001-014 - Fixed header fields
 
 After the size, the header MUST contain a three-byte ASCII message type
-`req` or `res`, a uint32 message ID, a uint32 sequence ID, a uint16 status
+`req`, `res`, `not`, `can`, or `crs`, a uint32 flow ID, a uint16 message ID, a uint16 status
 code, and 26 traceparent bytes, in that order.
 The header MUST then contain the target and authorization strings, in that
 order. The target MUST NOT be empty. Authorization MAY be empty. A reader
 MUST reject an unsupported message type or empty target.
+The library MUST provide helpers to format and parse the case-sensitive
+message type tokens. Parsing helpers MUST reject unsupported tokens.
 
 **Security:** Authorization and trace context are untrusted and may be
 sensitive. The parser MUST NOT include their contents in error messages.
 
-**Acceptance:** Tests cover both message types, status boundaries, trace
-bytes, empty authorization, empty target, and invalid message types.
+**Acceptance:** Tests cover all message types, formatting and parsing helpers,
+status boundaries, trace bytes, empty authorization, empty target, and invalid
+message types.
 
 ### FEAT-0001-015 - Trace context
 
@@ -153,15 +150,14 @@ invalid input, limits, incomplete output and reader round trips.
 
 ### FEAT-0001-020 - Message identifiers
 
-The message ID and sequence ID MUST be preserved as uint32 values. Callers
-use the message ID to match responses to requests. The format layer MUST NOT
-enforce sequence values. The current conversation convention uses sequence
-zero for a request and one for a response.
+The flow ID MUST be preserved as a uint32 value. The message ID MUST be
+preserved as a uint16 value. The format layer MUST NOT enforce flow
+correlation or ordering. The runtime defines the meaning of these identifiers.
 
 **Security:** Correlation decisions belong to callers, not the format parser.
 
-**Acceptance:** Tests cover little-endian IDs, boundary values and arbitrary
-sequence values through readers and writer round trips.
+**Acceptance:** Tests cover little-endian IDs and boundary values through
+readers and writer round trips.
 
 ## Design
 
@@ -227,17 +223,17 @@ config:
 packet-beta
 0-7: "version (8)"
 8-31: "total header size (24)"
-32-55: "type: req or res (24)"
-56-87: "message ID (32)"
-88-119: "sequence ID (32)"
-120-135: "status code (16)"
-136-343: "traceparent (208)"
-344-359: "target length (16)"
-360-391: "target bytes (variable)"
-392-423: "authorization string (variable)"
-424-431: "custom-header count (8)"
-432-463: "key + value strings (repeated)"
-464-471: "payload count (8)"
-472-503: "name + content type strings (repeated)"
-504-535: "payload frames (in descriptor order)"
+32-55: "type: req, res, not, can, crs (24)"
+56-87: "flow ID (32)"
+88-103: "message ID (16)"
+104-119: "status code (16)"
+120-327: "traceparent (208)"
+328-343: "target length (16)"
+344-375: "target bytes (variable)"
+376-407: "authorization string (variable)"
+408-415: "custom-header count (8)"
+416-447: "key + value strings (repeated)"
+448-455: "payload count (8)"
+456-487: "name + content type strings (repeated)"
+488-519: "payload frames (in descriptor order)"
 ```

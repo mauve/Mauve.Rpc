@@ -10,7 +10,7 @@ internal static class Wire
     internal static byte[] Frame(
         (string Name, string ContentType, byte[] Content)[]? payloads = null,
         string type = "req", ushort status = 0, byte[]? trace = null,
-        uint messageId = 0, uint sequenceId = 0,
+        uint flowId = 0, ushort messageId = 0,
         string target = "x", string authorization = "",
         (string Key, string Value)[]? headers = null, bool chunked = false)
     {
@@ -18,8 +18,8 @@ internal static class Wire
         headers ??= [];
         var result = new List<byte> { 1, 0, 0, 0 };
         result.AddRange(Encoding.ASCII.GetBytes(type));
-        AddUInt32(result, messageId);
-        AddUInt32(result, sequenceId);
+        AddUInt32(result, flowId);
+        AddUInt16(result, messageId);
         AddUInt16(result, status);
         result.AddRange(trace ?? new byte[26]);
         AddString(result, target);

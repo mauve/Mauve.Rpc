@@ -12,7 +12,7 @@ public sealed class RpcServer : IAsyncDisposable
     private readonly Lock sync = new();
     private Task? running;
     private Task? stopping;
-    private int started;
+    private Task? disposal;
 
     public RpcServer(ITransportListener listener, RpcOptions? options = null, IArgumentSerializer? serializer = null)
     {
@@ -36,13 +36,17 @@ public sealed class RpcServer : IAsyncDisposable
             throw new InvalidOperationException("Configure OnSessionAsync and OnError before starting the server.");
         }
 
-        if (Interlocked.Exchange(ref started, 1) != 0)
+        lock (sync)
         {
-            throw new InvalidOperationException("The RPC server can be run only once.");
-        }
+            ObjectDisposedException.ThrowIf(disposal is not null, this);
+            if (running is not null)
+            {
+                throw new InvalidOperationException("The RPC server can be run only once.");
+            }
 
-        running = RunCoreAsync(cancellationToken);
-        return running;
+            running = RunCoreAsync(cancellationToken);
+            return running;
+        }
     }
 
     private async Task RunCoreAsync(CancellationToken cancellationToken)
@@ -54,6 +58,7 @@ public sealed class RpcServer : IAsyncDisposable
         {
             while (true)
             {
+                linked.Token.ThrowIfCancellationRequested();
                 foreach (Task completed in sessions.Where(task => task.IsCompleted).ToArray())
                 {
                     await completed.ConfigureAwait(false);
@@ -103,19 +108,24 @@ public sealed class RpcServer : IAsyncDisposable
         finally
         {
             await linked.CancelAsync().ConfigureAwait(false);
-            await listener.DisposeAsync().ConfigureAwait(false);
-            if (accepting is not null)
+            try
             {
-                try
+                if (accepting is not null)
                 {
-                    await using ITransportConnection unclaimed = await accepting.ConfigureAwait(false);
-                }
-                catch (OperationCanceledException) when (linked.IsCancellationRequested)
-                {
+                    try
+                    {
+                        await using ITransportConnection unclaimed = await accepting.ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException) when (linked.IsCancellationRequested)
+                    {
+                    }
                 }
             }
-
-            await Task.WhenAll(sessions).ConfigureAwait(false);
+            finally
+            {
+                await listener.DisposeAsync().ConfigureAwait(false);
+                await Task.WhenAll(sessions).ConfigureAwait(false);
+            }
         }
     }
 
@@ -125,7 +135,16 @@ public sealed class RpcServer : IAsyncDisposable
         {
             await using var session = new RpcSession(connection, options, serializer, null,
                 error => OnError!(error), cancellationToken, deferStart: true);
-            await OnSessionAsync!(session, cancellationToken).ConfigureAwait(false);
+            try
+            {
+                await OnSessionAsync!(session, session.LifetimeToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (session.LifetimeToken.IsCancellationRequested)
+            {
+                await session.Completion.ConfigureAwait(false);
+                return;
+            }
+
             session.ActivateHandlers();
             await session.Completion.ConfigureAwait(false);
         }
@@ -138,21 +157,26 @@ public sealed class RpcServer : IAsyncDisposable
         }
     }
 
-    public async ValueTask DisposeAsync()
+    public ValueTask DisposeAsync()
     {
-        Task stopped;
         lock (sync)
         {
-            stopped = stopping ??= lifetime.CancelAsync();
+            return new ValueTask(disposal ??= DisposeCoreAsync(running));
         }
+    }
 
-        await stopped.ConfigureAwait(false);
-        await listener.DisposeAsync().ConfigureAwait(false);
+    private async Task DisposeCoreAsync(Task? run)
+    {
         try
         {
-            if (running is not null)
+            await (stopping ??= lifetime.CancelAsync()).ConfigureAwait(false);
+            if (run is null)
             {
-                await running.ConfigureAwait(false);
+                await listener.DisposeAsync().ConfigureAwait(false);
+            }
+            else
+            {
+                await run.ConfigureAwait(false);
             }
         }
         finally

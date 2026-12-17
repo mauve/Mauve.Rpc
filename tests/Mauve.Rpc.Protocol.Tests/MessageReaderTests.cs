@@ -15,16 +15,16 @@ public sealed class MessageReaderTests
     {
         byte[] frame =
         [
-            0x01, 0x32, 0x00, 0x00, 0x72, 0x65, 0x71,
-            0, 0, 0, 0, 0, 0, 0, 0, 0x34, 0x12,
-            0,
+            0x01, 0x30, 0x00, 0x00, 0x72, 0x65, 0x71,
+            0, 0, 0, 0, 0, 0, 0x34, 0x12,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 0, 0, 0,
-            0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             0x01, 0x00, 0x78, 0x00, 0x00, 0x00, 0x00
         ];
         Message message = Wire.Reader.Read(frame);
         Assert.AreEqual(MessageType.Request, message.MessageType);
+        Assert.AreEqual(0u, message.FlowId);
+        Assert.AreEqual((ushort)0, message.MessageId);
         Assert.AreEqual((ushort)0x1234, message.StatusCode);
         Assert.AreEqual("x", message.Target);
         Assert.IsEmpty(message.Payloads);
@@ -53,7 +53,7 @@ public sealed class MessageReaderTests
         Assert.AreEqual("", message.Payloads[1].ContentType);
         Assert.AreSequenceEqual(new byte[] { 0, 255 }, message.Payloads[1].Content.ToArray());
 
-        frame[17] = 77;
+        frame[15] = 77;
         frame[^1] = 42;
         Assert.AreEqual((byte)77, message.TraceParent.Span[0]);
         Assert.AreEqual((byte)42, message.Payloads[1].Content.ToArray()[1]);
@@ -95,10 +95,10 @@ public sealed class MessageReaderTests
     public void UsesLittleEndianLengthsAndRejectsInvalidAsciiAndFixedFields()
     {
         byte[] frame = Wire.Frame(status: 0x1234, target: new string('x', 256));
-        Assert.AreEqual((byte)0, frame[43]);
-        Assert.AreEqual((byte)1, frame[44]);
-        Assert.AreEqual((byte)0x34, frame[15]);
-        Assert.AreEqual((byte)0x12, frame[16]);
+        Assert.AreEqual((byte)0, frame[41]);
+        Assert.AreEqual((byte)1, frame[42]);
+        Assert.AreEqual((byte)0x34, frame[13]);
+        Assert.AreEqual((byte)0x12, frame[14]);
         Assert.AreEqual((ushort)0x1234, Wire.Reader.Read(frame).StatusCode);
         Assert.AreEqual(256, Wire.Reader.Read(frame).Target.Length);
 
@@ -108,11 +108,67 @@ public sealed class MessageReaderTests
         Assert.AreEqual((byte)1, maxString[3]);
 
         byte[] invalidAscii = Wire.Frame();
-        invalidAscii[45] = 0x80;
+        invalidAscii[43] = 0x80;
         Assert.ThrowsExactly<FormatException>(() => Wire.Reader.Read(invalidAscii));
         Assert.ThrowsExactly<FormatException>(() => Wire.Reader.Read(Wire.Frame(type: "abc")));
         Assert.ThrowsExactly<FormatException>(() => Wire.Reader.Read(Wire.Frame(target: "")));
         Assert.AreEqual("", Wire.Reader.Read(Wire.Frame()).Authorization);
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0001/FEAT-0001-012")]
+    public void ReadsAllMessageTypesAndIdentifierBoundaries()
+    {
+        var messageTypes = new (string Token, MessageType Type)[]
+        {
+            ("req", MessageType.Request),
+            ("res", MessageType.Response),
+            ("not", MessageType.Notification),
+            ("can", MessageType.Cancel),
+            ("crs", MessageType.CancelResponse)
+        };
+
+        foreach (var (token, type) in messageTypes)
+        {
+            Message message = Wire.Reader.Read(Wire.Frame(
+                type: token, flowId: uint.MaxValue, messageId: ushort.MaxValue));
+            Assert.AreEqual(type, message.MessageType);
+            Assert.AreEqual(uint.MaxValue, message.FlowId);
+            Assert.AreEqual(ushort.MaxValue, message.MessageId);
+        }
+    }
+
+    [TestMethod]
+    [DataRow("req", MessageType.Request)]
+    [DataRow("res", MessageType.Response)]
+    [DataRow("not", MessageType.Notification)]
+    [DataRow("can", MessageType.Cancel)]
+    [DataRow("crs", MessageType.CancelResponse)]
+    [TestProperty("Requirement", "FEAT-0001/FEAT-0001-014")]
+    public void MessageTypeHelpersRoundTripWireTokens(string token, MessageType type)
+    {
+        Assert.AreEqual(token, MessageTypeCodec.ToString(type));
+        Assert.AreEqual(type, MessageTypeCodec.Parse(token));
+        Assert.IsTrue(MessageTypeCodec.TryParse(token, out MessageType parsed));
+        Assert.AreEqual(type, parsed);
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0001/FEAT-0001-014")]
+    public void MessageTypeHelpersRejectInvalidTokensAndValues()
+    {
+        foreach (string token in new[] { "", "REQ", "req ", "abc", "r\u00e9q" })
+        {
+            Assert.IsFalse(MessageTypeCodec.TryParse(token, out _));
+            Assert.ThrowsExactly<FormatException>(() => MessageTypeCodec.Parse(token));
+        }
+
+        Assert.IsFalse(MessageTypeCodec.TryParse(null, out _));
+        Assert.ThrowsExactly<ArgumentNullException>(() => MessageTypeCodec.Parse(null!));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => MessageTypeCodec.ToString((MessageType)99));
+        byte[] frame = Wire.Frame();
+        frame[4] = 0xff;
+        Assert.ThrowsExactly<FormatException>(() => Wire.Reader.Read(frame));
     }
 
     [TestMethod]
