@@ -559,9 +559,9 @@ public class RpcSession : IAsyncDisposable
 
     private async Task RunHandlerAsync(IncomingFlow flow, CancellationToken cancellationToken)
     {
-        using ActivityScope tracing = ActivityScope.StartServer(flow.Request.TraceParent);
         try
         {
+            using ActivityScope tracing = ActivityScope.StartServer(flow.Request.TraceParent);
             await initialized.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
             await HandleAsync(flow, cancellationToken).ConfigureAwait(false);
         }
@@ -574,9 +574,9 @@ public class RpcSession : IAsyncDisposable
 
     private async Task SendOverloadAsync(IncomingFlow flow, CancellationToken cancellationToken)
     {
-        using ActivityScope tracing = ActivityScope.StartServer(flow.Request.TraceParent);
         try
         {
+            using ActivityScope tracing = ActivityScope.StartServer(flow.Request.TraceParent);
             await SendFlowMessageAsync(flow, MessageType.Response, flow.Request.MessageId, 503, [], [], cancellationToken).ConfigureAwait(false);
         }
         catch
@@ -701,9 +701,9 @@ public class RpcSession : IAsyncDisposable
 
     private async Task RunCancelTrackedAsync(IncomingFlow flow, Message cancellation, CancellationToken cancellationToken)
     {
-        using ActivityScope tracing = ActivityScope.StartServer(flow.Request.TraceParent);
         try
         {
+            using ActivityScope tracing = ActivityScope.StartServer(flow.Request.TraceParent);
             await RunCancelAsync(flow, cancellation, cancellationToken).ConfigureAwait(false);
         }
         catch
