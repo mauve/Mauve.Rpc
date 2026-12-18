@@ -2,7 +2,7 @@ using System.Buffers;
 using Dahomey.Cbor;
 using Dahomey.Cbor.Serialization;
 
-namespace Mauve.Rpc.Cli;
+namespace Mauve.Rpc.Cli.Tests;
 
 /// <summary>JIT-only example adapter; generated contexts in Dahomey 1.28.0 still produce NativeAOT warnings.</summary>
 internal sealed class DahomeyArgumentSerializer(CborSerializerContext context, IReadOnlySet<Type> argumentTypes) : IArgumentSerializer

@@ -20,12 +20,15 @@ They provide neither encryption nor authentication.
 
 ### FEAT-0004-001 - Stream framing
 
+A connection MUST deliver frames reliably and in serialized send order.
 A connection MUST prefix each message with its uint32 little-endian byte length,
 excluding the prefix. It MUST serialize writes and read complete frames across
 arbitrary stream splits. It MUST reject zero or oversized lengths before
 allocating content. EOF between frames MUST return no frame; EOF within a frame
 MUST fail. Received memory MUST remain valid after subsequent reads and disposal.
 A failed started write or incomplete read MUST close the connection.
+Cancellation before a write starts MUST be distinguishable from a possibly
+partial write and MUST leave the connection usable.
 
 **Security:** A configured positive frame limit bounds untrusted allocations.
 Callers MUST keep send buffers unchanged until the send completes.

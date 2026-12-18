@@ -69,7 +69,15 @@ public sealed class StreamTransportConnection : ITransportConnection
             throw new ArgumentOutOfRangeException(nameof(frame), "Frame length must be positive and within the configured limit.");
         }
 
-        await writeGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await writeGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException error) when (cancellationToken.IsCancellationRequested)
+        {
+            throw new TransportSendCanceledException(error, cancellationToken);
+        }
+
         bool started = false;
         bool succeeded = false;
         try
@@ -83,6 +91,10 @@ public sealed class StreamTransportConnection : ITransportConnection
             await stream.WriteAsync(frame, cancellationToken).ConfigureAwait(false);
             await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
             succeeded = true;
+        }
+        catch (OperationCanceledException error) when (!started && cancellationToken.IsCancellationRequested)
+        {
+            throw new TransportSendCanceledException(error, cancellationToken);
         }
         finally
         {

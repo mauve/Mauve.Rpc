@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsAotCompatible>true</IsAotCompatible>
+    <Description>NativeAOT-compatible generated interface bindings for Mauve.Rpc.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Mauve.Rpc/Mauve.Rpc.csproj" />
+    <PackageReference Include="System.Formats.Cbor" Version="11.0.1" />
+    <ProjectReference Include="../../tools/Mauve.Rpc.Generators/Mauve.Rpc.Generators.csproj"
+                      ReferenceOutputAssembly="false" PrivateAssets="all"
+                      GlobalPropertiesToRemove="PublishAot;PublishTrimmed;RuntimeIdentifier;RuntimeIdentifiers;SelfContained;MauveAotPublish" />
+    <None Include="../../tools/Mauve.Rpc.Generators/bin/$(Configuration)/netstandard2.0/Mauve.Rpc.Generators.dll"
+          Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+  </ItemGroup>
+</Project>

@@ -8,6 +8,8 @@ using Mauve.Rpc.Cli;
 using Mauve.Rpc.Protocol;
 using Mauve.Rpc.Transport;
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Mauve.Rpc.Cli.Tests")]
+
 namespace Mauve.Rpc.Smoke;
 
 internal static class Program
@@ -15,7 +17,15 @@ internal static class Program
     private static async Task<int> Main(string[] args)
     {
         using var lifetime = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        await GeneratedBindingSmoke.VerifyAsync(lifetime.Token);
+        if (args is ["--bindings-only"])
+        {
+            Console.WriteLine("Passed: generated binding smoke.");
+            return 0;
+        }
+
         await VerifyTypedRequestAsync("tcp://127.0.0.1:0/", lifetime.Token);
+        await VerifyLongRunningAsync(lifetime.Token);
         if (args.Length != 1)
         {
             throw new ArgumentException("Supply the CLI executable path for process verification.");
@@ -39,8 +49,50 @@ internal static class Program
             File.Delete(path);
         }
 
-        Console.WriteLine("Passed: bidirectional typed requests and real CLI exchanges over TCP and Unix.");
+        Console.WriteLine("Passed: bidirectional typed requests, long-running flow, and real CLI exchanges.");
         return 0;
+    }
+
+    private static async Task VerifyLongRunningAsync(CancellationToken cancellationToken)
+    {
+        await using ITransportListener listener = CliTransport.Listen(new Uri("tcp://127.0.0.1:0/"));
+        var accepted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var server = new RpcServer(listener)
+        {
+            OnError = error => throw new InvalidOperationException("Long-running smoke session failed.", error),
+            OnSessionAsync = (session, _) =>
+            {
+                session.OnRequestFlowAsync = async (flow, token) =>
+                {
+                    await flow.NotifyAsync(0, [], [], token);
+                    await accepted.Task.WaitAsync(token);
+                    await flow.NotifyAsync(0, [], [], token);
+                    await flow.RespondAsync(200, [], [], token);
+                };
+                session.OnCancelAsync = async (_, _, respond, token) =>
+                {
+                    await respond(201, [], [], token);
+                    accepted.SetResult();
+                };
+                return Task.CompletedTask;
+            }
+        };
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        Task run = server.RunAsync(stop.Token);
+        await using (var client = new RpcClient(await CliTransport.ConnectAsync(listener.Endpoint, cancellationToken)))
+        {
+            int notifications = 0;
+            RpcRequestFlow flow = await client.StartRequestAsync("/long", "", "", [], default, [],
+                (_, _) => { Interlocked.Increment(ref notifications); return Task.CompletedTask; },
+                cancellationToken: cancellationToken);
+            RpcCancelResult cancel = await flow.CancelAsync(default, [], cancellationToken);
+            Require(cancel.Response?.StatusCode == 201, "Cancellation was not accepted.");
+            Message response = await flow.Response.WaitAsync(cancellationToken);
+            Require(response.StatusCode == 200 && notifications == 2, "Long-running response or notifications failed.");
+        }
+
+        await stop.CancelAsync();
+        await run;
     }
 
     private static async Task VerifyTypedRequestAsync(string endpoint, CancellationToken cancellationToken)
@@ -54,12 +106,13 @@ internal static class Program
             OnError = error => throw new InvalidOperationException("Typed smoke session failed.", error),
             OnSessionAsync = (session, _) =>
             {
-                session.OnRequestAsync = async (request, respond, token) =>
+                session.OnRequestFlowAsync = async (flow, token) =>
                 {
+                    Message request = flow.Request;
                     Message reverse = await session.Request("/reverse", "", "", [],
                         new ReadOnlyMemory<byte>(request.Payloads[0].Content.ToArray()), [], token);
-                    Require(reverse.MessageId == request.MessageId, "Independent request ID spaces did not overlap.");
-                    await respond(200, reverse.Payloads, [], token);
+                    Require(reverse.FlowId == request.FlowId, "Independent flow ID spaces did not overlap.");
+                    await flow.RespondAsync(200, reverse.Payloads, [], token);
                 };
                 return Task.CompletedTask;
             }
@@ -68,7 +121,7 @@ internal static class Program
         Task run = server.RunAsync(stop.Token);
         await using (var client = new RpcClient(await CliTransport.ConnectAsync(listener.Endpoint, cancellationToken),
             serializer: serializer,
-            onRequestAsync: (request, respond, token) => respond(200, request.Payloads, [], token)))
+            onRequestFlowAsync: (flow, token) => flow.RespondAsync(200, flow.Request.Payloads, [], token)))
         {
             Message response = await client.Request("/typed", "", "", [], arguments, [], cancellationToken);
             Require(response.Payloads[0].Content.ToArray().AsSpan().SequenceEqual(bytes.Span), "Typed request bytes changed.");
@@ -117,6 +170,16 @@ internal static class Program
         }
         finally
         {
+            await StopServerAsync(server, cancellationToken);
+            string diagnostics = await errors;
+            Require(!diagnostics.Contains("RPC1005", StringComparison.Ordinal), "Server reported a session failure during normal exchanges.");
+        }
+    }
+
+    internal static async Task StopServerAsync(Process server, CancellationToken cancellationToken)
+    {
+        try
+        {
             if (!server.HasExited)
             {
                 if (OperatingSystem.IsWindows())
@@ -129,29 +192,23 @@ internal static class Program
                     {
                         ArgumentList = { "-TERM", server.Id.ToString(System.Globalization.CultureInfo.InvariantCulture) }
                     }) ?? throw new InvalidOperationException("Could not signal the CLI server.");
-                    await signal.WaitForExitAsync(cancellationToken);
+                    await signal.WaitForExitAsync(CancellationToken.None);
                 }
             }
 
-            try
+            await server.WaitForExitAsync(cancellationToken);
+            if (!OperatingSystem.IsWindows())
             {
-                await server.WaitForExitAsync(cancellationToken);
-                if (!OperatingSystem.IsWindows())
-                {
-                    Require(server.ExitCode == 130, "Server did not shut down through cancellation.");
-                }
+                Require(server.ExitCode == 130, "Server did not shut down through cancellation.");
             }
-            finally
+        }
+        finally
+        {
+            if (!server.HasExited)
             {
-                if (!server.HasExited)
-                {
-                    server.Kill(entireProcessTree: true);
-                    await server.WaitForExitAsync(CancellationToken.None);
-                }
+                server.Kill(entireProcessTree: true);
+                await server.WaitForExitAsync(CancellationToken.None);
             }
-
-            string diagnostics = await errors;
-            Require(!diagnostics.Contains("RPC1005", StringComparison.Ordinal), "Server reported a session failure during normal exchanges.");
         }
     }
 

@@ -2,15 +2,6 @@ using System.Buffers;
 
 namespace Mauve.Rpc.Protocol;
 
-/// <summary>Identifies a request or response message.</summary>
-public enum MessageType
-{
-    /// <summary>A request, encoded as <c>req</c>.</summary>
-    Request,
-    /// <summary>A response, encoded as <c>res</c>.</summary>
-    Response
-}
-
 /// <summary>A parsed message whose payloads borrow the input frame.</summary>
 /// <remarks>The caller must keep the frame alive and unchanged while using this message.</remarks>
 public sealed class Message
@@ -18,8 +9,8 @@ public sealed class Message
     internal Message(MessageHeader header, List<Payload> payloads)
     {
         MessageType = header.MessageType;
+        FlowId = header.FlowId;
         MessageId = header.MessageId;
-        SequenceId = header.SequenceId;
         StatusCode = header.StatusCode;
         TraceParent = header.TraceParent;
         Target = header.Target;
@@ -30,10 +21,10 @@ public sealed class Message
 
     /// <summary>Gets the message type.</summary>
     public MessageType MessageType { get; }
-    /// <summary>Gets the message identifier used by callers to correlate responses.</summary>
-    public uint MessageId { get; }
-    /// <summary>Gets the message sequence identifier.</summary>
-    public uint SequenceId { get; }
+    /// <summary>Gets the unsigned 32-bit flow identifier associated with this message.</summary>
+    public uint FlowId { get; }
+    /// <summary>Gets the unsigned 16-bit identifier for correlating messages within a flow.</summary>
+    public ushort MessageId { get; }
     /// <summary>Gets the unsigned 16-bit status code.</summary>
     public ushort StatusCode { get; }
     /// <summary>Gets the ASCII traceparent value, or an empty string when absent.</summary>

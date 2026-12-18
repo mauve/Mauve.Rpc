@@ -91,7 +91,7 @@ trace identity to a subsequent automatic request.
 ### FEAT-0007-004 - Lifetime and isolation
 
 An observable client Activity MUST cover the local automatic request until its
-response, local cancellation, or failure. An observable server Activity MUST
+final response, local cancellation, or failure. An observable server Activity MUST
 cover request dispatch through the response attempt or terminal failure.
 Each runtime-owned Activity MUST end once on every completion path. Server
 instrumentation MUST also cover requests rejected for missing handlers or
@@ -103,7 +103,7 @@ unchanged. A late response MUST NOT revive or alter a completed client Activity.
 **Security:** Context isolation prevents one request from being attributed to
 an unrelated request. Failure reporting MUST NOT include credentials or payloads.
 
-**Acceptance:** Tests cover concurrent and out-of-order calls, equal IDs in
+**Acceptance:** Tests cover concurrent and out-of-order calls, equal flow IDs in
 opposite directions, nested reverse calls, session initialization, 501 and 503
 responses, handler and send failures, cancellation, late replies, and shutdown.
 They assert span lifetime and parentage as well as existing RPC outcomes.
@@ -112,7 +112,9 @@ They assert span lifetime and parentage as well as existing RPC outcomes.
 
 Existing request overloads that accept a traceparent string MUST continue to
 send the exact supplied value. Responses MUST continue to echo the received
-request traceparent. Response correlation MUST continue to use the message ID.
+request traceparent. Final response correlation MUST continue to use the flow ID
+and per-flow message ID in the outbound ID space. Cancellation responses MUST
+continue to use the flow ID and their per-flow message IDs.
 The automatic path MUST NOT use response traceparent as a new parent.
 
 **Security:** Echoed values remain untrusted. Responses MUST NOT automatically
@@ -121,7 +123,8 @@ copy authorization.
 **Acceptance:** Tests compare explicit request and response values exactly,
 including invalid trace context. Existing request callers compile without
 source changes. Tests verify automatic response correlation independently of
-the response traceparent.
+the response traceparent, including equal flow IDs in opposite directions and
+multiple cancellation attempts within a flow.
 
 ### FEAT-0007-006 - Bounded tracing metadata
 

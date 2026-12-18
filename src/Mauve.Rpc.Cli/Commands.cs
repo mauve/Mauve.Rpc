@@ -40,7 +40,7 @@ internal sealed partial class ServerCommand
             OnError = _ => Console.Error.WriteLine("RPC1005: Request or session failed; inspect peer behavior and configured limits."),
             OnSessionAsync = (session, _) =>
             {
-                session.OnRequestAsync = CliHandlers.HandleAsync;
+                session.OnRequestFlowAsync = CliHandlers.HandleAsync;
                 return Task.CompletedTask;
             }
         };

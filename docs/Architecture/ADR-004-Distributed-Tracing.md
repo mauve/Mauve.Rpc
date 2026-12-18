@@ -34,7 +34,9 @@ overloads and their wire behavior unchanged. The automatic path writes the
 client Activity context when one is created; otherwise it forwards a usable
 ambient W3C context. If neither exists, it writes an empty string.
 Existing callers must opt into the automatic path to obtain connected client
-spans. Responses continue to echo the request value and resolve by message ID.
+spans. Final responses continue to echo the request value and resolve by flow
+ID and per-flow message ID within the outbound ID space. Opposite-direction
+flows use separate ID spaces.
 
 Interpret valid W3C version `00` traceparent strings as Activity contexts and
 mark incoming contexts as remote. Zero IDs, unsupported versions, and unusable
