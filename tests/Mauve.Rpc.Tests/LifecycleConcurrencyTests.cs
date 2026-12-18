@@ -71,7 +71,7 @@ public sealed class LifecycleConcurrencyTests
                 Assert.AreEqual((ushort)200, response.StatusCode);
                 succeeded = true;
             }
-            catch (IOException) when (!timeout.IsCancellationRequested)
+            catch (Exception error) when (!timeout.IsCancellationRequested && error is IOException or ObjectDisposedException)
             {
             }
             finally
@@ -80,7 +80,7 @@ public sealed class LifecycleConcurrencyTests
                 {
                     await next.DisposeAsync();
                 }
-                catch (IOException) when (!succeeded)
+                catch (Exception error) when (!succeeded && error is IOException or ObjectDisposedException)
                 {
                 }
             }
@@ -231,8 +231,12 @@ public sealed class LifecycleConcurrencyTests
         public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
         public override int Read(byte[] buffer, int offset, int count) => inner.Read(buffer, offset, count);
         public override void Write(byte[] buffer, int offset, int count) => inner.Write(buffer, offset, count);
-        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
-            inner.ReadAsync(buffer, cancellationToken);
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            // Isolate write cancellation from a concurrent EOF caused by closing the socket.
+            await Release.Task.WaitAsync(cancellationToken);
+            return await inner.ReadAsync(buffer, cancellationToken);
+        }
         public override async ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
         {
             if (Interlocked.Increment(ref writes) == 1)
