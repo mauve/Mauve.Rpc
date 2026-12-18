@@ -30,9 +30,15 @@ internal sealed class ActivityScope : IDisposable
             RpcTracing.ClientOperationName,
             ActivityKind.Client,
             parent);
-        return activity is null
-            ? new ActivityScope(null, scope.previous, scope.previousPropagationContext, RpcTracing.GetTraceParent(parent))
-            : new ActivityScope(activity, scope.previous, scope.previousPropagationContext, RpcTracing.GetTraceParent(activity));
+        if (activity is null)
+        {
+            // No client span: keep the caller's ambient context so transport spans and nested RPCs stay parented.
+            Activity.Current = scope.previous;
+            RpcTracing.CurrentPropagationContext = scope.previousPropagationContext;
+            return new ActivityScope(null, scope.previous, scope.previousPropagationContext, RpcTracing.GetTraceParent(parent));
+        }
+
+        return new ActivityScope(activity, scope.previous, scope.previousPropagationContext, RpcTracing.GetTraceParent(activity));
     }
 
     public static ActivityScope StartServer(string traceParent)

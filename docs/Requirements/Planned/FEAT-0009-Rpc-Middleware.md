@@ -276,13 +276,17 @@ behavior requires execution of a published native executable.
 
 ## Diagrams
 
-```text
-local caller -> outbound flow -----------------------> transport frame
-                   ^                                     |
-              flow observer                         frame observer
-                   |                                     v
-local handler <- inbound pipeline <- dispatch <- parsed inbound frame
-                 middleware -> generated dispatch or raw fallback
+```mermaid
+flowchart LR
+    Caller[Local caller] --> Outbound[Outbound flow] --> OutFrame[Outbound frame]
+    InFrame[Inbound frame] --> Parser[Message parser] --> Pipeline[Inbound middleware pipeline]
+    Pipeline --> Dispatch[Dispatch]
+    Dispatch --> Generated[Generated dispatch]
+    Dispatch --> Raw[Raw fallback handler]
+    Outbound -.-> FlowObserver[Flow observer]
+    Pipeline -.-> FlowObserver
+    OutFrame -.-> FrameObserver[Frame observer]
+    InFrame -.-> FrameObserver
 ```
 
 Both sides can initiate a flow. Observation events do not imply peer receipt.
