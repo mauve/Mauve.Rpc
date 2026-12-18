@@ -1,0 +1,14 @@
+# 03 - Request and response
+
+Starts an `RpcServer` on a loopback TCP port, installs a raw request handler,
+and sends two requests with an `RpcClient`: `/hello` returns 200 and a text
+body; an unknown target returns 404.
+
+```sh
+dotnet run --project examples/03-RequestResponse
+```
+
+Non-success statuses are raw responses, not exceptions. There is no implicit
+timeout, retry or reconnect. The TCP transport is raw: no encryption,
+authentication or authorization, so bind to loopback and do not send sensitive
+data. See the [runtime requirements](../../docs/Requirements/FEAT-0005-Rpc-Runtime.md).

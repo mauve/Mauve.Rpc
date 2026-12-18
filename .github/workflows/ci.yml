@@ -26,3 +26,16 @@ jobs:
       - run: dotnet publish src/Mauve.Rpc.Cli -c Release -r linux-x64 -p:PublishAot=true -p:MauveAotPublish=true -p:RestoreLockedMode=false -o artifacts/aot
       - run: dotnet publish tests/Mauve.Rpc.Smoke -c Release -r linux-x64 -p:PublishAot=true -p:MauveAotPublish=true -p:RestoreLockedMode=false -o artifacts/smoke-aot
       - run: ./artifacts/smoke-aot/Mauve.Rpc.Smoke "$(pwd)/artifacts/aot/Mauve.Rpc.Cli"
+      - run: bash scripts/verify-examples.sh
+  docs:
+    if: vars.DOCS_HOSTED_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          global-json-file: global.json
+      - run: bash scripts/verify-docs.sh
