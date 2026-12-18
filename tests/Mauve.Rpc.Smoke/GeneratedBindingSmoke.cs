@@ -44,11 +44,17 @@ internal static class GeneratedBindingSmoke
 
         await using (RpcCall<int, int> call = await forward.WorkAsync(1, cancellationToken))
         {
-            await secondService.Entered.Task.WaitAsync(cancellationToken);
-            RpcCancelResult cancel = await call.CancelAsync(cancellationToken);
-            Require(!cancel.Cancelled && cancel.Response?.StatusCode == 201, "Typed cancellation was not accepted.");
-            await secondService.CancelObserved.Task.WaitAsync(cancellationToken);
-            secondService.Release.TrySetResult();
+            try
+            {
+                await secondService.Entered.Task.WaitAsync(cancellationToken);
+                RpcCancelResult cancel = await call.CancelAsync(cancellationToken);
+                Require(!cancel.Cancelled && cancel.Response?.StatusCode == 201, "Typed cancellation was not accepted.");
+                await secondService.CancelObserved.Task.WaitAsync(cancellationToken);
+            }
+            finally
+            {
+                secondService.Release.TrySetResult();
+            }
             try
             {
                 await call.Completion.WaitAsync(cancellationToken);

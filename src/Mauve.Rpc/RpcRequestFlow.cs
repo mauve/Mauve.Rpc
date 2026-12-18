@@ -223,14 +223,7 @@ public sealed class RpcRequestFlow
         }
 
         notifications?.Writer.TryComplete();
-        if (delivery is null)
-        {
-            response.TrySetResult(message);
-        }
-        else
-        {
-            _ = CompleteAfterDeliveryAsync(message);
-        }
+        _ = CompleteAfterDeliveryAsync(message);
     }
 
     internal void Fail(Exception error)
@@ -254,14 +247,24 @@ public sealed class RpcRequestFlow
 
     private async Task CompleteAfterDeliveryAsync(Message message)
     {
+        Exception? failure = null;
         try
         {
-            await delivery!.ConfigureAwait(false);
-            response.TrySetResult(message);
+            await (delivery ?? Task.CompletedTask).ConfigureAwait(false);
         }
         catch (Exception error)
         {
-            response.TrySetException(error);
+            failure = error;
+        }
+
+        _ = session.ReleaseAfterDeliveryAsync(this);
+        if (failure is null)
+        {
+            response.TrySetResult(message);
+        }
+        else
+        {
+            response.TrySetException(failure);
         }
     }
 

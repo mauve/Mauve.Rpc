@@ -280,6 +280,7 @@ public class RpcSession : IAsyncDisposable
 
                     if (finishing.Length != 0)
                     {
+                        await StopAsync().ConfigureAwait(false);
                         await connection.DisposeAsync().ConfigureAwait(false);
                     }
 
@@ -498,7 +499,6 @@ public class RpcSession : IAsyncDisposable
         {
             case MessageType.Response when message.MessageId == 0:
                 requestFlow.ReceiveFinal(message);
-                _ = ReleaseAfterDeliveryAsync(requestFlow);
                 break;
             case MessageType.Notification when message.MessageId == 0:
                 requestFlow.ReceiveNotification(message);
@@ -509,7 +509,7 @@ public class RpcSession : IAsyncDisposable
         }
     }
 
-    private async Task ReleaseAfterDeliveryAsync(RpcRequestFlow requestFlow)
+    internal async Task ReleaseAfterDeliveryAsync(RpcRequestFlow requestFlow)
     {
         await ObserveDeliveryAsync(requestFlow).ConfigureAwait(false);
         lock (sync)
@@ -710,6 +710,10 @@ public class RpcSession : IAsyncDisposable
             try
             {
                 await connection.SendAsync(frame, cancellationToken).ConfigureAwait(false);
+            }
+            catch (TransportSendCanceledException) when (type == MessageType.Notification)
+            {
+                throw;
             }
             catch
             {

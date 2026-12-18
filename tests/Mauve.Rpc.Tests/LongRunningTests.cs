@@ -477,6 +477,167 @@ public sealed class LongRunningTests
         await second.Response.WaitAsync(timeout.Token);
     }
 
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    [TestProperty("Requirement", "FEAT-0005/FEAT-0005-003")]
+    [TestProperty("Requirement", "FEAT-0005/FEAT-0005-007")]
+    public async Task AwaitedResponsesReleaseCapacityBeforeTheNextRequest(bool withNotifications)
+    {
+        using var timeout = Timeout();
+        await using ITransportListener listener = TcpTransport.Listen(new Uri("tcp://127.0.0.1:0/"));
+        ITransportConnection connector = await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: timeout.Token);
+        ITransportConnection acceptor = await listener.AcceptAsync(timeout.Token);
+        await using var receiver = new RpcSession(acceptor, onRequestFlowAsync: async (flow, token) =>
+        {
+            if (withNotifications)
+            {
+                await flow.NotifyAsync(0, [], [], token);
+            }
+
+            await flow.RespondAsync(200, [], [], token);
+        });
+        await using var initiator = new RpcSession(connector, new RpcOptions { MaxInFlightRequests = 1 });
+        for (int index = 0; index < 100; index++)
+        {
+            RpcRequestFlow flow = await initiator.StartRequestAsync("/sequential", "", "", [], default, [],
+                withNotifications ? (_, _) => Task.CompletedTask : null, cancellationToken: timeout.Token);
+            Assert.AreEqual((ushort)200, (await flow.Response.WaitAsync(timeout.Token)).StatusCode);
+        }
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0005/FEAT-0005-003")]
+    [TestProperty("Requirement", "FEAT-0005/FEAT-0005-007")]
+    public async Task PeerEofCancelsBlockedNotificationCleanupAfterFinalResponse()
+    {
+        using var timeout = Timeout();
+        await using ITransportListener listener = TcpTransport.Listen(new Uri("tcp://127.0.0.1:0/"));
+        ITransportConnection connector = await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: timeout.Token);
+        await using ITransportConnection peer = await listener.AcceptAsync(timeout.Token);
+        await using var initiator = new RpcSession(connector);
+        var entered = Signal();
+        RpcRequestFlow flow = await initiator.StartRequestAsync("/long", "", "", [], default, [],
+            async (_, token) =>
+            {
+                entered.SetResult();
+                await Task.Delay(System.Threading.Timeout.InfiniteTimeSpan, token);
+            }, cancellationToken: timeout.Token);
+        Assert.IsNotNull(await peer.ReceiveAsync(timeout.Token));
+        await SendFrameAsync(peer, MessageType.Notification, flow.FlowId, 0, 0, timeout.Token);
+        await entered.Task.WaitAsync(timeout.Token);
+        Task<RpcCancelResult> cancel = flow.CancelAsync(default, [], timeout.Token);
+        Assert.IsNotNull(await peer.ReceiveAsync(timeout.Token));
+        await SendFrameAsync(peer, MessageType.Response, flow.FlowId, 0, 200, timeout.Token);
+        Assert.IsTrue((await cancel.WaitAsync(timeout.Token)).Cancelled);
+        await peer.DisposeAsync();
+        await initiator.Completion.WaitAsync(timeout.Token);
+        await Assert.ThrowsAsync<OperationCanceledException>(() => flow.Response);
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0005/FEAT-0005-002")]
+    [TestProperty("Requirement", "FEAT-0005/FEAT-0005-007")]
+    public async Task DuplicateFinalResponsesPreserveTheOriginalResultAndItsCapacityReservation()
+    {
+        using var timeout = Timeout();
+        await using ITransportListener listener = TcpTransport.Listen(new Uri("tcp://127.0.0.1:0/"));
+        ITransportConnection connector = await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: timeout.Token);
+        await using ITransportConnection peer = await listener.AcceptAsync(timeout.Token);
+        var entered = Signal();
+        var release = Signal();
+        await using var initiator = new RpcSession(connector, new RpcOptions { MaxInFlightRequests = 1 },
+            onRequestFlowAsync: (flow, token) => flow.RespondAsync(200, [], [], token));
+        RpcRequestFlow first = await initiator.StartRequestAsync("/long", "", "", [], default, [],
+            async (_, token) =>
+            {
+                entered.SetResult();
+                await release.Task.WaitAsync(token);
+            }, cancellationToken: timeout.Token);
+        Assert.IsNotNull(await peer.ReceiveAsync(timeout.Token));
+        await SendFrameAsync(peer, MessageType.Notification, first.FlowId, 0, 0, timeout.Token);
+        await entered.Task.WaitAsync(timeout.Token);
+        await SendFrameAsync(peer, MessageType.Response, first.FlowId, 0, 200, timeout.Token);
+        for (int index = 0; index < 100; index++)
+        {
+            await SendFrameAsync(peer, MessageType.Response, first.FlowId, 0, 400, timeout.Token);
+        }
+
+        await SendFrameAsync(peer, MessageType.Request, 1, 0, 0, timeout.Token);
+        Assert.IsNotNull(await peer.ReceiveAsync(timeout.Token));
+        Assert.IsFalse(first.Response.IsCompleted);
+        await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => initiator.StartRequestAsync(
+            "/full", "", "", [], default, [], null, cancellationToken: timeout.Token));
+        release.SetResult();
+        Assert.AreEqual((ushort)200, (await first.Response.WaitAsync(timeout.Token)).StatusCode);
+        typeof(RpcSession).GetField("nextId", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(initiator, first.FlowId);
+        RpcRequestFlow next = await initiator.StartRequestAsync("/next", "", "", [], default, [], null,
+            cancellationToken: timeout.Token);
+        Assert.AreEqual(first.FlowId, next.FlowId);
+        Assert.IsNotNull(await peer.ReceiveAsync(timeout.Token));
+        await SendFrameAsync(peer, MessageType.Response, next.FlowId, 0, 200, timeout.Token);
+        Assert.AreEqual((ushort)200, (await next.Response.WaitAsync(timeout.Token)).StatusCode);
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0004/FEAT-0004-001")]
+    [TestProperty("Requirement", "FEAT-0005/FEAT-0005-005")]
+    public async Task GuaranteedUnsentNotificationCancellationPreservesTheConnection()
+    {
+        using var timeout = Timeout();
+        using var cancel = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token);
+        await using ITransportListener listener = TcpTransport.Listen(new Uri("tcp://127.0.0.1:0/"));
+        ITransportConnection connector = await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: timeout.Token);
+        ITransportConnection acceptor = await listener.AcceptAsync(timeout.Token);
+        var transport = new CanceledNotificationTransport(acceptor);
+        await using var receiver = new RpcSession(transport, onRequestFlowAsync: async (flow, token) =>
+        {
+            if (flow.Request.Target == "/long")
+            {
+                using var linked = CancellationTokenSource.CreateLinkedTokenSource(token, cancel.Token);
+                await Assert.ThrowsExactlyAsync<TransportSendCanceledException>(() => flow.NotifyAsync(0, [], [], linked.Token));
+                await flow.RespondAsync(499, [], [], token);
+            }
+            else
+            {
+                await flow.RespondAsync(200, [], [], token);
+            }
+        });
+        await using var initiator = new RpcSession(connector);
+        Task<Message> request = initiator.Request("/long", "", "", [], ReadOnlyMemory<byte>.Empty, [], timeout.Token);
+        await transport.Started.Task.WaitAsync(timeout.Token);
+        await cancel.CancelAsync();
+        Assert.AreEqual((ushort)499, (await request.WaitAsync(timeout.Token)).StatusCode);
+        Message next = await initiator.Request("/next", "", "", [], ReadOnlyMemory<byte>.Empty, [], timeout.Token);
+        Assert.AreEqual((ushort)200, next.StatusCode);
+    }
+
+    private sealed class CanceledNotificationTransport(ITransportConnection inner) : ITransportConnection
+    {
+        internal TaskCompletionSource Started { get; } = Signal();
+        public ValueTask<ReadOnlyMemory<byte>?> ReceiveAsync(CancellationToken cancellationToken) => inner.ReceiveAsync(cancellationToken);
+
+        public async ValueTask SendAsync(ReadOnlyMemory<byte> frame, CancellationToken cancellationToken)
+        {
+            if (new MessageReader(new RpcOptions().MessageLimits).Read(frame).MessageType == MessageType.Notification)
+            {
+                Started.SetResult();
+                try
+                {
+                    await Task.Delay(System.Threading.Timeout.InfiniteTimeSpan, cancellationToken);
+                }
+                catch (OperationCanceledException error) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw new TransportSendCanceledException(error, cancellationToken);
+                }
+            }
+
+            await inner.SendAsync(frame, cancellationToken);
+        }
+
+        public ValueTask DisposeAsync() => inner.DisposeAsync();
+    }
+
     private sealed class DelayedCancelTransport(ITransportConnection inner) : ITransportConnection
     {
         internal TaskCompletionSource Sent { get; } = Signal();

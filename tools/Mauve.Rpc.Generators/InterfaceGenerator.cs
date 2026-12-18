@@ -331,24 +331,42 @@ public sealed class InterfaceGenerator : IIncrementalGenerator
             bool writable = wire.Members.All(m => m.Property.SetMethod?.DeclaredAccessibility == Accessibility.Public);
             if (!noarg || !writable)
             {
-                RecordDeclarationSyntax? record = type.DeclaringSyntaxReferences.Select(r => r.GetSyntax()).OfType<RecordDeclarationSyntax>().FirstOrDefault(r => r.ParameterList is not null);
-                if (record?.ParameterList is null || record.ParameterList.Parameters.Count != wire.Members.Count)
+                if (!type.IsRecord)
                 {
                     throw new ContractException("RPC DTOs require a public parameterless constructor and writable members or a matching positional record constructor.", type);
                 }
-                var ordered = new List<Member>();
-                foreach (ParameterSyntax parameter in record.ParameterList.Parameters)
+
+                List<Member>? ordered = null;
+                foreach (IMethodSymbol constructor in type.InstanceConstructors)
                 {
-                    Member? member = wire.Members.FirstOrDefault(m => m.Property.Name == parameter.Identifier.ValueText);
-                    if (member is null)
+                    if (constructor.DeclaredAccessibility != Accessibility.Public || constructor.Parameters.Length != wire.Members.Count)
                     {
-                        throw new ContractException("Every positional record parameter must be an RPC member.", type);
+                        continue;
                     }
-                    ordered.Add(member);
+
+                    var candidate = new List<Member>(constructor.Parameters.Length);
+                    var matched = new HashSet<IPropertySymbol>(SymbolEqualityComparer.Default);
+                    bool matches = true;
+                    foreach (IParameterSymbol parameter in constructor.Parameters)
+                    {
+                        Member? member = wire.Members.FirstOrDefault(m =>
+                            m.Property.Name == parameter.Name &&
+                            SymbolEqualityComparer.IncludeNullability.Equals(parameter.Type, m.Property.Type));
+                        if (member is null || !matched.Add(member.Property))
+                        {
+                            matches = false;
+                            break;
+                        }
+                        candidate.Add(member);
+                    }
+
+                    if (matches)
+                    {
+                        ordered = candidate;
+                        break;
+                    }
                 }
-                IMethodSymbol? ctor = type.InstanceConstructors.FirstOrDefault(c => c.DeclaredAccessibility == Accessibility.Public && c.Parameters.Length == ordered.Count &&
-                    c.Parameters.Select((p, i) => SymbolEqualityComparer.IncludeNullability.Equals(p.Type, ordered[i].Property.Type) && p.Name == ordered[i].Property.Name).All(x => x));
-                if (ctor is null)
+                if (ordered is null)
                 {
                     throw new ContractException("The positional record constructor must be public and match all RPC members.", type);
                 }
@@ -461,8 +479,8 @@ public sealed class InterfaceGenerator : IIncrementalGenerator
             {
                 writer += "_";
             }
-            output.Append("public ").Append(TypeName(symbol.ReturnType)).Append(' ').Append(Identifier(symbol.Name)).Append('(')
-                .Append(string.Join(", ", symbol.Parameters.Select(p => TypeName(p.Type) + " " + Identifier(p.Name) + (p.IsOptional ? " = default" : "")))).AppendLine(")")
+            output.Append(TypeName(symbol.ReturnType)).Append(' ').Append(TypeName(symbol.ContainingType)).Append('.').Append(Identifier(symbol.Name)).Append('(')
+                .Append(string.Join(", ", symbol.Parameters.Select(p => TypeName(p.Type) + " " + Identifier(p.Name)))).AppendLine(")")
                 .AppendLine("{");
             if (method.IsValueTask)
             {

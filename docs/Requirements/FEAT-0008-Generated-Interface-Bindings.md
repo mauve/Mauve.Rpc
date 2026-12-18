@@ -50,7 +50,9 @@ reflection serialization.
 
 **Acceptance:** Generator tests compile supported contracts, reject unsupported
 ones and compare fingerprints across irrelevant and wire-affecting changes.
-Cross-assembly consumers exercise generated factory registration.
+Cross-assembly consumers exercise generated factory registration. Compilation
+tests cover metadata-only positional records and interface methods whose names
+overlap generated implementation members.
 
 ### FEAT-0008-003 - Generated bounded CBOR codecs
 
@@ -93,19 +95,24 @@ Disposal MUST stop local observation without releasing a live wire flow ID.
 Accepted cooperative cancellation MUST signal a per-call receiver token.
 Observed remote cancellation MUST produce final status 499.
 Queue overflow MUST fail explicitly without blocking unrelated flows.
+Accepted progress MUST use the session lifetime for transmission.
+Per-call cancellation MUST NOT interrupt an accepted frame or close the session.
 
 **Security:** Cancellation MUST be scoped to the original inbound request, not
 only its reusable flow ID. Progress MUST NOT buffer without a bound.
 
 **Acceptance:** Tests exercise ordered progress, overflow, early/repeated
 cancellation, final-response races, local wait cancellation, disposal and
-disconnect. Native execution covers progress and explicit cancellation.
+disconnect. Early cancellation tests run before generated dispatch. Final-response
+race tests keep cancellation active while a later request reuses the flow ID.
+Native execution covers progress and explicit cancellation.
 
 ## Design
 
 The optional bindings project owns concrete CBOR serialization. The raw runtime
-and protocol remain serializer-neutral. See ADR-005 for payload schemas and
-lifecycle tradeoffs.
+and protocol remain serializer-neutral. The bindings project's root namespace is
+`Mauve.Rpc`, keeping its extensions and call types alongside the session API.
+See ADR-005 for payload schemas and lifecycle tradeoffs.
 
 ## Metrics Impact
 

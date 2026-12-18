@@ -95,7 +95,8 @@ public sealed class GeneratorTests
         AssertCompiles(requiredOutput);
         Assert.AreEqual(Fingerprint(required), Fingerprint(optional));
         string generated = optional.GeneratedTrees.Single().ToString();
-        StringAssert.Contains(generated, "@ct = default");
+        StringAssert.Contains(generated, "global::IApi.@Write0(global::System.Int32 @Read1, global::System.Threading.CancellationToken @ct)");
+        Assert.IsFalse(generated.Contains("@ct = default", StringComparison.Ordinal));
         StringAssert.Contains(generated, "WriteStartArray(1)");
 
         string longRunning = Preamble + """
@@ -214,6 +215,57 @@ public sealed class GeneratorTests
 
     [TestMethod]
     [TestProperty("Requirement", "FEAT-0008/FEAT-0008-003")]
+    public void PositionalDtoFromMetadataAssemblyGeneratesCodec()
+    {
+        MetadataReference dtoAssembly = CompileMetadataReference(Preamble + """
+            namespace ExternalContracts;
+            [RpcDataContract] public record Item(
+                [property: RpcMember(1)] int Number,
+                [property: RpcMember(2)] string? Text);
+            """);
+        string source = Preamble + """
+            using ExternalContracts;
+            [RpcInterface("external-dto", 1)] public interface IApi {
+                Task<Item> Echo(Item value);
+            }
+            """;
+
+        GeneratorDriverRunResult run = Generate(source, out Compilation output, dtoAssembly);
+
+        Assert.IsFalse(run.Diagnostics.Any(diagnostic => diagnostic.Id == "RPCGEN001"));
+        AssertCompiles(output);
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-002")]
+    public void GeneratedProxyUsesQualifiedExplicitImplementationsForInheritedNameCollisions()
+    {
+        string source = Preamble + """
+            public interface IBaseApi {
+                Task Parent(CancellationToken token = default);
+            }
+            [RpcInterface("proxy-collisions", 1)] public interface IApi : IBaseApi {
+                Task Proxy();
+                Task session();
+                Task target();
+                Task options(CancellationToken token = default);
+            }
+            """;
+
+        GeneratorDriverRunResult run = Generate(source, out Compilation output);
+
+        AssertCompiles(output);
+        string generated = run.GeneratedTrees.Single().ToString();
+        StringAssert.Contains(generated, "global::IApi.@Proxy()");
+        StringAssert.Contains(generated, "global::IApi.@session()");
+        StringAssert.Contains(generated, "global::IApi.@target()");
+        StringAssert.Contains(generated, "global::IApi.@options(");
+        StringAssert.Contains(generated, "global::IBaseApi.@Parent(");
+        Assert.IsFalse(generated.Contains(" = default", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-003")]
     public void NestedArrayCodecDecodesElementsAndEmptyArrays()
     {
         string source = Preamble + """
@@ -238,7 +290,7 @@ public sealed class GeneratorTests
         Assert.IsEmpty(result[1]);
     }
 
-    private static GeneratorDriverRunResult Generate(string source, out Compilation output)
+    private static GeneratorDriverRunResult Generate(string source, out Compilation output, params MetadataReference[] additionalReferences)
     {
         var parse = new CSharpParseOptions(LanguageVersion.Preview);
         string[] trusted = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator);
@@ -246,13 +298,30 @@ public sealed class GeneratorTests
             .Append(typeof(RpcSession).Assembly.Location)
             .Append(typeof(Mauve.Rpc.Protocol.Message).Assembly.Location)
             .Distinct(StringComparer.Ordinal)
-            .Select(path => MetadataReference.CreateFromFile(path));
+            .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path))
+            .Concat(additionalReferences);
         CSharpCompilation compilation = CSharpCompilation.Create("Contract_" + Guid.NewGuid().ToString("N"),
             [CSharpSyntaxTree.ParseText(source, parse)], references,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
         GeneratorDriver driver = CSharpGeneratorDriver.Create([new InterfaceGenerator().AsSourceGenerator()], parseOptions: parse);
         driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out output, out _);
         return driver.GetRunResult();
+    }
+
+    private static MetadataReference CompileMetadataReference(string source)
+    {
+        var parse = new CSharpParseOptions(LanguageVersion.Preview);
+        string[] trusted = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator);
+        IEnumerable<MetadataReference> references = trusted.Append(typeof(RpcInterfaceAttribute).Assembly.Location)
+            .Distinct(StringComparer.Ordinal)
+            .Select(path => MetadataReference.CreateFromFile(path));
+        CSharpCompilation compilation = CSharpCompilation.Create("Dto_" + Guid.NewGuid().ToString("N"),
+            [CSharpSyntaxTree.ParseText(source, parse)], references,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
+        using var image = new MemoryStream();
+        var result = compilation.Emit(image);
+        Assert.IsTrue(result.Success, string.Join(Environment.NewLine, result.Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)));
+        return MetadataReference.CreateFromImage(image.ToArray());
     }
 
     private static void AssertCompiles(Compilation compilation)

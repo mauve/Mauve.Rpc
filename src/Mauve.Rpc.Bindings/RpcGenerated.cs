@@ -89,8 +89,9 @@ public static class RpcGenerated
     {
         var operation = new RpcCallContext<TProgress>((value, token) =>
         {
+            token.ThrowIfCancellationRequested();
             byte[] encoded = Encode(writer => writeProgress(writer, value), context.MaxBytes);
-            return flow.NotifyAsync(0, [MessageCodec.Arguments(encoded)], [], token);
+            return flow.NotifyAsync(0, [MessageCodec.Arguments(encoded)], [], context.LifetimeToken);
         }, context.CancellationToken);
         try
         {

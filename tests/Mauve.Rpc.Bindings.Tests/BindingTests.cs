@@ -372,7 +372,8 @@ public sealed class BindingTests
         public ConcurrentQueue<(string Target, uint Id)> FirstSent { get; } = firstSent;
         public ConcurrentQueue<(string Target, uint Id)> SecondSent { get; } = secondSent;
 
-        public static async Task<Pair> CreateAsync(CancellationToken token, RpcOptions? options = null)
+        public static async Task<Pair> CreateAsync(CancellationToken token, RpcOptions? options = null,
+            Func<ITransportConnection, ITransportConnection>? wrapSecond = null)
         {
             await using ITransportListener listener = TcpTransport.Listen(new Uri("tcp://127.0.0.1:0/"));
             ITransportConnection connector = await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: token);
@@ -380,8 +381,14 @@ public sealed class BindingTests
             var errors = new ConcurrentQueue<Exception>();
             var firstSent = new ConcurrentQueue<(string Target, uint Id)>();
             var secondSent = new ConcurrentQueue<(string Target, uint Id)>();
+            ITransportConnection second = new ObservedTransport(acceptor, secondSent);
+            if (wrapSecond is not null)
+            {
+                second = wrapSecond(second);
+            }
+
             return new Pair(new RpcSession(new ObservedTransport(connector, firstSent), options, onError: errors.Enqueue),
-                new RpcSession(new ObservedTransport(acceptor, secondSent), options, onError: errors.Enqueue),
+                new RpcSession(second, options, onError: errors.Enqueue),
                 errors, firstSent, secondSent);
         }
 

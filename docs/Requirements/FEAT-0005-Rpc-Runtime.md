@@ -68,13 +68,17 @@ disconnect. Disconnect MUST fail pending requests. Shutdown MUST cancel and
 await tracked session work. A request canceled before transmission MUST release
 its pending slot without closing the session. Session initialization MUST be
 canceled when the peer disconnects, and its cleanup MUST be awaited.
+Disconnect MUST signal lifetime cancellation before awaiting notification cleanup.
+A final response MUST release completed outbound work before becoming observable,
+unless cancellation writes still reserve that flow.
 
 **Security:** Limits bound admitted work, not arbitrary application delegates.
 Handlers MUST honor cancellation. Applications MUST tune aggregate limits to
 their deployment memory budget.
 
 **Acceptance:** Tests check cancellation with late replies, capacity recovery,
-disconnect failure, canceled initialization, and shutdown of waiting work.
+disconnect failure, canceled initialization, shutdown of waiting work and
+sequential requests at the in-flight limit.
 
 ### FEAT-0005-004 - Symmetric bidirectional sessions
 
@@ -163,12 +167,15 @@ response arrives, independently of notification delivery. Applications MUST
 be able to select a bounded queue that either fails the flow on overflow or
 drops notifications. Dropped notifications MUST be observable. Overflow MUST
 NOT prevent unrelated flows from progressing.
+Duplicate final responses MUST NOT schedule additional cleanup work.
+A notification canceled before transmission MUST NOT close the session.
 
 **Security:** Bounded queues limit retained frame memory. Applications MUST
 honor callback cancellation and choose limits for their memory budget.
 
 **Acceptance:** Tests block a callback, exercise both overflow policies, and
-verify that an unrelated request can complete.
+verify that an unrelated request can complete. Tests cover duplicate final
+responses, cancellation-aware cleanup on EOF and unsent notification cancellation.
 
 ## Design
 
