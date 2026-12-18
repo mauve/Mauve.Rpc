@@ -27,11 +27,29 @@
           "Mauve.Cli": "[1.1.0]"
         }
       },
+      "System.Formats.Cbor": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "8trLF3kGan4H65o4+Rim1nRKZ7G8asrujlhzaJHtPBsbNYhgZH90c+UvimY7ctoMcXxnc/AjPzc0RB7qortkfA=="
+      },
       "mauve.rpc": {
         "type": "Project",
         "dependencies": {
           "Mauve.Rpc.Protocol": "[1.0.0, )",
           "Mauve.Rpc.Transport": "[1.0.0, )"
+        }
+      },
+      "mauve.rpc.bindingcontracts": {
+        "type": "Project",
+        "dependencies": {
+          "Mauve.Rpc.Bindings": "[1.0.0, )"
+        }
+      },
+      "mauve.rpc.bindings": {
+        "type": "Project",
+        "dependencies": {
+          "Mauve.Rpc": "[1.0.0, )",
+          "System.Formats.Cbor": "[11.0.1, )"
         }
       },
       "mauve.rpc.cli": {

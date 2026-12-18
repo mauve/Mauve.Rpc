@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Mauve.Rpc.Cli/Mauve.Rpc.Cli.csproj" />
+    <ProjectReference Include="../Mauve.Rpc.BindingContracts/Mauve.Rpc.BindingContracts.csproj" />
   </ItemGroup>
 </Project>

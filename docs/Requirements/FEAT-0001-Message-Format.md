@@ -12,21 +12,16 @@ payloads, inside a frame supplied by a transport or separate framing protocol.
 ## Context
 
 This feature defines bytes inside a frame, not stream framing, status-code
-meanings, or conversation flows. CBOR is the format in
+meanings, or flows. CBOR is the format in
 [RFC 8949](https://www.rfc-editor.org/rfc/rfc8949).
 
-This layout replaces the earlier, unreleased CBOR-header proposal. Its
-requirements FEAT-0001-001 through FEAT-0001-011 are retired: they described
-that incompatible envelope, its variable-width integers, typed CBOR headers,
-and its planned writer and leap-second support. New requirement IDs below
-describe the replacement. Existing frames using the earlier proposal require
-re-encoding; the reader does not attempt automatic format detection.
-The unreleased version 1 layout was subsequently changed to add identifiers
-and payload framing. Earlier version 1 frames require re-encoding; the reader
-does not reliably detect them. The fixed binary trace field was then replaced
-by an ASCII traceparent string; FEAT-0001-014 and FEAT-0001-015 are retired
-and replaced by FEAT-0001-021 and FEAT-0001-022. Earlier frames and callers
-using the binary trace API require migration.
+Requirements FEAT-0001-001 through FEAT-0001-011 are retired. They described
+the earlier unreleased CBOR-header proposal. Its frames require re-encoding;
+the reader does not automatically detect that format. Earlier unreleased
+version 1 frames also require re-encoding and are not reliably detected.
+The fixed binary trace field was replaced by an ASCII traceparent string:
+FEAT-0001-014 and FEAT-0001-015 are retired and replaced by FEAT-0001-021
+and FEAT-0001-022. Earlier frames and binary-trace API callers require migration.
 
 ## Requirements
 
@@ -113,9 +108,9 @@ limit and MUST NOT return a partial message on invalid input.
 
 ### FEAT-0001-019 - Writer envelope
 
-A writer MUST serialize a frame that satisfies FEAT-0001-012,
-FEAT-0001-013, FEAT-0001-016 through FEAT-0001-018, FEAT-0001-021,
-and FEAT-0001-022. A writer MUST accept payload content incrementally. A caller
+A writer MUST serialize a frame that satisfies FEAT-0001-012, FEAT-0001-013,
+FEAT-0001-016 through FEAT-0001-018, FEAT-0001-021, and FEAT-0001-022.
+A writer MUST accept payload content incrementally. A caller
 MUST select size-prefixed or chunked framing for each payload. The writer
 MUST require each payload to end before the next payload begins. A
 size-prefixed payload MUST contain its declared number of bytes. A chunked
@@ -130,29 +125,31 @@ invalid input, limits, incomplete output and reader round trips.
 
 ### FEAT-0001-020 - Message identifiers
 
-The message ID and sequence ID MUST be preserved as uint32 values. Callers
-use the message ID to match responses to requests. The format layer MUST NOT
-enforce sequence values. The current conversation convention uses sequence
-zero for a request and one for a response.
+The flow ID MUST be preserved as a uint32 value. The message ID MUST be
+preserved as a uint16 value. The format layer MUST NOT enforce flow
+correlation or ordering. The runtime defines the meaning of these identifiers.
 
 **Security:** Correlation decisions belong to callers, not the format parser.
 
-**Acceptance:** Tests cover little-endian IDs, boundary values and arbitrary
-sequence values through readers and writer round trips.
+**Acceptance:** Tests cover little-endian IDs and boundary values through
+readers and writer round trips.
 
 ### FEAT-0001-021 - Message header fields
 
 After the size, the header MUST contain a three-byte ASCII message type
-`req` or `res`, a uint32 message ID, a uint32 sequence ID, a uint16 status
-code, and the traceparent, target, and authorization strings, in that order.
-The target MUST NOT be empty. Authorization MAY be empty. A reader MUST reject
-an unsupported message type or empty target.
+`req`, `res`, `not`, `can`, or `crs`, a uint32 flow ID, a uint16 message ID,
+a uint16 status code, and the traceparent, target, and authorization strings,
+in that order. The target MUST NOT be empty. Authorization MAY be empty.
+A reader MUST reject an unsupported message type or empty target.
+The library MUST provide helpers to format and parse the case-sensitive
+message type tokens. Parsing helpers MUST reject unsupported tokens.
 
 **Security:** Authorization and trace context are untrusted and may be
 sensitive. The parser MUST NOT include their contents in error messages.
 
-**Acceptance:** Tests cover both message types, status boundaries, traceparent,
-empty authorization, empty target, and invalid message types.
+**Acceptance:** Tests cover all five message types, formatting and parsing
+helpers, status boundaries, traceparent, empty authorization, empty target,
+and invalid message types.
 
 ### FEAT-0001-022 - Traceparent representation
 
@@ -160,21 +157,21 @@ The traceparent MUST be a uint16 byte length followed by that many ASCII bytes.
 An empty string MUST represent absent trace context. The reader and writer
 MUST preserve the value without validating W3C trace context semantics. The
 reader MUST reject a truncated or non-ASCII value. The writer MUST reject a
-non-ASCII value or one longer than 65535 bytes before writing the header.
+null, non-ASCII, or longer than 65535-byte value before writing the header.
 
 **Security:** Header limits bound untrusted traceparent values. The parser
 MUST NOT include their contents in error messages.
 
 **Acceptance:** Tests cover empty, W3C version `00`, extended, semantically
-invalid, maximum-length, oversized, truncated, and non-ASCII values.
+invalid, maximum-length, oversized, truncated, null, and non-ASCII values.
 
 ## Design
 
 ### Scope and dependencies
 
 The contiguous message reader requires a complete frame. It owns the decoded
-traceparent string and borrows payload memory from the frame; callers must keep
-the frame alive and unchanged. Payload content is a `ReadOnlySequence<byte>` because
+traceparent string and borrows payload memory from that frame; callers must
+keep the frame alive and unchanged. Payload content is a `ReadOnlySequence<byte>` because
 chunked frames interleave lengths and content. Multi-chunk payloads allocate
 sequence metadata proportional to the number of wire chunks, bounded by the
 frame limit; payload bytes are not copied. Incremental parsing and its
@@ -215,7 +212,8 @@ See [reader tests](../../tests/Mauve.Rpc.Protocol.Tests/MessageReaderTests.cs),
 [writer tests](../../tests/Mauve.Rpc.Protocol.Tests/MessageWriterTests.cs),
 [fuzz tests](../../tests/Mauve.Rpc.Protocol.Tests/MessageReaderFuzzTests.cs),
 and the [validation ledger](../validation-gaps.md). Source declarations do
-not establish that a test ran.
+not establish that a test ran. Merged tests and traceability must be checked
+against the combined flow-ID and string-trace layout.
 
 ## Diagrams
 
@@ -232,18 +230,18 @@ config:
 packet-beta
 0-7: "version (8)"
 8-31: "total header size (24)"
-32-55: "type: req or res (24)"
-56-87: "message ID (32)"
-88-119: "sequence ID (32)"
-120-135: "status code (16)"
-136-151: "traceparent length (16)"
-152-183: "traceparent bytes (variable)"
-184-199: "target length (16)"
-200-231: "target bytes (variable)"
-232-263: "authorization string (variable)"
-264-271: "custom-header count (8)"
-272-303: "key + value strings (repeated)"
-304-311: "payload count (8)"
-312-343: "name + content type strings (repeated)"
-344-375: "payload frames (in descriptor order)"
+32-55: "type: req, res, not, can, crs (24)"
+56-87: "flow ID (32)"
+88-103: "message ID (16)"
+104-119: "status code (16)"
+120-135: "traceparent length (16)"
+136-167: "traceparent bytes (variable)"
+168-183: "target length (16)"
+184-215: "target bytes (variable)"
+216-247: "authorization string (variable)"
+248-255: "custom-header count (8)"
+256-287: "key + value strings (repeated)"
+288-295: "payload count (8)"
+296-327: "name + content type strings (repeated)"
+328-359: "payload frames (in descriptor order)"
 ```

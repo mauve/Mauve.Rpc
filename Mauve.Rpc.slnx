@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Mauve.Rpc.Bindings/Mauve.Rpc.Bindings.csproj" />
     <Project Path="src/Mauve.Rpc.Cli/Mauve.Rpc.Cli.csproj" />
     <Project Path="src/Mauve.Rpc.Protocol/Mauve.Rpc.Protocol.csproj" />
     <Project Path="src/Mauve.Rpc/Mauve.Rpc.csproj" />
@@ -8,9 +9,15 @@
     <Project Path="src/Mauve.Rpc.Transport.Unix/Mauve.Rpc.Transport.Unix.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Mauve.Rpc.BindingContracts/Mauve.Rpc.BindingContracts.csproj" />
+    <Project Path="tests/Mauve.Rpc.Bindings.Tests/Mauve.Rpc.Bindings.Tests.csproj" />
+    <Project Path="tests/Mauve.Rpc.Generators.Tests/Mauve.Rpc.Generators.Tests.csproj" />
     <Project Path="tests/Mauve.Rpc.Protocol.Tests/Mauve.Rpc.Protocol.Tests.csproj" />
     <Project Path="tests/Mauve.Rpc.Tests/Mauve.Rpc.Tests.csproj" />
     <Project Path="tests/Mauve.Rpc.Cli.Tests/Mauve.Rpc.Cli.Tests.csproj" />
     <Project Path="tests/Mauve.Rpc.Smoke/Mauve.Rpc.Smoke.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Mauve.Rpc.Generators/Mauve.Rpc.Generators.csproj" />
   </Folder>
 </Solution>

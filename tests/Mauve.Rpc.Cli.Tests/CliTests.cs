@@ -64,29 +64,28 @@ public sealed class CliTests
             OnError = error => Assert.Fail(error.Message),
             OnSessionAsync = (session, _) =>
             {
-                session.OnRequestAsync = CliHandlers.HandleAsync;
+                session.OnRequestFlowAsync = CliHandlers.HandleAsync;
                 return Task.CompletedTask;
             }
         };
         Task run = server.RunAsync(lifetime.Token);
         await using (var client = new RpcClient(await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: lifetime.Token)))
         {
-            const string trace = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
-            Message response = await client.Request("/echo", "secret", trace,
+            const string traceParent = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
+            Message response = await client.Request("/echo", "secret", traceParent,
                 [new("X-Example", "value")], new ReadOnlyMemory<byte>(new byte[] { 0xa0 }),
                 [new("binary", "application/octet-stream", new ReadOnlySequence<byte>(new byte[] { 0, 255, 27 }))], lifetime.Token);
             Assert.AreEqual((ushort)200, response.StatusCode);
             using JsonDocument document = JsonDocument.Parse(response.Payloads[1].Content.ToArray());
             JsonElement root = document.RootElement;
             Assert.AreEqual("Request", root.GetProperty("messageType").GetString());
-            Assert.AreEqual(response.MessageId, root.GetProperty("messageId").GetUInt32());
-            Assert.AreEqual(0u, root.GetProperty("sequenceId").GetUInt32());
+            Assert.AreEqual(response.FlowId, root.GetProperty("flowId").GetUInt32());
+            Assert.AreEqual((uint)response.MessageId, root.GetProperty("messageId").GetUInt32());
             Assert.AreEqual(0, root.GetProperty("statusCode").GetInt32());
             Assert.AreEqual("/echo", root.GetProperty("target").GetString());
             Assert.AreEqual("secret", root.GetProperty("authorization").GetString());
             Assert.AreEqual("value", root.GetProperty("headers").GetProperty("X-Example").GetString());
-            Assert.AreEqual(trace, root.GetProperty("traceParent").GetString());
-            Assert.AreEqual(trace, response.TraceParent);
+            Assert.AreEqual(traceParent, root.GetProperty("traceParent").GetString());
             JsonElement payload = root.GetProperty("payloads")[1];
             Assert.AreEqual("binary", payload.GetProperty("name").GetString());
             Assert.AreEqual("application/octet-stream", payload.GetProperty("contentType").GetString());
@@ -110,7 +109,7 @@ public sealed class CliTests
             OnError = error => Assert.Fail(error.Message),
             OnSessionAsync = (session, _) =>
             {
-                session.OnRequestAsync = CliHandlers.HandleAsync;
+                session.OnRequestFlowAsync = CliHandlers.HandleAsync;
                 return Task.CompletedTask;
             }
         };
@@ -179,6 +178,45 @@ public sealed class CliTests
             {
                 process.Kill(entireProcessTree: true);
                 await process.WaitForExitAsync(CancellationToken.None);
+            }
+        }
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0006/FEAT-0006-003")]
+    public async Task CanceledSmokeCleanupKillsServerThatIgnoresTermination()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Inconclusive("This test requires POSIX signal handling.");
+        }
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(15));
+        using var server = new Process
+        {
+            StartInfo = new ProcessStartInfo("/bin/sh")
+            {
+                RedirectStandardOutput = true,
+                ArgumentList = { "-c", "trap '' TERM; echo ready; exec /bin/sleep 120" }
+            }
+        };
+        server.Start();
+        try
+        {
+            Assert.AreEqual("ready", await server.StandardOutput.ReadLineAsync(timeout.Token));
+            using var canceled = new CancellationTokenSource();
+            await canceled.CancelAsync();
+            await Assert.ThrowsAsync<OperationCanceledException>(() =>
+                Mauve.Rpc.Smoke.Program.StopServerAsync(server, canceled.Token).WaitAsync(timeout.Token));
+            Assert.IsTrue(server.HasExited);
+        }
+        finally
+        {
+            if (!server.HasExited)
+            {
+                server.Kill(entireProcessTree: true);
+                await server.WaitForExitAsync(CancellationToken.None);
             }
         }
     }

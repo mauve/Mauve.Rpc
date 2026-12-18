@@ -41,7 +41,7 @@ public sealed class PushParserTests
     [TestProperty("Requirement", "FEAT-0003/FEAT-0003-003")]
     public void ParsesReusedSingleByteChunksAndBorrowsPayloadMemory()
     {
-        const string trace = "01-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01-extra";
+        const string trace = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
         byte[] frame = Wire.Frame([("arguments", "cbor", [9, 8, 7])], trace: trace);
         byte[] reusable = new byte[1];
         int chunks = 0;
@@ -151,7 +151,8 @@ public sealed class PushParserTests
     [TestProperty("Requirement", "FEAT-0003/FEAT-0003-004")]
     public void HeaderParserHandlesAllSplitsAndHeaderReaderRequiresExactInput()
     {
-        byte[] frame = Wire.Frame([("arguments", "cbor", [1])], authorization: "secret");
+        byte[] frame = Wire.Frame([("arguments", "cbor", [1])],
+            type: "crs", flowId: 0x12345678, messageId: 0xabcd, authorization: "secret");
         int size = frame[1] | (frame[2] << 8) | (frame[3] << 16);
         for (int split = 0; split <= size; split++)
         {
@@ -163,6 +164,9 @@ public sealed class PushParserTests
             Assert.AreEqual(ParseStatus.Completed, second.Status);
             Assert.AreEqual(size - split, second.BytesConsumed);
             Assert.AreEqual(1, receiver.Count);
+            Assert.AreEqual(MessageType.CancelResponse, receiver.Header!.MessageType);
+            Assert.AreEqual(0x12345678u, receiver.Header.FlowId);
+            Assert.AreEqual((ushort)0xabcd, receiver.Header.MessageId);
             Assert.AreEqual("secret", receiver.Header!.Authorization);
             Assert.AreEqual("arguments", receiver.Header.Payloads[0].Name);
         }
@@ -207,7 +211,7 @@ public sealed class PushParserTests
         byte[] invalidType = (byte[])frame.Clone();
         invalidType[4] = (byte)'x';
         byte[] invalidAscii = (byte[])frame.Clone();
-        invalidAscii[21] = 0xff;
+        invalidAscii[19] = 0xff;
         byte[] shortSize = (byte[])frame.Clone();
         shortSize[1] = 3;
         byte[] emptyHeader = (byte[])frame.Clone();

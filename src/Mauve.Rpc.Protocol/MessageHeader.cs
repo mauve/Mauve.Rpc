@@ -6,13 +6,13 @@ namespace Mauve.Rpc.Protocol;
 /// <remarks>All data in this object is owned and remains valid after the callback returns.</remarks>
 public sealed class MessageHeader
 {
-    internal MessageHeader(int size, MessageType messageType, uint messageId, uint sequenceId, ushort statusCode, string traceParent,
+    internal MessageHeader(int size, MessageType messageType, uint flowId, ushort messageId, ushort statusCode, string traceParent,
         string target, string authorization, Dictionary<string, string> headers, List<PayloadDescriptor> payloads)
     {
         Size = size;
         MessageType = messageType;
+        FlowId = flowId;
         MessageId = messageId;
-        SequenceId = sequenceId;
         StatusCode = statusCode;
         TraceParent = traceParent;
         Target = target;
@@ -25,11 +25,11 @@ public sealed class MessageHeader
     public int Size { get; }
     /// <summary>Gets the message type.</summary>
     public MessageType MessageType { get; }
-    /// <summary>Gets the message identifier used by callers to correlate responses.</summary>
-    public uint MessageId { get; }
-    /// <summary>Gets the message sequence identifier.</summary>
-    public uint SequenceId { get; }
-    /// <summary>Gets the status code.</summary>
+    /// <summary>Gets the unsigned 32-bit flow identifier associated with this message.</summary>
+    public uint FlowId { get; }
+    /// <summary>Gets the unsigned 16-bit identifier for correlating messages within a flow.</summary>
+    public ushort MessageId { get; }
+    /// <summary>Gets the unsigned 16-bit status code.</summary>
     public ushort StatusCode { get; }
     /// <summary>Gets the ASCII traceparent value, or an empty string when absent.</summary>
     public string TraceParent { get; }

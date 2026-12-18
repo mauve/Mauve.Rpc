@@ -4,9 +4,9 @@ using System.Text;
 namespace Mauve.Rpc.Protocol;
 
 /// <summary>Metadata for a message to be written in version 1 format.</summary>
-/// <param name="MessageType">Request or response.</param>
-/// <param name="MessageId">Identifier used by callers to correlate responses.</param>
-/// <param name="SequenceId">Message sequence identifier.</param>
+/// <param name="MessageType">The kind of message.</param>
+/// <param name="FlowId">Unsigned 32-bit flow identifier associated with the message.</param>
+/// <param name="MessageId">Unsigned 16-bit identifier for correlating messages within a flow.</param>
 /// <param name="StatusCode">Unsigned status code.</param>
 /// <param name="TraceParent">ASCII traceparent value, or empty when absent.</param>
 /// <param name="Target">Nonempty ASCII target.</param>
@@ -14,7 +14,7 @@ namespace Mauve.Rpc.Protocol;
 /// <param name="Headers">Ordered custom header names and values.</param>
 /// <param name="Payloads">Ordered payload descriptors without sizes.</param>
 public sealed record MessageWriterHeader(
-    MessageType MessageType, uint MessageId, uint SequenceId, ushort StatusCode,
+    MessageType MessageType, uint FlowId, ushort MessageId, ushort StatusCode,
     string TraceParent, string Target, string Authorization,
     IReadOnlyList<KeyValuePair<string, string>> Headers, IReadOnlyList<PayloadDescriptor> Payloads);
 
@@ -183,10 +183,13 @@ public sealed class MessageWriter
 
     private static byte[] EncodeHeader(MessageWriterHeader header, MessageReaderLimits limits, out int payloadCount)
     {
-        if (header.MessageType is not (MessageType.Request or MessageType.Response))
+        if (header.MessageType is not (
+            MessageType.Request or MessageType.Response or MessageType.Notification or MessageType.Cancel or MessageType.CancelResponse))
         {
             throw new ArgumentOutOfRangeException(nameof(header), "Unsupported message type.");
         }
+
+        string type = MessageTypeCodec.ToString(header.MessageType);
 
         ArgumentNullException.ThrowIfNull(header.Headers);
         ArgumentNullException.ThrowIfNull(header.Payloads);
@@ -200,8 +203,8 @@ public sealed class MessageWriter
             throw new ArgumentException("Too many payloads.", nameof(header));
         }
 
-        KeyValuePair<string, string>[] headers = header.Headers.ToArray();
-        PayloadDescriptor[] payloads = header.Payloads.ToArray();
+        KeyValuePair<string, string>[] headers = [.. header.Headers];
+        PayloadDescriptor[] payloads = [.. header.Payloads];
         if (headers.Length > byte.MaxValue)
         {
             throw new ArgumentException("Too many custom headers.", nameof(header));
@@ -212,7 +215,7 @@ public sealed class MessageWriter
             throw new ArgumentException("Too many payloads.", nameof(header));
         }
 
-        long size = 4 + 3 + 4 + 4 + 2 + 1 + 1;
+        long size = 4 + 3 + 4 + 2 + 2 + 1 + 1;
         size += StringSize(header.TraceParent, "traceparent");
         size += StringSize(header.Target, "target");
         if (header.Target.Length == 0)
@@ -258,12 +261,12 @@ public sealed class MessageWriter
         bytes[position++] = (byte)size;
         bytes[position++] = (byte)(size >> 8);
         bytes[position++] = (byte)(size >> 16);
-        (header.MessageType == MessageType.Request ? "req"u8 : "res"u8).CopyTo(bytes.AsSpan(position));
+        Encoding.ASCII.GetBytes(type, bytes.AsSpan(position, 3));
         position += 3;
-        BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(position), header.MessageId);
+        BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(position), header.FlowId);
         position += 4;
-        BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(position), header.SequenceId);
-        position += 4;
+        BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(position), header.MessageId);
+        position += 2;
         BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(position), header.StatusCode);
         position += 2;
         WriteString(bytes, ref position, header.TraceParent);

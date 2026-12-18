@@ -8,6 +8,8 @@ public sealed record RpcOptions
     public MessageReaderLimits MessageLimits { get; init; } = new(16 * 1024 * 1024, 64 * 1024, 16, 8 * 1024 * 1024);
     public int MaxInFlightRequests { get; init; } = 64;
     public int MaxSessions { get; init; } = 128;
+    public int MaxPendingCancellationsPerFlow { get; init; } = 64;
+    public int NotificationQueueCapacity { get; init; } = 64;
 
     internal void Validate()
     {
@@ -22,6 +24,8 @@ public sealed record RpcOptions
 
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxInFlightRequests);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxSessions);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxPendingCancellationsPerFlow);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(NotificationQueueCapacity);
     }
 }
 

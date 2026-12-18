@@ -27,11 +27,18 @@ Use one receive loop per connected session, serialized writes, and bounded
 request-ID correlation. After establishment, peers have identical capabilities:
 either may originate a request. `RpcSession` owns all request/response behavior;
 `RpcClient` is a thin convenience subclass, while `RpcServer` owns listening and
-session initialization. Requests use sequence zero and final responses sequence one.
+session initialization. Requests use message ID zero; responses and notifications
+echo that ID. A uint32 flow ID groups the request and its cancellation attempts,
+which use separate uint16 message IDs. Transports preserve message order.
 Outbound pending requests and inbound active requests use separate ID spaces:
-both peers may concurrently send request ID one without ambiguity.
+both peers may concurrently send flow ID one without ambiguity.
 Cancellation after sending stops waiting, not remote execution; retain the
 correlation slot until the reply or disconnect to avoid late-reply confusion.
+Transport cancellation explicitly distinguishes an unsent frame from a possibly
+partial write, allowing only the former to release its slot without disconnecting.
+Requests carry an explicit ASCII traceparent string; an empty string means
+absence. Responses echo the received value. Automatic Activity propagation is
+proposed separately in [ADR-004](ADR-004-Distributed-Tracing.md), not implemented.
 
 Expose both raw CBOR and typed request overloads. The typed path uses the small
 runtime-owned `IArgumentSerializer` interface. Dahomey.Cbor and generated DTO
@@ -49,6 +56,10 @@ request handlers. Only application request dispatch waits for initialization,
 allowing initialization and handlers to await reverse requests without deadlock.
 A peer without a request handler responds 501. An installed handler without an
 error observer faults the session on failure instead of silently recovering.
+Overload replies run outside the receive loop, with a separate bounded set of
+pending writes. If that set fills, the session fails explicitly instead of
+blocking bidirectional traffic or allowing unbounded buffering. Initialization
+uses the session lifetime and must finish cleanup when its peer disconnects.
 
 Do not unlink Unix paths automatically. .NET's normal bound endpoint disposal
 deletes a substituted path too. A custom endpoint disables that deletion.
@@ -59,8 +70,15 @@ causes bind to fail. This favors filesystem safety over automatic restart.
 
 Raw transports are not secure channels. Applications control access and
 authentication. Per-session limits multiply across sessions and require
-deployment-specific tuning. There are no retries, hidden timeouts, streaming
-response conversations, or wire cancellation.
+deployment-specific tuning. There are no retries or hidden timeouts.
+Long-running flows support bounded notification delivery and explicit wire
+cancellation. A cancellation response is optional and does not finish the flow;
+the final response completes unresolved cancellation attempts with a local
+cancelled outcome.
+Flow IDs can be reused after a flow ends. Ordered delivery separates conforming
+flows, but the wire format cannot distinguish a nonconforming late message
+from an earlier flow after ID reuse. Active handler and send work remains
+bounded and tracked after a final response.
 
 The CLI's `/echo` is intentionally unsafe for sensitive messages and warns
 users; ordinary errors remain redacted. Native execution must verify actual

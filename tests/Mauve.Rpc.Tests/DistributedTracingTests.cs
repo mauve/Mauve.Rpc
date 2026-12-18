@@ -22,8 +22,10 @@ public sealed class DistributedTracingTests
         var received = new TaskCompletionSource<Message>(TaskCreationOptions.RunContinuationsAsynchronously);
         await using var server = new RpcSession(acceptor)
         {
-            OnRequestAsync = (request, respond, token) =>
+            OnRequestFlowAsync = (flow, token) =>
             {
+                Message request = flow.Request;
+                RpcRespondAsync respond = flow.RespondAsync;
                 received.SetResult(request);
                 return respond(200, request.Payloads, [], token);
             }
@@ -65,8 +67,10 @@ public sealed class DistributedTracingTests
         var received = new TaskCompletionSource<Message>(TaskCreationOptions.RunContinuationsAsynchronously);
         await using var server = new RpcSession(acceptor)
         {
-            OnRequestAsync = (request, respond, token) =>
+            OnRequestFlowAsync = (flow, token) =>
             {
+                Message request = flow.Request;
+                RpcRespondAsync respond = flow.RespondAsync;
                 received.SetResult(request);
                 return respond(200, [], [], token);
             }
@@ -149,8 +153,10 @@ public sealed class DistributedTracingTests
         var receivedRequest = new TaskCompletionSource<Message>(TaskCreationOptions.RunContinuationsAsynchronously);
         await using var server = new RpcSession(acceptor)
         {
-            OnRequestAsync = (request, respond, token) =>
+            OnRequestFlowAsync = (flow, token) =>
             {
+                Message request = flow.Request;
+                RpcRespondAsync respond = flow.RespondAsync;
                 serverActivity.SetResult(Activity.Current);
                 receivedRequest.SetResult(request);
                 return respond(200, request.Payloads, [], token);
@@ -225,8 +231,10 @@ public sealed class DistributedTracingTests
             var receivedRequest = new TaskCompletionSource<Message>(TaskCreationOptions.RunContinuationsAsynchronously);
             await using var server = new RpcSession(acceptor)
             {
-                OnRequestAsync = (request, respond, token) =>
+                OnRequestFlowAsync = (flow, token) =>
                 {
+                    Message request = flow.Request;
+                    RpcRespondAsync respond = flow.RespondAsync;
                     serverActivity.SetResult(Activity.Current);
                     receivedRequest.SetResult(request);
                     return respond(200, request.Payloads, [], token);
@@ -294,8 +302,10 @@ public sealed class DistributedTracingTests
         var clientActivity = new TaskCompletionSource<Activity?>(TaskCreationOptions.RunContinuationsAsynchronously);
         await using var client = new RpcClient(connector)
         {
-            OnRequestAsync = (request, respond, token) =>
+            OnRequestFlowAsync = (flow, token) =>
             {
+                Message request = flow.Request;
+                RpcRespondAsync respond = flow.RespondAsync;
                 clientActivity.SetResult(Activity.Current);
                 clientRequest.SetResult(request);
                 return respond(200, request.Payloads, [], token);
@@ -305,8 +315,10 @@ public sealed class DistributedTracingTests
         await using var server = new RpcSession(acceptor);
         var serverActivity = new TaskCompletionSource<Activity?>(TaskCreationOptions.RunContinuationsAsynchronously);
         var reverseResponse = new TaskCompletionSource<Message>(TaskCreationOptions.RunContinuationsAsynchronously);
-        server.OnRequestAsync = async (request, respond, token) =>
+        server.OnRequestFlowAsync = async (flow, token) =>
         {
+            Message request = flow.Request;
+            RpcRespondAsync respond = flow.RespondAsync;
             serverActivity.SetResult(Activity.Current);
             await Task.Yield();
             Message response = await server.Request(
@@ -375,8 +387,10 @@ public sealed class DistributedTracingTests
         var receivedRequest = new TaskCompletionSource<Message>(TaskCreationOptions.RunContinuationsAsynchronously);
         await using var server = new RpcSession(acceptor)
         {
-            OnRequestAsync = (request, respond, token) =>
+            OnRequestFlowAsync = (flow, token) =>
             {
+                Message request = flow.Request;
+                RpcRespondAsync respond = flow.RespondAsync;
                 serverActivity.SetResult(Activity.Current);
                 receivedRequest.SetResult(request);
                 return respond(200, [], [], token);
@@ -423,8 +437,10 @@ public sealed class DistributedTracingTests
         var received = new TaskCompletionSource<Message>(TaskCreationOptions.RunContinuationsAsynchronously);
         await using var server = new RpcSession(acceptor)
         {
-            OnRequestAsync = (request, respond, token) =>
+            OnRequestFlowAsync = (flow, token) =>
             {
+                Message request = flow.Request;
+                RpcRespondAsync respond = flow.RespondAsync;
                 received.SetResult(request);
                 return respond(200, [], [new("X-Response", "unchanged")], token);
             }
