@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net.Sockets;
 using System.Text;
@@ -31,6 +32,7 @@ internal static class Program
             throw new ArgumentException("Supply the CLI executable path for process verification.");
         }
 
+        await VerifyTracingAsync("tcp://127.0.0.1:0/", lifetime.Token);
         await VerifyCliAsync(args[0], "tcp://127.0.0.1:0/", lifetime.Token);
         if (!Socket.OSSupportsUnixDomainSockets)
         {
@@ -49,7 +51,7 @@ internal static class Program
             File.Delete(path);
         }
 
-        Console.WriteLine("Passed: bidirectional typed requests, long-running flow, and real CLI exchanges.");
+        Console.WriteLine("Passed: bidirectional typed requests, automatic tracing with sampled parentage, long-running flow, and real CLI exchanges.");
         return 0;
     }
 
@@ -129,6 +131,93 @@ internal static class Program
 
         await stop.CancelAsync();
         await run;
+    }
+
+    private static async Task VerifyTracingAsync(string endpoint, CancellationToken cancellationToken)
+    {
+        var clientStopped = new TaskCompletionSource<Activity>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var serverStopped = new TaskCompletionSource<Activity>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var sampledServerParent = new TaskCompletionSource<ActivityContext>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var activityListener = new ActivityListener
+        {
+            ShouldListenTo = source => source.Name is "Mauve.Rpc",
+            Sample = (ref ActivityCreationOptions<ActivityContext> options) =>
+            {
+                if (options.Kind == ActivityKind.Server)
+                {
+                    sampledServerParent.TrySetResult(options.Parent);
+                }
+
+                return ActivitySamplingResult.AllDataAndRecorded;
+            },
+            ActivityStopped = activity =>
+            {
+                if (activity.Kind == ActivityKind.Client)
+                {
+                    clientStopped.TrySetResult(activity);
+                }
+                else if (activity.Kind == ActivityKind.Server)
+                {
+                    serverStopped.TrySetResult(activity);
+                }
+            }
+        };
+        ActivitySource.AddActivityListener(activityListener);
+
+        using Activity ambient = new Activity("native-smoke-parent")
+            .SetIdFormat(ActivityIdFormat.W3C)
+            .Start();
+        await using ITransportListener listener = CliTransport.Listen(new Uri(endpoint));
+        await using ITransportConnection connector = await CliTransport.ConnectAsync(listener.Endpoint, cancellationToken);
+        await using ITransportConnection acceptor = await listener.AcceptAsync(cancellationToken);
+
+        var inbound = new TaskCompletionSource<Activity?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var received = new TaskCompletionSource<Message>(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var server = new RpcSession(acceptor)
+        {
+            OnRequestFlowAsync = (flow, token) =>
+            {
+                Message request = flow.Request;
+                RpcRespondAsync respond = flow.RespondAsync;
+                inbound.SetResult(Activity.Current);
+                received.SetResult(request);
+                return respond(200, request.Payloads, [], token);
+            }
+        };
+        await using var client = new RpcClient(connector);
+
+        Message response = await client.Request(
+            "/native-trace",
+            "",
+            [],
+            ReadOnlyMemory<byte>.Empty,
+            [],
+            cancellationToken);
+
+        Message request = await received.Task.WaitAsync(cancellationToken);
+        Activity? serverCurrent = await inbound.Task.WaitAsync(cancellationToken);
+        Activity clientActivity = await clientStopped.Task.WaitAsync(cancellationToken);
+        Activity serverActivity = await serverStopped.Task.WaitAsync(cancellationToken);
+        ActivityContext remoteParent = await sampledServerParent.Task.WaitAsync(cancellationToken);
+        Require(ActivityContext.TryParse(request.TraceParent, null, out ActivityContext transmitted),
+            "Automatic request did not contain a W3C traceparent.");
+        Require(clientActivity.IdFormat == ActivityIdFormat.W3C &&
+            clientActivity.TraceId == ambient.TraceId &&
+            clientActivity.ParentSpanId == ambient.SpanId,
+            "Native client Activity was not a W3C child of the ambient Activity.");
+        Require(transmitted.TraceId == clientActivity.TraceId &&
+            transmitted.SpanId == clientActivity.SpanId &&
+            transmitted.TraceFlags == ActivityTraceFlags.Recorded,
+            "Automatic request did not transmit its sampled client Activity context.");
+        Require(serverCurrent is { IdFormat: ActivityIdFormat.W3C, Kind: ActivityKind.Server } &&
+            serverActivity.ParentSpanId == clientActivity.SpanId &&
+            serverActivity.TraceId == clientActivity.TraceId,
+            "Native server Activity was not parented to the transmitted client span.");
+        Require(remoteParent.IsRemote &&
+            remoteParent.TraceId == clientActivity.TraceId &&
+            remoteParent.SpanId == clientActivity.SpanId,
+            "Native server Activity was not sampled with the remote client parent.");
+        Require(response.TraceParent == request.TraceParent, "Response did not echo the automatic traceparent.");
     }
 
     private static async Task VerifyCliAsync(string executable, string endpoint, CancellationToken cancellationToken)

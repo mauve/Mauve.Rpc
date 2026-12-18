@@ -117,6 +117,28 @@ public class RpcSession : IAsyncDisposable
         return Request(target, authorization, traceParent, headers, encoded, otherPayloads, cancellationToken);
     }
 
+    /// <summary>Serializes typed arguments and automatically propagates W3C trace context.</summary>
+    public Task<Message> Request<T>(string target, string authorization,
+        IReadOnlyList<KeyValuePair<string, string>> headers, T? arguments, List<Payload> otherPayloads,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        ReadOnlyMemory<byte> encoded = arguments is null ? default :
+            (serializer ?? throw new InvalidOperationException("Typed arguments require an IArgumentSerializer.")).Serialize(arguments);
+        return Request(target, authorization, headers, encoded, otherPayloads, cancellationToken);
+    }
+
+    /// <summary>Sends raw CBOR arguments and automatically propagates W3C trace context.</summary>
+    public async Task<Message> Request(string target, string authorization,
+        IReadOnlyList<KeyValuePair<string, string>> headers, ReadOnlyMemory<byte> arguments, List<Payload> otherPayloads,
+        CancellationToken cancellationToken)
+    {
+        using ActivityScope tracing = ActivityScope.StartClient();
+        string traceParent = tracing.TraceParent;
+        return await Request(target, authorization, traceParent, headers, arguments, otherPayloads,
+            cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>Sends raw CBOR arguments without decoding them; empty means omitted arguments.</summary>
     /// <remarks>Requests may also be sent during server session initialization.</remarks>
     public async Task<Message> Request(string target, string authorization, string traceParent,
@@ -539,6 +561,7 @@ public class RpcSession : IAsyncDisposable
     {
         try
         {
+            using ActivityScope tracing = ActivityScope.StartServer(flow.Request.TraceParent);
             await initialized.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
             await HandleAsync(flow, cancellationToken).ConfigureAwait(false);
         }
@@ -553,6 +576,7 @@ public class RpcSession : IAsyncDisposable
     {
         try
         {
+            using ActivityScope tracing = ActivityScope.StartServer(flow.Request.TraceParent);
             await SendFlowMessageAsync(flow, MessageType.Response, flow.Request.MessageId, 503, [], [], cancellationToken).ConfigureAwait(false);
         }
         catch
@@ -679,6 +703,7 @@ public class RpcSession : IAsyncDisposable
     {
         try
         {
+            using ActivityScope tracing = ActivityScope.StartServer(flow.Request.TraceParent);
             await RunCancelAsync(flow, cancellation, cancellationToken).ConfigureAwait(false);
         }
         catch

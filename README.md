@@ -39,12 +39,13 @@ Use the runtime identifier for your machine instead of `linux-x64` when
 publishing locally. The AOT publish uses an unlocked, RID-specific restore in
 `obj/`; it does not change the checked-in solution lock files. The normal
 test run includes a reproducible bounded mutation and random-input fuzz test.
-The smoke host checks actual CLI exchanges over both transports, the generic
-request injection boundary, and a long-running flow, and shuts down its server
-processes. It also exercises negotiated interfaces across a separate contract
-assembly, generated DTO codecs, reverse calls, ordered progress and explicit
-cancellation. It requires
-Unix-domain socket support. A native publish alone is not execution evidence.
+The smoke host checks automatic trace propagation and sampled client/server
+Activity parentage in-process, then checks actual CLI exchanges over both
+transports, the generic request injection boundary, and a long-running flow,
+and shuts down its server processes. It also exercises negotiated interfaces
+across a separate contract assembly, generated DTO codecs, reverse calls,
+ordered progress and explicit cancellation. It requires Unix-domain socket
+support. A native publish alone is not execution evidence.
 
 ## CLI
 
@@ -98,6 +99,12 @@ For typed arguments, inject an `IArgumentSerializer` into `RpcClient`, then call
 `Request<T>` with the same headers and payload list. The runtime has no CBOR
 serializer dependency. Null typed arguments omit arguments without requiring a
 serializer; non-null values without one fail before sending.
+
+Automatic raw and typed overloads omit the `traceParent` argument and propagate
+the current usable W3C `Activity` context. Existing overloads that accept
+`traceParent` keep exact explicit-string behavior, including invalid values and
+responses that echo the request value. The runtime creates no listener or
+exporter and applications configure tracing subscriptions themselves.
 
 After establishment, connections are **bidirectional**: either peer may request
 or respond, regardless of which side connected or accepted. `RpcSession` owns
