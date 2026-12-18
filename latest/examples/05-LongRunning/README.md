@@ -1,6 +1,6 @@
 # 05 - Long-running requests
 
-> Source code: [examples/05-LongRunning](https://github.com/mauve/Mauve.Rpc/tree/78e7a364ca08594db8281a9dc78669e2bc657059/examples/05-LongRunning)
+> Source code: [examples/05-LongRunning](https://github.com/mauve/Mauve.Rpc/tree/3e64dc0a6172fd17a7f86c9127cfc8b897932bd3/examples/05-LongRunning)
 
 A server handler sends notifications before its final response. The client
 starts the flow with `StartRequestAsync`, observes ordered notifications and
