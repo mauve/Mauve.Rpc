@@ -381,16 +381,18 @@ def stage(args):
         raise DocsError("The documented source has no README.md.")
     staged = {d: "index.md" if d == "README.md" else d for d in documents}
     rewriter = LinkRewriter(source, staged, args.ref)
+    version_base = SITE_URL + version + "/"
 
     for document in documents:
         page = rewriter.rewrite(_read(source / document), document, None)
+        # Links to the latest site in the sources point at this version's own pages.
+        page = page.replace(SITE_URL + LATEST + "/", version_base)
         if document.startswith("examples/") and document != "examples/README.md":
             page = _insert_source_link(page, document[: -len("/README.md")], args.ref)
         _write(out, staged[document], page)
     _write(out, "toc.yml", _root_toc(documents))
     _write(out, "examples/toc.yml", _examples_toc(source, documents, staged))
 
-    version_base = SITE_URL + version + "/"
     llms = _read(llms_template).replace(SITE_URL + LATEST + "/", version_base)
     llms = _remove_missing_links(llms, version_base, set(staged.values()), api_metadata)
     _write(out, "llms.txt", llms)

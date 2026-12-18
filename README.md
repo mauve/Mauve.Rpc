@@ -23,6 +23,8 @@ sets the .NET 11, NativeAOT and copy-avoidance expectations for contributors.
 
 - [FEATURES.md](FEATURES.md): every capability, each linked to a runnable example.
 - [examples/](examples/README.md): self-contained, tested example applications.
+- [API reference](https://mauve.github.io/Mauve.Rpc/latest/api/Mauve.Rpc.html):
+  generated documentation for every public type.
 - [Documentation site](https://mauve.github.io/Mauve.Rpc/): rendered guides and API
   reference, with a version picker (`/main/` is the preview of this branch).
 - [llms.txt](llms.txt): rules and links for AI coding agents.
