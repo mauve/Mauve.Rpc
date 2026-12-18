@@ -4,6 +4,8 @@ This guide describes what you can do with Mauve.Rpc, with a runnable example
 for each capability. Commands run from the repository root with the .NET 11
 SDK. Behavior is specified in the [requirements](docs/Requirements/README.md);
 features that are not implemented are listed under [Planned](#planned).
+The [API reference](https://mauve.github.io/Mauve.Rpc/latest/api/Mauve.Rpc.html)
+documents every public type.
 
 ## Read and write messages
 
