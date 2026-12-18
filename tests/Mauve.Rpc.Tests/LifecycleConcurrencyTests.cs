@@ -44,7 +44,7 @@ public sealed class LifecycleConcurrencyTests
                 }
                 else
                 {
-                    session.OnRequestAsync = (_, respond, ct) => respond(200, [], [], ct);
+                    session.OnRequestFlowAsync = (flow, ct) => flow.RespondAsync(200, [], [], ct);
                 }
             }
         };
@@ -109,7 +109,7 @@ public sealed class LifecycleConcurrencyTests
             OnError = error => Assert.Fail(error.Message),
             OnSessionAsync = (session, _) =>
             {
-                session.OnRequestAsync = (_, respond, ct) => respond(200, [], [], ct);
+                session.OnRequestFlowAsync = (flow, ct) => flow.RespondAsync(200, [], [], ct);
                 return Task.CompletedTask;
             }
         };

@@ -29,7 +29,8 @@ public sealed class BidirectionalTests
             OnError = errors.Enqueue,
             OnSessionAsync = async (session, token) =>
             {
-                session.OnRequestAsync = (request, respond, cancellation) => respond(200, request.Payloads, [], cancellation);
+                session.OnRequestFlowAsync = (flow, cancellation) =>
+                    flow.RespondAsync(200, flow.Request.Payloads, [], cancellation);
                 Message response = await session.Request("/from-acceptor", "", new byte[26], [], (byte)2, [], token);
                 reverseResponse.SetResult(response);
             }
@@ -37,11 +38,11 @@ public sealed class BidirectionalTests
         Task run = server.RunAsync(lifetime.Token);
         await using (var client = new RpcClient(await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: lifetime.Token),
             options, connectingSerializer,
-            onRequestAsync: async (request, respond, token) =>
+            onRequestFlowAsync: async (flow, token) =>
             {
-                inbound.SetResult(request);
+                inbound.SetResult(flow.Request);
                 await release.Task.WaitAsync(token);
-                await respond(200, request.Payloads, [], token);
+                await flow.RespondAsync(200, flow.Request.Payloads, [], token);
             },
             onError: errors.Enqueue))
         {
@@ -77,16 +78,17 @@ public sealed class BidirectionalTests
             OnError = errors.Enqueue,
             OnSessionAsync = (session, _) =>
             {
-                session.OnRequestAsync = async (request, respond, token) =>
+                session.OnRequestFlowAsync = async (flow, token) =>
                 {
+                    Message request = flow.Request;
                     if (request.Target == "/leaf")
                     {
-                        await respond(200, request.Payloads, [], token);
+                        await flow.RespondAsync(200, request.Payloads, [], token);
                         return;
                     }
 
                     Message callback = await Request(session, "/callback", 2, token);
-                    await respond(callback.StatusCode, callback.Payloads, [], token);
+                    await flow.RespondAsync(callback.StatusCode, callback.Payloads, [], token);
                 };
                 return Task.CompletedTask;
             }
@@ -95,12 +97,13 @@ public sealed class BidirectionalTests
         await using (var client = new RpcClient(await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: lifetime.Token),
             onError: errors.Enqueue))
         {
-            client.OnRequestAsync = async (request, respond, token) =>
+            client.OnRequestFlowAsync = async (flow, token) =>
             {
+                Message request = flow.Request;
                 Assert.AreEqual("/callback", request.Target);
                 Message leaf = await Request(client, "/leaf", 3, token);
                 Assert.AreEqual(2u, leaf.FlowId);
-                await respond(200, leaf.Payloads, [], token);
+                await flow.RespondAsync(200, leaf.Payloads, [], token);
             };
             Message result = await Request(client, "/outer", 1, lifetime.Token);
             Assert.AreEqual((ushort)200, result.StatusCode);
@@ -144,12 +147,12 @@ public sealed class BidirectionalTests
         var firstEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var secondEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var options = new RpcOptions { MaxInFlightRequests = 1 };
-        await using var first = new RpcSession(firstTransport, options, onRequestAsync: async (_, _, token) =>
+        await using var first = new RpcSession(firstTransport, options, onRequestFlowAsync: async (_, token) =>
         {
             firstEntered.SetResult();
             await Task.Delay(System.Threading.Timeout.InfiniteTimeSpan, token);
         });
-        await using var second = new RpcSession(secondTransport, options, onRequestAsync: async (_, _, token) =>
+        await using var second = new RpcSession(secondTransport, options, onRequestFlowAsync: async (_, token) =>
         {
             secondEntered.SetResult();
             await Task.Delay(System.Threading.Timeout.InfiniteTimeSpan, token);
@@ -177,7 +180,7 @@ public sealed class BidirectionalTests
         var transport = new BlockOverloadTransport(await listener.AcceptAsync(lifetime.Token));
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var session = new RpcSession(transport, new RpcOptions { MaxInFlightRequests = 1 },
-            onRequestAsync: async (_, _, token) =>
+            onRequestFlowAsync: async (_, token) =>
             {
                 entered.SetResult();
                 await Task.Delay(System.Threading.Timeout.InfiniteTimeSpan, token);

@@ -64,7 +64,7 @@ public sealed class CliTests
             OnError = error => Assert.Fail(error.Message),
             OnSessionAsync = (session, _) =>
             {
-                session.OnRequestAsync = CliHandlers.HandleAsync;
+                session.OnRequestFlowAsync = CliHandlers.HandleAsync;
                 return Task.CompletedTask;
             }
         };
@@ -108,7 +108,7 @@ public sealed class CliTests
             OnError = error => Assert.Fail(error.Message),
             OnSessionAsync = (session, _) =>
             {
-                session.OnRequestAsync = CliHandlers.HandleAsync;
+                session.OnRequestFlowAsync = CliHandlers.HandleAsync;
                 return Task.CompletedTask;
             }
         };

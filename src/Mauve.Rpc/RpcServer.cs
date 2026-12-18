@@ -133,7 +133,7 @@ public sealed class RpcServer : IAsyncDisposable
     {
         try
         {
-            await using var session = new RpcSession(connection, options, serializer, null,
+            await using var session = new RpcSession(connection, options, serializer,
                 error => OnError!(error), cancellationToken, deferStart: true);
             try
             {

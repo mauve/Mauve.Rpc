@@ -7,13 +7,13 @@ namespace Mauve.Rpc.Cli;
 
 internal static class CliHandlers
 {
-    internal static Task HandleAsync(Message request, RpcRespondAsync respond, CancellationToken cancellationToken) =>
-        request.Target switch
+    internal static Task HandleAsync(RpcIncomingRequestFlow flow, CancellationToken cancellationToken) =>
+        flow.Request.Target switch
         {
-            "/error" => respond(500, [], [], cancellationToken),
-            "/hello" => respond(200, Text("hello"), [], cancellationToken),
-            "/echo" => EchoAsync(request, respond, cancellationToken),
-            _ => respond(404, [], [], cancellationToken)
+            "/error" => flow.RespondAsync(500, [], [], cancellationToken),
+            "/hello" => flow.RespondAsync(200, Text("hello"), [], cancellationToken),
+            "/echo" => EchoAsync(flow.Request, flow.RespondAsync, cancellationToken),
+            _ => flow.RespondAsync(404, [], [], cancellationToken)
         };
 
     private static async Task EchoAsync(Message request, RpcRespondAsync respond, CancellationToken cancellationToken)

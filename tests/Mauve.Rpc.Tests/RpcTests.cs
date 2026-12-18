@@ -24,15 +24,16 @@ public sealed class RpcTests
         server.OnError = errors.Enqueue;
         server.OnSessionAsync = (session, _) =>
         {
-            session.OnRequestAsync = async (request, respond, token) =>
+            session.OnRequestFlowAsync = async (flow, token) =>
             {
+                Message request = flow.Request;
                 if (request.Target == "/first")
                 {
                     firstStarted.SetResult();
                     await releaseFirst.Task.WaitAsync(token);
                 }
 
-                await respond(200, request.Payloads, [], token);
+                await flow.RespondAsync(200, request.Payloads, [], token);
             };
             return Task.CompletedTask;
         };
@@ -125,15 +126,16 @@ public sealed class RpcTests
             OnError = error => Assert.Fail(error.Message),
             OnSessionAsync = (session, _) =>
             {
-                session.OnRequestAsync = async (request, respond, token) =>
+                session.OnRequestFlowAsync = async (flow, token) =>
                 {
+                    Message request = flow.Request;
                     if (request.Target == "/wait")
                     {
                         arrived.SetResult();
                         await release.Task.WaitAsync(token);
                     }
 
-                    await respond(200, [], [], token);
+                    await flow.RespondAsync(200, [], [], token);
                 };
                 return Task.CompletedTask;
             }
@@ -182,12 +184,16 @@ public sealed class RpcTests
             OnError = errors.Enqueue,
             OnSessionAsync = (session, _) =>
             {
-                session.OnRequestAsync = (request, respond, token) => request.Target switch
+                session.OnRequestFlowAsync = (flow, token) =>
                 {
-                    "/throw" => throw new InvalidOperationException("private"),
-                    "/missing" => Task.CompletedTask,
-                    "/invalid" => respond(200, [new("bad", "", ReadOnlySequence<byte>.Empty)], [], token),
-                    _ => respond(500, [], [], token)
+                    Message request = flow.Request;
+                    return request.Target switch
+                    {
+                        "/throw" => throw new InvalidOperationException("private"),
+                        "/missing" => Task.CompletedTask,
+                        "/invalid" => flow.RespondAsync(200, [new("bad", "", ReadOnlySequence<byte>.Empty)], [], token),
+                        _ => flow.RespondAsync(500, [], [], token)
+                    };
                 };
                 return Task.CompletedTask;
             }
@@ -220,7 +226,7 @@ public sealed class RpcTests
             OnError = error => Assert.Fail(error.Message),
             OnSessionAsync = (session, _) =>
             {
-                session.OnRequestAsync = async (_, _, token) =>
+                session.OnRequestFlowAsync = async (_, token) =>
                 {
                     entered.SetResult();
                     await Task.Delay(System.Threading.Timeout.InfiniteTimeSpan, token);
@@ -251,12 +257,13 @@ public sealed class RpcTests
             OnError = error => reported.TrySetResult(error),
             OnSessionAsync = (session, _) =>
             {
-                session.OnRequestAsync = async (request, respond, token) =>
+                session.OnRequestFlowAsync = async (flow, token) =>
                 {
-                    await respond(200, [], [], token);
+                    Message request = flow.Request;
+                    await flow.RespondAsync(200, [], [], token);
                     if (request.Target == "/twice")
                     {
-                        await respond(201, [], [], token);
+                        await flow.RespondAsync(201, [], [], token);
                     }
                 };
                 return Task.CompletedTask;
@@ -287,15 +294,16 @@ public sealed class RpcTests
             OnError = error => Assert.Fail(error.Message),
             OnSessionAsync = (session, _) =>
             {
-                session.OnRequestAsync = async (request, respond, token) =>
+                session.OnRequestFlowAsync = async (flow, token) =>
                 {
+                    Message request = flow.Request;
                     if (request.Target == "/wait")
                     {
                         entered.SetResult();
                         await release.Task.WaitAsync(token);
                     }
 
-                    await respond(200, [], [], token);
+                    await flow.RespondAsync(200, [], [], token);
                 };
                 return Task.CompletedTask;
             }
@@ -334,7 +342,7 @@ public sealed class RpcTests
             OnError = error => reported.TrySetResult(error),
             OnSessionAsync = (session, _) =>
             {
-                session.OnRequestAsync = (_, respond, token) => respond(200, [], [], token);
+                session.OnRequestFlowAsync = (flow, token) => flow.RespondAsync(200, [], [], token);
                 initialized.SetResult();
                 return Task.CompletedTask;
             }
@@ -440,7 +448,8 @@ public sealed class RpcTests
         OnError = error => Assert.Fail(error.Message),
         OnSessionAsync = (session, _) =>
         {
-            session.OnRequestAsync = (request, respond, token) => respond(200, request.Payloads, [], token);
+            session.OnRequestFlowAsync = (flow, token) =>
+                flow.RespondAsync(200, flow.Request.Payloads, [], token);
             return Task.CompletedTask;
         }
     };

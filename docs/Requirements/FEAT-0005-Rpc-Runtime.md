@@ -178,10 +178,12 @@ the usual `Async` suffix. Callers provide target, authorization, trace context,
 custom headers, arguments, extra payloads, and cancellation; the runtime owns
 flow and message IDs, message type, and request status.
 `StartRequestAsync` exposes notifications and explicit cancellation.
-`OnRequestFlowAsync` takes precedence over `OnRequestAsync`; `OnCancelAsync`
-handles cancellation requests. `RpcOptions` bounds pending cancellations and
-the notification queue. The receiver serializes each flow's outgoing messages.
-Cancellation tokens still cancel local waits; they do not send a `can`.
+`OnRequestFlowAsync` handles every incoming request; an immediate reply sends
+only the final response, while a long-running flow may also send notifications.
+`OnCancelAsync` handles cancellation requests. `RpcOptions` bounds pending
+cancellations and the notification queue. The receiver serializes each flow's
+outgoing messages. Cancellation tokens still cancel local waits; they do not
+send a `can`.
 Completed inbound IDs are not retained indefinitely. Ordered delivery and the
 terminal response separate successive uses of an ID. The wire format cannot
 distinguish a nonconforming late message from a previous flow after that ID is

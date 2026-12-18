@@ -8,6 +8,9 @@ namespace Mauve.Rpc;
 public delegate Task RpcRespondAsync(ushort statusCode, IReadOnlyList<Payload> payloads,
     IReadOnlyList<KeyValuePair<string, string>> headers, CancellationToken cancellationToken);
 
+/// <summary>Handles an incoming request flow.</summary>
+public delegate Task RpcRequestFlowHandlerAsync(RpcIncomingRequestFlow flow, CancellationToken cancellationToken);
+
 /// <summary>Owns a bidirectional connection with concurrent requests in both directions.</summary>
 /// <remarks>
 /// Requests and responses have separate correlation spaces, so both peers may use the same ID.
@@ -32,19 +35,17 @@ public class RpcSession : IAsyncDisposable
 
     public RpcSession(ITransportConnection connection, RpcOptions? options = null,
         IArgumentSerializer? serializer = null,
-        Func<Message, RpcRespondAsync, CancellationToken, Task>? onRequestAsync = null,
+        RpcRequestFlowHandlerAsync? onRequestFlowAsync = null,
         Action<Exception>? onError = null,
-        Func<RpcIncomingRequestFlow, CancellationToken, Task>? onRequestFlowAsync = null,
         Func<Message, Message, RpcRespondAsync, CancellationToken, Task>? onCancelAsync = null)
-        : this(connection, options ?? new RpcOptions(), serializer, onRequestAsync, onError, default,
+        : this(connection, options ?? new RpcOptions(), serializer, onError, default,
             deferStart: false, onRequestFlowAsync, onCancelAsync)
     {
     }
 
     internal RpcSession(ITransportConnection connection, RpcOptions options, IArgumentSerializer? serializer,
-        Func<Message, RpcRespondAsync, CancellationToken, Task>? onRequestAsync,
         Action<Exception>? onError, CancellationToken cancellationToken, bool deferStart,
-        Func<RpcIncomingRequestFlow, CancellationToken, Task>? onRequestFlowAsync = null,
+        RpcRequestFlowHandlerAsync? onRequestFlowAsync = null,
         Func<Message, Message, RpcRespondAsync, CancellationToken, Task>? onCancelAsync = null)
     {
         ArgumentNullException.ThrowIfNull(connection);
@@ -54,7 +55,6 @@ public class RpcSession : IAsyncDisposable
         this.serializer = serializer;
         lifetime = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         sessionToken = lifetime.Token;
-        OnRequestAsync = onRequestAsync;
         OnRequestFlowAsync = onRequestFlowAsync;
         OnCancelAsync = onCancelAsync;
         OnError = onError;
@@ -65,16 +65,8 @@ public class RpcSession : IAsyncDisposable
         }
     }
 
-    /// <summary>Handles inbound requests regardless of which peer established the connection.</summary>
-    /// <remarks>
-    /// Await the response delegate before returning. Without a handler, requests receive 501.
-    /// Configure an error observer to recover from application failures with a reported 500.
-    /// </remarks>
-    public Func<Message, RpcRespondAsync, CancellationToken, Task>? OnRequestAsync { get; set; }
-
-    /// <summary>Handles incoming flows with notification support, when configured.</summary>
-    /// <remarks>When set, this handler takes precedence over <see cref="OnRequestAsync"/>.</remarks>
-    public Func<RpcIncomingRequestFlow, CancellationToken, Task>? OnRequestFlowAsync { get; set; }
+    /// <summary>Handles every incoming request, optionally sending notifications before its final response.</summary>
+    public RpcRequestFlowHandlerAsync? OnRequestFlowAsync { get; set; }
 
     /// <summary>Handles cancellation requests for active incoming flows.</summary>
     /// <remarks>The response delegate is optional and accepts status 201 or 300 through 499.</remarks>
@@ -545,7 +537,8 @@ public class RpcSession : IAsyncDisposable
     private async Task HandleAsync(IncomingFlow flow, CancellationToken cancellationToken)
     {
         Message request = flow.Request;
-        if (OnRequestFlowAsync is null && OnRequestAsync is null)
+        RpcRequestFlowHandlerAsync? requestFlowHandler = OnRequestFlowAsync;
+        if (requestFlowHandler is null)
         {
             await SendFlowMessageAsync(flow, MessageType.Response, request.MessageId, 501, [], [], cancellationToken).ConfigureAwait(false);
             return;
@@ -570,14 +563,7 @@ public class RpcSession : IAsyncDisposable
 
         try
         {
-            if (OnRequestFlowAsync is { } requestFlowHandler)
-            {
-                await requestFlowHandler(new RpcIncomingRequestFlow(request, Respond, Notify), cancellationToken).ConfigureAwait(false);
-            }
-            else
-            {
-                await OnRequestAsync!(request, Respond, cancellationToken).ConfigureAwait(false);
-            }
+            await requestFlowHandler(new RpcIncomingRequestFlow(request, Respond, Notify), cancellationToken).ConfigureAwait(false);
 
             if (!flow.IsFinal)
             {

@@ -99,12 +99,13 @@ internal static class Program
             OnError = error => throw new InvalidOperationException("Typed smoke session failed.", error),
             OnSessionAsync = (session, _) =>
             {
-                session.OnRequestAsync = async (request, respond, token) =>
+                session.OnRequestFlowAsync = async (flow, token) =>
                 {
+                    Message request = flow.Request;
                     Message reverse = await session.Request("/reverse", "", new byte[26], [],
                         new ReadOnlyMemory<byte>(request.Payloads[0].Content.ToArray()), [], token);
                     Require(reverse.FlowId == request.FlowId, "Independent flow ID spaces did not overlap.");
-                    await respond(200, reverse.Payloads, [], token);
+                    await flow.RespondAsync(200, reverse.Payloads, [], token);
                 };
                 return Task.CompletedTask;
             }
@@ -113,7 +114,7 @@ internal static class Program
         Task run = server.RunAsync(stop.Token);
         await using (var client = new RpcClient(await CliTransport.ConnectAsync(listener.Endpoint, cancellationToken),
             serializer: serializer,
-            onRequestAsync: (request, respond, token) => respond(200, request.Payloads, [], token)))
+            onRequestFlowAsync: (flow, token) => flow.RespondAsync(200, flow.Request.Payloads, [], token)))
         {
             Message response = await client.Request("/typed", "", new byte[26], [], arguments, [], cancellationToken);
             Require(response.Payloads[0].Content.ToArray().AsSpan().SequenceEqual(bytes.Span), "Typed request bytes changed.");

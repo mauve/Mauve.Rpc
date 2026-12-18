@@ -113,13 +113,14 @@ leaves its capacity slot occupied until reply or disconnect. A canceled partial
 write closes the connection and fails outstanding requests.
 
 `RpcServer` owns its listener and accepted connections. Configure `OnError` and
-`OnSessionAsync`, install `session.OnRequestAsync`, then await `RunAsync(token)`.
-The request callback receives the parsed message, an async response delegate
-accepting status/payloads/headers/token, and the session token. It must honor
-cancellation and await one response. The same callback is available on
-`RpcClient` or a directly constructed `RpcSession`; constructor parameters let
-you install it before any incoming request is dispatched. Without a handler,
-incoming requests receive 501, while outbound requests continue to work.
+`OnSessionAsync`, install `session.OnRequestFlowAsync`, then await `RunAsync(token)`.
+The handler receives each request as an `RpcIncomingRequestFlow`, with methods
+to send notifications and its final response. For requests that need no
+notifications, send the final response directly. It must honor cancellation
+and await one final response. The same handler is available on `RpcClient` or
+a directly constructed `RpcSession`; constructor parameters let you install it
+before any incoming request is dispatched. Without a handler, incoming requests
+receive 501, while outbound requests continue to work.
 With an error observer, failures or missing responses are reported and produce
 a safe 500 when possible. Without an observer, handler failures fault the
 session rather than disappearing. Responses automatically preserve request
@@ -151,9 +152,10 @@ disposal. Clean peer EOF with no pending requests completes normally.
 
 The initiator sends `req`; the receiver may send `not` notifications before
 its final `res`. Either connected peer can be the initiator. Configure
-`OnRequestFlowAsync` to receive requests and use `NotifyAsync(0, ...)` and
-`RespondAsync(...)` on its `RpcIncomingRequestFlow`. When configured, this
-handler takes precedence over `OnRequestAsync`. Configure `OnCancelAsync` to
+`OnRequestFlowAsync` to receive every request and use `NotifyAsync(0, ...)` and
+`RespondAsync(...)` on its `RpcIncomingRequestFlow`. Notifications are optional;
+ordinary immediate replies use the same handler and send only a final response.
+Configure `OnCancelAsync` to
 inspect a `can` and optionally respond with `201` or a status from `300` to
 `499`. Applications own cancellation authorization and payload semantics.
 

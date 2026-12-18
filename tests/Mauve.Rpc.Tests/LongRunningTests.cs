@@ -342,10 +342,10 @@ public sealed class LongRunningTests
         ITransportConnection acceptor = await listener.AcceptAsync(timeout.Token);
         int calls = 0;
         var release = Signal();
-        await using var receiver = new RpcSession(acceptor, onRequestAsync: async (_, respond, token) =>
+        await using var receiver = new RpcSession(acceptor, onRequestFlowAsync: async (flow, token) =>
         {
             int call = Interlocked.Increment(ref calls);
-            await respond(200, [], [], token);
+            await flow.RespondAsync(200, [], [], token);
             if (call == 1)
             {
                 await release.Task.WaitAsync(token);
@@ -374,8 +374,9 @@ public sealed class LongRunningTests
         var entered = Signal();
         var release = Signal();
         int calls = 0;
-        await using var receiver = new RpcSession(acceptor, onRequestAsync: async (request, respond, token) =>
+        await using var receiver = new RpcSession(acceptor, onRequestFlowAsync: async (flow, token) =>
         {
+            Message request = flow.Request;
             Interlocked.Increment(ref calls);
             if (request.FlowId == 1)
             {
@@ -383,7 +384,7 @@ public sealed class LongRunningTests
                 await release.Task.WaitAsync(token);
             }
 
-            await respond(200, [], [], token);
+            await flow.RespondAsync(200, [], [], token);
         });
         var reader = new MessageReader(new RpcOptions().MessageLimits);
         await SendFrameAsync(peer, MessageType.Request, 1, 0, 0, timeout.Token);
