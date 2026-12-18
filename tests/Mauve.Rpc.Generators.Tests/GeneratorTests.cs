@@ -65,6 +65,7 @@ public sealed class GeneratorTests
         AssertCompiles(firstOutput);
         AssertCompiles(secondOutput);
         Assert.AreEqual(Fingerprint(one), Fingerprint(two));
+        Assert.AreEqual("961cef8fe869e754a7c8cc0a23cb14d1186d76466f4c53a5a29548b97d6913b6", Fingerprint(one));
 
         GeneratorDriverRunResult changed = Generate(second.Replace("long x", "int x", StringComparison.Ordinal), out _);
         Assert.AreNotEqual(Fingerprint(one), Fingerprint(changed));
@@ -80,6 +81,97 @@ public sealed class GeneratorTests
         Assert.AreNotEqual(Fingerprint(firstEnum), Fingerprint(changedEnum));
         GeneratorDriverRunResult aliasEnum = Generate(enums.Replace("Ready = 1", "Ready = 1, Alias = 1", StringComparison.Ordinal), out _);
         Assert.AreEqual(Fingerprint(firstEnum), Fingerprint(aliasEnum));
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-002")]
+    public void SharedDtoSubgraphsGenerateOneCodecPairPerWireType()
+    {
+        const int levels = 12;
+        string dtos = string.Join(Environment.NewLine, Enumerable.Range(0, levels + 1).Select(level =>
+            level == 0
+                ? "[RpcDataContract] public class D0 { [RpcMember(1)] public int Value { get; set; } }"
+                : "[RpcDataContract] public class D" + level.ToString() + " { [RpcMember(1)] public D" + (level - 1).ToString() +
+                    " Left { get; set; } = null!; [RpcMember(2)] public D" + (level - 1).ToString() + " Right { get; set; } = null!; }"));
+        string source = Preamble + dtos + Environment.NewLine + """
+            [RpcInterface("shared-dtos", 1)] public interface IApi {
+                Task<D12> Echo(D12 value);
+            }
+            """;
+
+        GeneratorDriverRunResult run = Generate(source, out Compilation output);
+
+        AssertCompiles(output);
+        string generated = run.GeneratedTrees.Single().ToString();
+        Assert.HasCount(levels + 2, Regex.Matches(generated, @"private static void Write\d+\("));
+        Assert.HasCount(levels + 2, Regex.Matches(generated, @"private static [^\r\n]+ Read\d+\("));
+        Assert.IsLessThan(100_000, generated.Length, "Shared DTO output should remain proportional to the number of wire types.");
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-002")]
+    public void SharedDtoCodecsPreserveNullableAndNonNullableModels()
+    {
+        string source = Preamble + """
+            [RpcDataContract] public class Child {
+                [RpcMember(1)] public int Value { get; set; }
+            }
+            [RpcDataContract] public class Root {
+                [RpcMember(1)] public Child? Optional { get; set; }
+                [RpcMember(2)] public Child Required { get; set; } = null!;
+            }
+            [RpcInterface("nullable-shared-dto", 1)] public interface IApi {
+                Task<Root> Echo(Root value);
+            }
+            """;
+
+        GeneratorDriverRunResult run = Generate(source, out Compilation output);
+
+        AssertCompiles(output);
+        string generated = run.GeneratedTrees.Single().ToString();
+        Assert.HasCount(4, Regex.Matches(generated, @"private static void Write\d+\("));
+        Assert.HasCount(2, Regex.Matches(generated, @"private static void Write\d+\([^)]*global::Child\?? value\)"));
+        StringAssert.Contains(generated, "global::Child? value)");
+        StringAssert.Contains(generated, "global::Child value)");
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-002")]
+    public void CachedDtoChainsHonorInclusiveNestingDepthLimit()
+    {
+        GeneratorDriverRunResult atLimit = Generate(ChainedDtoContract(128), out Compilation atLimitOutput);
+
+        Assert.IsFalse(atLimit.Diagnostics.Any(diagnostic => diagnostic.Id == "RPCGEN001"));
+        AssertCompiles(atLimitOutput);
+
+        GeneratorDriverRunResult overLimit = Generate(ChainedDtoContract(129), out _);
+
+        Diagnostic diagnostic = overLimit.Diagnostics.Single(d => d.Id == "RPCGEN001");
+        StringAssert.Contains(diagnostic.GetMessage(), "nesting depth of 128");
+        Assert.IsEmpty(overLimit.GeneratedTrees);
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-002")]
+    public void ExponentialSharedDtoFingerprintShapeFailsClosedAtComplexityLimit()
+    {
+        const int levels = 20;
+        string dtos = string.Join(Environment.NewLine, Enumerable.Range(0, levels + 1).Select(level =>
+            level == 0
+                ? "[RpcDataContract] public class D0 { [RpcMember(1)] public int Value { get; set; } }"
+                : "[RpcDataContract] public class D" + level.ToString() + " { [RpcMember(1)] public D" + (level - 1).ToString() +
+                    " Left { get; set; } = null!; [RpcMember(2)] public D" + (level - 1).ToString() + " Right { get; set; } = null!; }"));
+        string source = Preamble + dtos + Environment.NewLine + """
+            [RpcInterface("complex-shared-dtos", 1)] public interface IApi {
+                Task<D20> Echo(D20 value);
+            }
+            """;
+
+        GeneratorDriverRunResult run = Generate(source, out _);
+
+        Diagnostic diagnostic = run.Diagnostics.Single(d => d.Id == "RPCGEN001");
+        StringAssert.Contains(diagnostic.GetMessage(), "complexity limit of 1,048,576 characters");
+        Assert.IsEmpty(run.GeneratedTrees);
     }
 
     [TestMethod]
@@ -308,6 +400,19 @@ public sealed class GeneratorTests
         GeneratorDriver driver = CSharpGeneratorDriver.Create([new InterfaceGenerator().AsSourceGenerator()], parseOptions: parse);
         driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out output, out _);
         return driver.GetRunResult();
+    }
+
+    private static string ChainedDtoContract(int dtoCount)
+    {
+        string dtos = string.Join(Environment.NewLine, Enumerable.Range(0, dtoCount).Select(level =>
+            level == 0
+                ? "[RpcDataContract] public class D0 { [RpcMember(1)] public int Value { get; set; } }"
+                : "[RpcDataContract] public class D" + level.ToString() + " { [RpcMember(1)] public D" + (level - 1).ToString() +
+                    " Child { get; set; } = null!; }"));
+        string methods = string.Join(Environment.NewLine, Enumerable.Range(0, dtoCount).Select(level =>
+            "Task<D" + level.ToString() + "> M" + level.ToString("D3", System.Globalization.CultureInfo.InvariantCulture) + "(D" + level.ToString() + " value);"));
+        return Preamble + dtos + Environment.NewLine + "[RpcInterface(\"depth-boundary\", 1)] public interface IApi {" + Environment.NewLine +
+            methods + Environment.NewLine + "}";
     }
 
     private static MetadataReference CompileMetadataReference(string source)

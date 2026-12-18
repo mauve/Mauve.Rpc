@@ -43,6 +43,10 @@ reflection or code generation. It MUST reject unsupported signatures and
 ambiguous wire definitions at compilation. Fingerprints MUST be deterministic
 and describe wire types, method targets, DTO member IDs and nullability.
 Changes that do not affect the wire MUST NOT change the fingerprint.
+The generator MUST reuse completed models for the same type and nullability.
+It MUST reject recursive contracts. Generation MUST reject contracts exceeding
+4,096 wire-type models, 128 nested types or 1,048,576 expanded fingerprint
+characters with `RPCGEN001`, without emitting code.
 
 **Security:** Generated registration MUST NOT scan assemblies or instantiate
 arbitrary types received from a peer. Unsupported types MUST NOT fall back to
@@ -53,6 +57,8 @@ ones and compare fingerprints across irrelevant and wire-affecting changes.
 Cross-assembly consumers exercise generated factory registration. Compilation
 tests cover metadata-only positional records and interface methods whose names
 overlap generated implementation members.
+Shared-graph tests check bounded codec output, complexity rejection and unchanged
+fingerprints for existing contracts.
 
 ### FEAT-0008-003 - Generated bounded CBOR codecs
 
@@ -93,6 +99,8 @@ explicit wire cancellation. A cancellation response MUST NOT complete the call.
 Local tokens and disposal MUST NOT implicitly send remote cancellation.
 Disposal MUST stop local observation without releasing a live wire flow ID.
 Accepted cooperative cancellation MUST signal a per-call receiver token.
+Concurrent dispatch and cancellation MUST initialize that request's context only
+once, without linking abandoned contexts to the session lifetime.
 Observed remote cancellation MUST produce final status 499.
 Queue overflow MUST fail explicitly without blocking unrelated flows.
 Accepted progress MUST use the session lifetime for transmission.

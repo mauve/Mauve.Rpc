@@ -59,6 +59,7 @@ public sealed class InterfaceGenerator : IIncrementalGenerator
         internal List<Member> Members { get; } = new();
         internal bool Positional { get; set; }
         internal int Index { get; set; }
+        internal int NestingDepth { get; set; }
     }
 
     private sealed class Member
@@ -88,12 +89,18 @@ public sealed class InterfaceGenerator : IIncrementalGenerator
 
     private sealed class Contract
     {
+        private const int MaxWireTypes = 4096;
+        private const int MaxNestingDepth = 128;
+        private const int MaxFingerprintCharacters = 1_048_576;
         private static readonly SymbolDisplayFormat TypeFormat = SymbolDisplayFormat.FullyQualifiedFormat
             .WithMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.EscapeKeywordIdentifiers | SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
         private readonly INamedTypeSymbol symbol;
         private readonly List<WireType> types = new();
         private readonly List<Method> methods = new();
         private readonly HashSet<ITypeSymbol> visiting = new(SymbolEqualityComparer.Default);
+        private readonly Dictionary<ITypeSymbol, WireType> parsedTypes = new(SymbolEqualityComparer.IncludeNullability);
+        private readonly Dictionary<WireType, string> shapes = new();
+        private int shapeCharacters;
         private readonly string id;
         private readonly int version;
         private readonly string generatedName;
@@ -232,11 +239,23 @@ public sealed class InterfaceGenerator : IIncrementalGenerator
             return result;
         }
 
-        private WireType ParseType(ITypeSymbol type)
+        private WireType ParseType(ITypeSymbol type, int depth = 0)
         {
+            if (depth > MaxNestingDepth)
+            {
+                throw new ContractException("RPC contract exceeds the supported nesting depth of " + MaxNestingDepth.ToString(CultureInfo.InvariantCulture) + ".", type);
+            }
+            if (parsedTypes.TryGetValue(type, out WireType? existing))
+            {
+                if (existing.NestingDepth > MaxNestingDepth - depth)
+                {
+                    throw new ContractException("RPC contract exceeds the supported nesting depth of " + MaxNestingDepth.ToString(CultureInfo.InvariantCulture) + ".", type);
+                }
+                return existing;
+            }
             if (type is INamedTypeSymbol nullable && nullable.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T)
             {
-                return Add(new WireType(type, "nullable", true) { Element = ParseType(nullable.TypeArguments[0]) });
+                return Add(new WireType(type, "nullable", true) { Element = ParseType(nullable.TypeArguments[0], depth + 1) });
             }
             bool isNullable = type.IsReferenceType && type.NullableAnnotation == NullableAnnotation.Annotated;
             string kind = type.SpecialType switch
@@ -264,18 +283,18 @@ public sealed class InterfaceGenerator : IIncrementalGenerator
             {
                 return Add(new WireType(type, array.ElementType.SpecialType == SpecialType.System_Byte ? "bytes" : "array", isNullable)
                 {
-                    Element = array.ElementType.SpecialType == SpecialType.System_Byte ? null : ParseType(array.ElementType)
+                    Element = array.ElementType.SpecialType == SpecialType.System_Byte ? null : ParseType(array.ElementType, depth + 1)
                 });
             }
             if (type is INamedTypeSymbol named)
             {
                 if (named.TypeKind == TypeKind.Enum && Accessible(named))
                 {
-                    return Add(new WireType(type, "enum") { Element = ParseType(named.EnumUnderlyingType!) });
+                    return Add(new WireType(type, "enum") { Element = ParseType(named.EnumUnderlyingType!, depth + 1) });
                 }
                 if (named.OriginalDefinition.ToDisplayString() == "System.Collections.Generic.List<T>")
                 {
-                    return Add(new WireType(type, "list", isNullable) { Element = ParseType(named.TypeArguments[0]) });
+                    return Add(new WireType(type, "list", isNullable) { Element = ParseType(named.TypeArguments[0], depth + 1) });
                 }
                 if (named.TypeKind == TypeKind.Class && !named.IsAbstract && Accessible(named) && HasAttribute(named, "Mauve.Rpc.Bindings.RpcDataContractAttribute"))
                 {
@@ -285,7 +304,7 @@ public sealed class InterfaceGenerator : IIncrementalGenerator
                     }
                     try
                     {
-                        return ParseDto(named, isNullable);
+                        return ParseDto(named, isNullable, depth);
                     }
                     finally
                     {
@@ -296,7 +315,7 @@ public sealed class InterfaceGenerator : IIncrementalGenerator
             throw new ContractException("Unsupported RPC wire type: " + TypeName(type), type);
         }
 
-        private WireType ParseDto(INamedTypeSymbol type, bool nullable)
+        private WireType ParseDto(INamedTypeSymbol type, bool nullable, int depth)
         {
             var wire = new WireType(type, "dto", nullable);
             var ids = new HashSet<int>();
@@ -320,7 +339,7 @@ public sealed class InterfaceGenerator : IIncrementalGenerator
                 {
                     throw new ContractException("RPC data members require unique positive IDs and public readable instance properties.", property);
                 }
-                wire.Members.Add(new Member(property, id, ParseType(property.Type)));
+                wire.Members.Add(new Member(property, id, ParseType(property.Type, depth + 1)));
             }
             if (type.BaseType is { SpecialType: not SpecialType.System_Object })
             {
@@ -380,8 +399,25 @@ public sealed class InterfaceGenerator : IIncrementalGenerator
         private static bool HasAttribute(ISymbol symbol, string name) => symbol.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == name);
         private WireType Add(WireType type)
         {
+            if (type.Element is not null)
+            {
+                type.NestingDepth = type.Element.NestingDepth + 1;
+            }
+            foreach (Member member in type.Members)
+            {
+                type.NestingDepth = Math.Max(type.NestingDepth, member.Type.NestingDepth + 1);
+            }
+            if (type.NestingDepth > MaxNestingDepth)
+            {
+                throw new ContractException("RPC contract exceeds the supported nesting depth of " + MaxNestingDepth.ToString(CultureInfo.InvariantCulture) + ".", type.Symbol);
+            }
+            if (types.Count >= MaxWireTypes)
+            {
+                throw new ContractException("RPC contract exceeds the supported limit of " + MaxWireTypes.ToString(CultureInfo.InvariantCulture) + " distinct wire types.", type.Symbol);
+            }
             type.Index = types.Count;
             types.Add(type);
+            parsedTypes.Add(type.Symbol, type);
             return type;
         }
 
@@ -391,20 +427,115 @@ public sealed class InterfaceGenerator : IIncrementalGenerator
             return string.Concat(sha.ComputeHash(Encoding.UTF8.GetBytes(value)).Select(b => b.ToString("x2", CultureInfo.InvariantCulture)));
         }
 
-        private string Shape(WireType type)
+        private string Shape(WireType type, int depth = 0)
         {
-            string prefix = type.Nullable ? "nullable(" : "";
-            string suffix = type.Nullable ? ")" : "";
-            string body = type.Kind switch
+            if (depth > MaxNestingDepth || type.NestingDepth > MaxNestingDepth - depth)
             {
-                "nullable" => Shape(type.Element!),
-                "array" or "list" => "array(" + Shape(type.Element!) + ")",
-                "enum" => "enum(" + Shape(type.Element!) + ":" + string.Join(",", ((INamedTypeSymbol)type.Symbol).GetMembers().OfType<IFieldSymbol>()
-                    .Where(f => f.HasConstantValue).Select(f => Convert.ToString(f.ConstantValue, CultureInfo.InvariantCulture)!).Distinct(StringComparer.Ordinal).OrderBy(v => v, StringComparer.Ordinal)) + ")",
-                "dto" => "map(" + string.Join(",", type.Members.Select(m => m.Id.ToString(CultureInfo.InvariantCulture) + ":" + Shape(m.Type))) + ")",
-                _ => type.Kind
-            };
-            return prefix + body + suffix;
+                throw new ContractException("RPC schema fingerprint exceeds the supported nesting depth of " + MaxNestingDepth.ToString(CultureInfo.InvariantCulture) + ".", type.Symbol);
+            }
+            if (shapes.TryGetValue(type, out string? existing))
+            {
+                return existing;
+            }
+
+            var builder = new StringBuilder();
+            if (type.Nullable)
+            {
+                AppendShape(builder, "nullable(", type.Symbol);
+            }
+            switch (type.Kind)
+            {
+                case "nullable":
+                    AppendShape(builder, Shape(type.Element!, depth + 1), type.Symbol);
+                    break;
+                case "array":
+                case "list":
+                    AppendShape(builder, "array(", type.Symbol);
+                    AppendShape(builder, Shape(type.Element!, depth + 1), type.Symbol);
+                    AppendShape(builder, ")", type.Symbol);
+                    break;
+                case "enum":
+                    AppendShape(builder, "enum(", type.Symbol);
+                    AppendShape(builder, Shape(type.Element!, depth + 1), type.Symbol);
+                    AppendShape(builder, ":", type.Symbol);
+                    var values = new SortedSet<string>(StringComparer.Ordinal);
+                    int enumCharacters = 0;
+                    foreach (IFieldSymbol field in ((INamedTypeSymbol)type.Symbol).GetMembers().OfType<IFieldSymbol>().Where(f => f.HasConstantValue))
+                    {
+                        string value = Convert.ToString(field.ConstantValue, CultureInfo.InvariantCulture)!;
+                        if (values.Add(value))
+                        {
+                            enumCharacters += value.Length;
+                            if (enumCharacters > MaxFingerprintCharacters)
+                            {
+                                throw FingerprintComplexityException(type.Symbol);
+                            }
+                        }
+                    }
+                    bool first = true;
+                    foreach (string value in values)
+                    {
+                        if (!first)
+                        {
+                            AppendShape(builder, ",", type.Symbol);
+                        }
+                        AppendShape(builder, value, type.Symbol);
+                        first = false;
+                    }
+                    AppendShape(builder, ")", type.Symbol);
+                    break;
+                case "dto":
+                    AppendShape(builder, "map(", type.Symbol);
+                    for (int i = 0; i < type.Members.Count; i++)
+                    {
+                        if (i != 0)
+                        {
+                            AppendShape(builder, ",", type.Symbol);
+                        }
+                        Member member = type.Members[i];
+                        AppendShape(builder, member.Id.ToString(CultureInfo.InvariantCulture), type.Symbol);
+                        AppendShape(builder, ":", type.Symbol);
+                        AppendShape(builder, Shape(member.Type, depth + 1), type.Symbol);
+                    }
+                    AppendShape(builder, ")", type.Symbol);
+                    break;
+                default:
+                    AppendShape(builder, type.Kind, type.Symbol);
+                    break;
+            }
+            if (type.Nullable)
+            {
+                AppendShape(builder, ")", type.Symbol);
+            }
+            if (shapeCharacters > MaxFingerprintCharacters - builder.Length)
+            {
+                throw FingerprintComplexityException(type.Symbol);
+            }
+            string shape = builder.ToString();
+            shapeCharacters += shape.Length;
+            shapes.Add(type, shape);
+            return shape;
+        }
+
+        private static void AppendShape(StringBuilder builder, string value, ISymbol symbol)
+        {
+            if (value.Length > MaxFingerprintCharacters - builder.Length)
+            {
+                throw FingerprintComplexityException(symbol);
+            }
+            builder.Append(value);
+        }
+
+        private static ContractException FingerprintComplexityException(ISymbol symbol) =>
+            new("RPC schema fingerprint exceeds the supported complexity limit of " + MaxFingerprintCharacters.ToString("N0", CultureInfo.InvariantCulture) + " characters.", symbol);
+
+        private static void AppendFingerprint(StringBuilder builder, string value, ISymbol symbol)
+        {
+            if (value.Length > MaxFingerprintCharacters - builder.Length)
+            {
+                throw FingerprintComplexityException(symbol);
+            }
+            builder.Append(value);
         }
 
         private string Fingerprint()
@@ -412,15 +543,27 @@ public sealed class InterfaceGenerator : IIncrementalGenerator
             var builder = new StringBuilder("mauve-rpc-schema-v1\n");
             foreach (Method method in methods)
             {
-                builder.Append(method.Symbol.Name.Length.ToString(CultureInfo.InvariantCulture)).Append(':').Append(method.Symbol.Name).Append('(')
-                    .Append(string.Join(",", method.Arguments.Select(Shape))).Append(")->")
-                    .Append(method.Progress is null ? "ordinary:" : "progress:")
-                    .Append(method.Result is null ? "void" : Shape(method.Result));
+                AppendFingerprint(builder, method.Symbol.Name.Length.ToString(CultureInfo.InvariantCulture), method.Symbol);
+                AppendFingerprint(builder, ":", method.Symbol);
+                AppendFingerprint(builder, method.Symbol.Name, method.Symbol);
+                AppendFingerprint(builder, "(", method.Symbol);
+                for (int i = 0; i < method.Arguments.Count; i++)
+                {
+                    if (i != 0)
+                    {
+                        AppendFingerprint(builder, ",", method.Symbol);
+                    }
+                    AppendFingerprint(builder, Shape(method.Arguments[i]), method.Symbol);
+                }
+                AppendFingerprint(builder, ")->", method.Symbol);
+                AppendFingerprint(builder, method.Progress is null ? "ordinary:" : "progress:", method.Symbol);
+                AppendFingerprint(builder, method.Result is null ? "void" : Shape(method.Result), method.Symbol);
                 if (method.Progress is not null)
                 {
-                    builder.Append(':').Append(Shape(method.Progress));
+                    AppendFingerprint(builder, ":", method.Symbol);
+                    AppendFingerprint(builder, Shape(method.Progress), method.Symbol);
                 }
-                builder.Append('\n');
+                AppendFingerprint(builder, "\n", method.Symbol);
             }
             return Hash(builder.ToString());
         }

@@ -153,7 +153,7 @@ public static class RpcBindings
     {
         private readonly Lock sync = new();
         private readonly Dictionary<string, Binding> bindings = new(StringComparer.Ordinal);
-        private readonly ConditionalWeakTable<Message, RpcBindingContext> calls = new();
+        private readonly ConditionalWeakTable<Message, Lazy<RpcBindingContext>> calls = new();
 
         internal void Add(Binding binding)
         {
@@ -176,6 +176,10 @@ public static class RpcBindings
             }
         }
 
+        private RpcBindingContext GetContext(Message request, CancellationToken cancellationToken) =>
+            calls.GetValue(request, _ => new Lazy<RpcBindingContext>(
+                () => new RpcBindingContext(session, cancellationToken))).Value;
+
         public async Task<bool> TryHandleAsync(RpcIncomingRequestFlow flow, CancellationToken cancellationToken)
         {
             if (flow.Request.Target == QueryTarget)
@@ -196,7 +200,7 @@ public static class RpcBindings
                 return true;
             }
 
-            using RpcBindingContext context = calls.GetValue(flow.Request, _ => new RpcBindingContext(session, cancellationToken));
+            using RpcBindingContext context = GetContext(flow.Request, cancellationToken);
             try
             {
                 await binding.DispatchAsync(method, flow, context, context.CancellationToken).ConfigureAwait(false);
@@ -228,7 +232,7 @@ public static class RpcBindings
                 return true;
             }
 
-            RpcBindingContext context = calls.GetValue(request, _ => new RpcBindingContext(session, cancellationToken));
+            RpcBindingContext context = GetContext(request, cancellationToken);
             bool accepted = context.RequestCancellation();
             await respond(accepted ? (ushort)201 : (ushort)409, [], [], cancellationToken).ConfigureAwait(false);
             return true;
