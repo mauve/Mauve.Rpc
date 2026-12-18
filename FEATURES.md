@@ -2,8 +2,10 @@
 
 This guide describes what you can do with Mauve.Rpc, with a runnable example
 for each capability. Commands run from the repository root with the .NET 11
-SDK. Behavior is specified in the [requirements](https://github.com/mauve/Mauve.Rpc/blob/a34238d535bdb8883e5becaa7d35d667408e720a/docs/Requirements/README.md);
+SDK. Behavior is specified in the [requirements](https://github.com/mauve/Mauve.Rpc/blob/78e7a364ca08594db8281a9dc78669e2bc657059/docs/Requirements/README.md);
 features that are not implemented are listed under [Planned](#planned).
+The [API reference](https://mauve.github.io/Mauve.Rpc/main/api/Mauve.Rpc.html)
+documents every public type.
 
 ## Read and write messages
 
@@ -20,7 +22,7 @@ Message message = new MessageReader(limits).Read(frame);
 Read payloads borrow the frame memory, so keep it unchanged while you use the
 message. The first payload is always CBOR `arguments`, which may be empty.
 See the [Message framing example](examples/01-MessageFraming/README.md) and the
-[message format](https://github.com/mauve/Mauve.Rpc/blob/a34238d535bdb8883e5becaa7d35d667408e720a/docs/Requirements/FEAT-0001-Message-Format.md).
+[message format](https://github.com/mauve/Mauve.Rpc/blob/78e7a364ca08594db8281a9dc78669e2bc657059/docs/Requirements/FEAT-0001-Message-Format.md).
 
 ## Parse incrementally
 
@@ -34,7 +36,7 @@ ParseResult result = parser.Parse(chunk);
 ```
 
 See the [Incremental parsing example](examples/02-IncrementalParsing/README.md)
-and the [push-parsing requirements](https://github.com/mauve/Mauve.Rpc/blob/a34238d535bdb8883e5becaa7d35d667408e720a/docs/Requirements/FEAT-0003-Push-Parsing.md).
+and the [push-parsing requirements](https://github.com/mauve/Mauve.Rpc/blob/78e7a364ca08594db8281a9dc78669e2bc657059/docs/Requirements/FEAT-0003-Push-Parsing.md).
 
 ## Connect over TCP or Unix-domain sockets
 
@@ -50,7 +52,7 @@ await using var client = new RpcClient(await TcpTransport.ConnectAsync(listener.
 Both transports are raw: no encryption, authentication or authorization.
 See the [Request and response](examples/03-RequestResponse/README.md) and
 [Unix sockets](examples/08-UnixSockets/README.md) examples, and the
-[transport requirements](https://github.com/mauve/Mauve.Rpc/blob/a34238d535bdb8883e5becaa7d35d667408e720a/docs/Requirements/FEAT-0004-Socket-Transports.md).
+[transport requirements](https://github.com/mauve/Mauve.Rpc/blob/78e7a364ca08594db8281a9dc78669e2bc657059/docs/Requirements/FEAT-0004-Socket-Transports.md).
 
 ## Send and handle requests
 
@@ -65,7 +67,7 @@ Message response = await client.Request("/hello", "", [], ReadOnlyMemory<byte>.E
 
 No implicit timeout, retry or reconnect is provided. See the
 [Request and response example](examples/03-RequestResponse/README.md) and the
-[runtime requirements](https://github.com/mauve/Mauve.Rpc/blob/a34238d535bdb8883e5becaa7d35d667408e720a/docs/Requirements/FEAT-0005-Rpc-Runtime.md).
+[runtime requirements](https://github.com/mauve/Mauve.Rpc/blob/78e7a364ca08594db8281a9dc78669e2bc657059/docs/Requirements/FEAT-0005-Rpc-Runtime.md).
 
 ## Send requests in either direction
 
@@ -108,8 +110,8 @@ Querying negotiates the interface ID, version and schema fingerprint. A call
 returning `RpcCall<TResult, TProgress>` streams typed progress and supports
 cancellation; remote failures throw `RpcRemoteException`. Negotiation is not
 authorization. See the [Generated bindings example](examples/06-GeneratedBindings/README.md),
-the [binding requirements](https://github.com/mauve/Mauve.Rpc/blob/a34238d535bdb8883e5becaa7d35d667408e720a/docs/Requirements/FEAT-0008-Generated-Interface-Bindings.md)
-and its [design record](https://github.com/mauve/Mauve.Rpc/blob/a34238d535bdb8883e5becaa7d35d667408e720a/docs/Architecture/ADR-005-Generated-Interface-Bindings.md).
+the [binding requirements](https://github.com/mauve/Mauve.Rpc/blob/78e7a364ca08594db8281a9dc78669e2bc657059/docs/Requirements/FEAT-0008-Generated-Interface-Bindings.md)
+and its [design record](https://github.com/mauve/Mauve.Rpc/blob/78e7a364ca08594db8281a9dc78669e2bc657059/docs/Architecture/ADR-005-Generated-Interface-Bindings.md).
 
 ## Trace requests
 
@@ -118,7 +120,7 @@ activities from the received `traceparent`. The runtime creates no exporter;
 subscribe to the `Mauve.Rpc` `ActivitySource` in your application.
 
 See the [Tracing example](examples/07-Tracing/README.md) and the
-[tracing requirements](https://github.com/mauve/Mauve.Rpc/blob/a34238d535bdb8883e5becaa7d35d667408e720a/docs/Requirements/FEAT-0007-Distributed-Tracing.md).
+[tracing requirements](https://github.com/mauve/Mauve.Rpc/blob/78e7a364ca08594db8281a9dc78669e2bc657059/docs/Requirements/FEAT-0007-Distributed-Tracing.md).
 
 ## Limit resources
 
@@ -140,7 +142,7 @@ dotnet run --project src/Mauve.Rpc.Cli -- client tcp://127.0.0.1:8080/ /hello
 ```
 
 See the [Diagnostic CLI example](examples/09-DiagnosticCli/README.md) and the
-[CLI requirements](https://github.com/mauve/Mauve.Rpc/blob/a34238d535bdb8883e5becaa7d35d667408e720a/docs/Requirements/FEAT-0006-Diagnostic-Cli.md).
+[CLI requirements](https://github.com/mauve/Mauve.Rpc/blob/78e7a364ca08594db8281a9dc78669e2bc657059/docs/Requirements/FEAT-0006-Diagnostic-Cli.md).
 
 ## Publish with NativeAOT
 
@@ -149,7 +151,7 @@ compatible. CI publishes the CLI and a smoke host with NativeAOT on
 `linux-x64`, then exercises tracing, typed requests, generated bindings,
 long-running flows and real CLI exchanges. Other platforms are not verified.
 The optional object-serialization adapter test is JIT-only. See the
-[runtime policy](https://github.com/mauve/Mauve.Rpc/blob/a34238d535bdb8883e5becaa7d35d667408e720a/docs/Policies/POL-0001-Runtime-Compatibility-And-Performance.md).
+[runtime policy](https://github.com/mauve/Mauve.Rpc/blob/78e7a364ca08594db8281a9dc78669e2bc657059/docs/Policies/POL-0001-Runtime-Compatibility-And-Performance.md).
 
 ```sh
 dotnet publish src/Mauve.Rpc.Cli -c Release -r linux-x64 -p:PublishAot=true -p:MauveAotPublish=true -p:RestoreLockedMode=false -o artifacts/aot
@@ -157,9 +159,9 @@ dotnet publish src/Mauve.Rpc.Cli -c Release -r linux-x64 -p:PublishAot=true -p:M
 
 ## Planned
 
-Session middleware is a [planned requirement](https://github.com/mauve/Mauve.Rpc/blob/a34238d535bdb8883e5becaa7d35d667408e720a/docs/Requirements/Planned/FEAT-0009-Rpc-Middleware.md);
+Session middleware is a [planned requirement](https://github.com/mauve/Mauve.Rpc/blob/78e7a364ca08594db8281a9dc78669e2bc657059/docs/Requirements/Planned/FEAT-0009-Rpc-Middleware.md);
 it is not implemented. Native integration for typed CLI arguments is also
-[planned](https://github.com/mauve/Mauve.Rpc/blob/a34238d535bdb8883e5becaa7d35d667408e720a/docs/Requirements/Planned/FEAT-0006-Diagnostic-Cli.md).
+[planned](https://github.com/mauve/Mauve.Rpc/blob/78e7a364ca08594db8281a9dc78669e2bc657059/docs/Requirements/Planned/FEAT-0006-Diagnostic-Cli.md).
 
 ## Try the examples
 

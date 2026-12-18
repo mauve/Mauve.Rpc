@@ -16,16 +16,18 @@ A .NET 11 RPC runtime and diagnostic CLI using version 1 message frames.
 - `tests/Mauve.Rpc.Cli.Tests`: CLI process tests and a JIT-only generated CBOR example.
 - `tests/Mauve.Rpc.Smoke`: executable shared by process tests and native verification.
 
-The [runtime compatibility and performance policy](https://github.com/mauve/Mauve.Rpc/blob/a34238d535bdb8883e5becaa7d35d667408e720a/docs/Policies/POL-0001-Runtime-Compatibility-And-Performance.md)
+The [runtime compatibility and performance policy](https://github.com/mauve/Mauve.Rpc/blob/78e7a364ca08594db8281a9dc78669e2bc657059/docs/Policies/POL-0001-Runtime-Compatibility-And-Performance.md)
 sets the .NET 11, NativeAOT and copy-avoidance expectations for contributors.
 
 ## Learn more
 
 - [FEATURES.md](FEATURES.md): every capability, each linked to a runnable example.
 - [examples/](examples/README.md): self-contained, tested example applications.
+- [API reference](https://mauve.github.io/Mauve.Rpc/main/api/Mauve.Rpc.html):
+  generated documentation for every public type.
 - [Documentation site](https://mauve.github.io/Mauve.Rpc/): rendered guides and API
   reference, with a version picker (`/main/` is the preview of this branch).
-- [llms.txt](https://github.com/mauve/Mauve.Rpc/blob/a34238d535bdb8883e5becaa7d35d667408e720a/llms.txt): rules and links for AI coding agents.
+- [llms.txt](https://github.com/mauve/Mauve.Rpc/blob/78e7a364ca08594db8281a9dc78669e2bc657059/llms.txt): rules and links for AI coding agents.
 
 ## Local verification
 
@@ -228,12 +230,12 @@ the wire format cannot identify a nonconforming late message from its earlier fl
 
 ### Optional object serialization
 
-The [Dahomey adapter example](https://github.com/mauve/Mauve.Rpc/blob/a34238d535bdb8883e5becaa7d35d667408e720a/tests/Mauve.Rpc.Cli.Tests/DahomeyArgumentSerializer.cs)
-and [generated DTO tests](https://github.com/mauve/Mauve.Rpc/blob/a34238d535bdb8883e5becaa7d35d667408e720a/tests/Mauve.Rpc.Cli.Tests/CliTests.cs) are **JIT-only**.
+The [Dahomey adapter example](https://github.com/mauve/Mauve.Rpc/blob/78e7a364ca08594db8281a9dc78669e2bc657059/tests/Mauve.Rpc.Cli.Tests/DahomeyArgumentSerializer.cs)
+and [generated DTO tests](https://github.com/mauve/Mauve.Rpc/blob/78e7a364ca08594db8281a9dc78669e2bc657059/tests/Mauve.Rpc.Cli.Tests/CliTests.cs) are **JIT-only**.
 Dahomey.Cbor 1.28.0 generated contexts still produce trimming/AOT errors in the
 verified path. The dependency is confined to tests, not the runtime or production
 CLI; no warnings are suppressed. Native integration remains
-[planned](https://github.com/mauve/Mauve.Rpc/blob/a34238d535bdb8883e5becaa7d35d667408e720a/docs/Requirements/Planned/FEAT-0006-Diagnostic-Cli.md).
+[planned](https://github.com/mauve/Mauve.Rpc/blob/78e7a364ca08594db8281a9dc78669e2bc657059/docs/Requirements/Planned/FEAT-0006-Diagnostic-Cli.md).
 The CLI command intentionally takes no typed arguments, so it requires no object
 serializer. Applications can supply their own serializer or pre-serialized bytes.
 
@@ -302,7 +304,7 @@ targets fail compilation rather than falling back to reflection.
 Generated codecs reject malformed, duplicate, missing, unknown and trailing
 values. Depth is bounded to 64 and collections to 65,536 entries, also subject
 to the configured payload byte budget. No reflection serializer is used.
-The [binding design](https://github.com/mauve/Mauve.Rpc/blob/a34238d535bdb8883e5becaa7d35d667408e720a/docs/Architecture/ADR-005-Generated-Interface-Bindings.md)
+The [binding design](https://github.com/mauve/Mauve.Rpc/blob/78e7a364ca08594db8281a9dc78669e2bc657059/docs/Architecture/ADR-005-Generated-Interface-Bindings.md)
 describes buffering and compatibility tradeoffs.
 
 ### Typed long-running calls
@@ -376,7 +378,7 @@ reader does not validate its W3C semantics or decode CBOR payloads. It rejects
 truncated and non-ASCII traceparent values. The writer rejects non-ASCII and
 oversized values. Choose resource limits for the application.
 Authorization and custom header values may contain sensitive data. The
-[message format](https://github.com/mauve/Mauve.Rpc/blob/a34238d535bdb8883e5becaa7d35d667408e720a/docs/Requirements/FEAT-0001-Message-Format.md) documents the
+[message format](https://github.com/mauve/Mauve.Rpc/blob/78e7a364ca08594db8281a9dc78669e2bc657059/docs/Requirements/FEAT-0001-Message-Format.md) documents the
 wire layout and payload conventions.
 `MessageTypeCodec.ToString`, `Parse`, and `TryParse` convert between message
 types and their case-sensitive wire tokens. The enum's instance `ToString()`
