@@ -17,6 +17,13 @@ internal static class Program
     private static async Task<int> Main(string[] args)
     {
         using var lifetime = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        await GeneratedBindingSmoke.VerifyAsync(lifetime.Token);
+        if (args is ["--bindings-only"])
+        {
+            Console.WriteLine("Passed: generated binding smoke.");
+            return 0;
+        }
+
         await VerifyTypedRequestAsync("tcp://127.0.0.1:0/", lifetime.Token);
         await VerifyLongRunningAsync(lifetime.Token);
         if (args.Length != 1)

@@ -39,6 +39,16 @@ outcomes. Follow the [installed Governance policy](../governance.md).
 | FEAT-0006-001 | portable automated | [CliTests](../tests/Mauve.Rpc.Cli.Tests/CliTests.cs) | Maintainers | portable | Built executable; TCP and Unix sockets | None |
 | FEAT-0006-002 | portable automated | [CliTests](../tests/Mauve.Rpc.Cli.Tests/CliTests.cs) | Maintainers | portable | .NET SDK | None |
 | FEAT-0006-003 | portable automated | [CliTests](../tests/Mauve.Rpc.Cli.Tests/CliTests.cs) | Maintainers | portable | NativeAOT verification also requires the README procedure and native toolchain | JIT runs alone do not prove native execution |
+| FEAT-0007-001 | portable automated | [BindingTests](../tests/Mauve.Rpc.Bindings.Tests/BindingTests.cs) | Maintainers | portable | .NET SDK; loopback TCP | None |
+| FEAT-0007-002 | portable automated | [GeneratorTests](../tests/Mauve.Rpc.Generators.Tests/GeneratorTests.cs) | Maintainers | portable | .NET SDK | Native and packaged-consumer verification supplement generator compilation |
+| FEAT-0007-003 | portable automated | [BindingTests](../tests/Mauve.Rpc.Bindings.Tests/BindingTests.cs), [GeneratorTests](../tests/Mauve.Rpc.Generators.Tests/GeneratorTests.cs) | Maintainers | portable | .NET SDK; native procedure requires a NativeAOT toolchain | JIT runs alone do not prove native execution |
+| FEAT-0007-004 | portable automated | [BindingTests](../tests/Mauve.Rpc.Bindings.Tests/BindingTests.cs) | Maintainers | portable | .NET SDK; loopback TCP | None |
+| FEAT-0007-005 | portable automated | [LongBindingTests](../tests/Mauve.Rpc.Bindings.Tests/LongBindingTests.cs) | Maintainers | portable | .NET SDK; loopback TCP | Native procedure also exercises progress and cancellation |
+| FEAT-0007-001 | environment-gated automated | [NativeAOT smoke procedure](../README.md#local-verification) | Maintainers | portable | NativeAOT compiler/linker toolchain; supported RID; TCP and Unix sockets | Execute the published smoke host; publish alone is not evidence |
+| FEAT-0007-002 | environment-gated automated | [NativeAOT smoke procedure](../README.md#local-verification) | Maintainers | portable | NativeAOT compiler/linker toolchain; supported RID; TCP and Unix sockets | Exercises generated registration from a separate contract assembly |
+| FEAT-0007-003 | environment-gated automated | [NativeAOT smoke procedure](../README.md#local-verification) | Maintainers | portable | NativeAOT compiler/linker toolchain; supported RID; TCP and Unix sockets | Exercises generated DTO codecs in the published executable |
+| FEAT-0007-004 | environment-gated automated | [NativeAOT smoke procedure](../README.md#local-verification) | Maintainers | portable | NativeAOT compiler/linker toolchain; supported RID; TCP and Unix sockets | Exercises reverse calls in the published executable |
+| FEAT-0007-005 | environment-gated automated | [NativeAOT smoke procedure](../README.md#local-verification) | Maintainers | portable | NativeAOT compiler/linker toolchain; supported RID; TCP and Unix sockets | Exercises ordered progress and cooperative cancellation |
 
 Use one row for each validation method. The method must be one of
 **missing**, **manual**, **portable automated**,

@@ -1,0 +1,18 @@
+<Project Sdk="MSTest.Sdk/4.5.3">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Mauve.Governance.Testing.MSTest" Version="0.22.0" />
+    <PackageReference Include="Mauve.Governance.Testing.Analyzers" Version="0.22.0" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
+    <ProjectReference Include="../../src/Mauve.Rpc.Bindings/Mauve.Rpc.Bindings.csproj" />
+    <ProjectReference Include="../../tools/Mauve.Rpc.Generators/Mauve.Rpc.Generators.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false"
+                      GlobalPropertiesToRemove="PublishAot;PublishTrimmed;RuntimeIdentifier;RuntimeIdentifiers;SelfContained;MauveAotPublish" />
+    <Reference Include="Mauve.Rpc.Generators">
+      <HintPath>../../tools/Mauve.Rpc.Generators/bin/$(Configuration)/netstandard2.0/Mauve.Rpc.Generators.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>

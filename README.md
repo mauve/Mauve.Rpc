@@ -4,6 +4,8 @@ A .NET 11 RPC runtime and diagnostic CLI using version 1 message frames.
 
 - `src/Mauve.Rpc.Protocol`: NativeAOT-compatible message reader and writer.
 - `src/Mauve.Rpc`: client, server, sessions, and serializer-neutral request APIs.
+- `src/Mauve.Rpc.Bindings`: optional generated C# interface bindings and CBOR codecs.
+- `tools/Mauve.Rpc.Generators`: compile-time proxy, dispatcher and codec generator.
 - `src/Mauve.Rpc.Transport`: shared framed connection and listener interfaces.
 - `src/Mauve.Rpc.Transport.Tcp`: raw TCP.
 - `src/Mauve.Rpc.Transport.Unix`: raw Unix-domain sockets.
@@ -26,7 +28,7 @@ NativeAOT needs a C compiler, linker and development libraries. Then run:
 dotnet tool restore
 dotnet restore Mauve.Rpc.slnx --locked-mode
 dotnet build Mauve.Rpc.slnx -c Release --no-restore
-dotnet test Mauve.Rpc.slnx -c Release --no-build
+dotnet test --solution Mauve.Rpc.slnx -c Release --no-build
 dotnet tool run governance -- repo validate .
 dotnet publish src/Mauve.Rpc.Cli -c Release -r linux-x64 -p:PublishAot=true -p:MauveAotPublish=true -p:RestoreLockedMode=false -o artifacts/aot
 dotnet publish tests/Mauve.Rpc.Smoke -c Release -r linux-x64 -p:PublishAot=true -p:MauveAotPublish=true -p:RestoreLockedMode=false -o artifacts/smoke-aot
@@ -39,7 +41,9 @@ publishing locally. The AOT publish uses an unlocked, RID-specific restore in
 test run includes a reproducible bounded mutation and random-input fuzz test.
 The smoke host checks actual CLI exchanges over both transports, the generic
 request injection boundary, and a long-running flow, and shuts down its server
-processes. It requires
+processes. It also exercises negotiated interfaces across a separate contract
+assembly, generated DTO codecs, reverse calls, ordered progress and explicit
+cancellation. It requires
 Unix-domain socket support. A native publish alone is not execution evidence.
 
 ## CLI
@@ -192,6 +196,122 @@ CLI; no warnings are suppressed. Native integration remains
 [planned](docs/Requirements/Planned/FEAT-0006-Diagnostic-Cli.md).
 The CLI command intentionally takes no typed arguments, so it requires no object
 serializer. Applications can supply their own serializer or pre-serialized bytes.
+
+## Generated interface bindings
+
+Reference `Mauve.Rpc.Bindings` for typed proxies and implementation dispatch.
+Its package includes the source generator; when using project references, also
+reference `tools/Mauve.Rpc.Generators` with `OutputItemType="Analyzer"` and
+`ReferenceOutputAssembly="false"` in the project defining your contracts.
+The raw runtime does not acquire a CBOR dependency.
+
+```csharp
+using Mauve.Rpc;
+
+[RpcInterface("example.tools", version: 1)]
+public interface ITools
+{
+    Task<int> DoThingAsync(int a, string b, float c, CancellationToken ct);
+    Task<RpcCall<string, int>> BuildAsync(string name, CancellationToken ct);
+}
+
+// Expose an implementation on either established peer:
+session.BindInterface<ITools>(new Tools());
+
+// On the opposite peer:
+ITools tools = await session.QueryInterfaceAsync<ITools>(ct);
+int value = await tools.DoThingAsync(1, "two", 3f, ct);
+```
+
+Every query invokes `/builtin/0/queryinterface`, negotiating the explicit ID,
+positive version and exact generated schema fingerprint. A changed wire schema
+needs a new version, even for additive methods. Namespace, assembly version,
+parameter names and declaration order do not affect compatibility.
+Negotiation is not authorization: binding exposes its method targets directly.
+Only bind implementations that the connected peer is allowed to invoke.
+
+Use the query overload accepting `RpcBindingOptions` to supply authorization,
+26 trace bytes and headers for negotiation and subsequent proxy calls. Options
+are snapshotted. Bindings remain subject to the raw transport's lack of security.
+Install bindings before awaiting outbound queries during session initialization;
+two unfinished initialization callbacks must not mutually await gated queries.
+Application code owns implementation instances and observes session failures.
+Raw handlers continue receiving unrelated requests and cancellation messages.
+
+The generator supports Task/ValueTask methods, primitive numbers, booleans,
+characters, strings, byte arrays, enums, nullable values, arrays and `List<T>`.
+At most one trailing `CancellationToken` is allowed and is never serialized.
+Explicit DTOs use required positive numeric member IDs:
+
+```csharp
+[RpcDataContract]
+public sealed class WorkItem
+{
+    [RpcMember(1)] public int Id { get; init; }
+    [RpcMember(2)] public string? Label { get; init; }
+}
+```
+
+DTOs require accessible parameterless construction and writable/init properties,
+or a supported positional record constructor. Members remain required even when
+nullable. Unsupported shapes, recursive DTOs, generics and overloaded method
+targets fail compilation rather than falling back to reflection.
+Generated codecs reject malformed, duplicate, missing, unknown and trailing
+values. Depth is bounded to 64 and collections to 65,536 entries, also subject
+to the configured payload byte budget. No reflection serializer is used.
+The [binding design](docs/Architecture/ADR-004-Generated-Interface-Bindings.md)
+describes buffering and compatibility tradeoffs.
+
+### Typed long-running calls
+
+```csharp
+await using RpcCall<string, int> call = await tools.BuildAsync("release", ct);
+Task progress = ShowProgressAsync(call.Progress, ct);
+string artifact = await call.Completion.WaitAsync(ct);
+await progress;
+
+// Independently, while the call is active:
+// RpcCancelResult cancel = await call.CancelAsync(ct);
+```
+
+The first await returns after sending, not after remote acknowledgement.
+Read `Progress` concurrently with `Completion`; the sequence permits one
+consumer. Both the raw notification queue and typed progress queue are bounded
+by `NotificationQueueCapacity`. Overflow fails the call, not unrelated flows.
+Completion waits for accepted progress to be decoded and queued, not consumed.
+Disposing a handle stops local observation and discards later progress; it does
+not send cancellation or release a still-active wire flow's capacity.
+
+Receiver implementations create deferred operations, executed and awaited by
+the generated dispatcher rather than launched as background tasks:
+
+```csharp
+public Task<RpcCall<string, int>> BuildAsync(string name, CancellationToken ct)
+{
+    ct.ThrowIfCancellationRequested();
+    return Task.FromResult(RpcCall.Run<string, int>(async context =>
+    {
+        await context.ReportAsync(10);
+        await Task.Delay(100, context.CancellationToken);
+        await context.ReportAsync(100);
+        return name + ".zip";
+    }));
+}
+```
+
+Explicit `CancelAsync` sends a `can`; a valid empty cancel requests cooperative
+receiver cancellation and may receive 201. This does not complete the flow or
+guarantee the work stopped. Observed cancellation ends with status 499, surfaced
+as `RpcRemoteException`. An implementation that ignores cancellation can still
+finish normally. Tokens cancel local waits only; use `Completion.WaitAsync(ct)`
+for a cancelable local completion wait.
+
+Typed non-success responses throw `RpcRemoteException` with `StatusCode`.
+Absent or incompatible interfaces throw `RpcInterfaceNotSupportedException`.
+Implementation errors follow the existing error observer/safe-500 behavior.
+There are no automatic retries, implicit timeouts, durable jobs or reconnects.
+Native verification must execute generated codecs and flows, not merely publish
+an unused dependency.
 
 ## Reading a message
 

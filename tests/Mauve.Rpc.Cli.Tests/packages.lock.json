@@ -165,6 +165,19 @@
           "Mauve.Rpc.Transport": "[1.0.0, )"
         }
       },
+      "mauve.rpc.bindingcontracts": {
+        "type": "Project",
+        "dependencies": {
+          "Mauve.Rpc.Bindings": "[1.0.0, )"
+        }
+      },
+      "mauve.rpc.bindings": {
+        "type": "Project",
+        "dependencies": {
+          "Mauve.Rpc": "[1.0.0, )",
+          "System.Formats.Cbor": "[11.0.1, )"
+        }
+      },
       "mauve.rpc.cli": {
         "type": "Project",
         "dependencies": {
@@ -180,6 +193,7 @@
       "mauve.rpc.smoke": {
         "type": "Project",
         "dependencies": {
+          "Mauve.Rpc.BindingContracts": "[1.0.0, )",
           "Mauve.Rpc.Cli": "[1.0.0, )"
         }
       },
