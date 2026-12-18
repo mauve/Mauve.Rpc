@@ -701,6 +701,7 @@ public class RpcSession : IAsyncDisposable
 
     private async Task RunCancelTrackedAsync(IncomingFlow flow, Message cancellation, CancellationToken cancellationToken)
     {
+        using ActivityScope tracing = ActivityScope.StartServer(flow.Request.TraceParent);
         try
         {
             await RunCancelAsync(flow, cancellation, cancellationToken).ConfigureAwait(false);

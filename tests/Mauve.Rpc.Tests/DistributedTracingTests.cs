@@ -418,6 +418,57 @@ public sealed class DistributedTracingTests
     }
 
     [TestMethod]
+    [DoNotParallelize]
+    [TestProperty("Requirement", "FEAT-0007/FEAT-0007-003")]
+    [TestProperty("Requirement", "FEAT-0007/FEAT-0007-004")]
+    public async Task ReverseRequestFromCancellationCallbackKeepsIncomingTraceContext()
+    {
+        string traceParent = CreateTraceParent();
+        using var lifetime = Lifetime();
+        await using ITransportListener transport = TcpTransport.Listen(new Uri("tcp://127.0.0.1:0/"));
+        await using ITransportConnection connector = await TcpTransport.ConnectAsync(transport.Endpoint, cancellationToken: lifetime.Token);
+        await using ITransportConnection acceptor = await transport.AcceptAsync(lifetime.Token);
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var reverseRequest = new TaskCompletionSource<Message>(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var client = new RpcClient(connector)
+        {
+            OnRequestFlowAsync = (flow, token) =>
+            {
+                reverseRequest.SetResult(flow.Request);
+                return flow.RespondAsync(200, [], [], token);
+            }
+        };
+        RpcSession? server = null;
+        await using (server = new RpcSession(acceptor))
+        {
+            server.OnRequestFlowAsync = async (flow, token) =>
+            {
+                started.SetResult();
+                await release.Task.WaitAsync(token);
+                await flow.RespondAsync(200, [], [], token);
+            };
+            server.OnCancelAsync = async (_, _, respond, token) =>
+            {
+                await Task.Yield();
+                await server.Request("/reverse", "", [], ReadOnlyMemory<byte>.Empty, [], token);
+                await respond(201, [], [], token);
+            };
+
+            RpcRequestFlow flow = await client.StartRequestAsync("/long", "", traceParent, [],
+                ReadOnlyMemory<byte>.Empty, [], null, cancellationToken: lifetime.Token);
+            await started.Task.WaitAsync(lifetime.Token);
+            await flow.CancelAsync(default, [], lifetime.Token);
+
+            Message reverse = await reverseRequest.Task.WaitAsync(lifetime.Token);
+            Assert.AreEqual(ActivityTraceId.CreateFromString(traceParent.AsSpan(3, 32)),
+                ParseTraceParentContext(reverse.TraceParent).TraceId);
+            release.SetResult();
+            await flow.Response.WaitAsync(lifetime.Token);
+        }
+    }
+
+    [TestMethod]
     [TestProperty("Requirement", "FEAT-0007/FEAT-0007-006")]
     public async Task AutomaticTracingDoesNotAddTagsOrChangeHeaders()
     {
