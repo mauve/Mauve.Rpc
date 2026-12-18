@@ -208,6 +208,9 @@ The raw runtime does not acquire a CBOR dependency.
 ```csharp
 using Mauve.Rpc;
 
+using Mauve.Rpc;
+using Mauve.Rpc.Bindings;
+
 [RpcInterface("example.tools", version: 1)]
 public interface ITools
 {

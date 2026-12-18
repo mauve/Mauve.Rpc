@@ -2,7 +2,7 @@ using System.Buffers;
 using System.ComponentModel;
 using Mauve.Rpc.Protocol;
 
-namespace Mauve.Rpc;
+namespace Mauve.Rpc.Bindings;
 
 /// <summary>Shared runtime operations for generated code. No runtime type discovery is performed.</summary>
 [EditorBrowsable(EditorBrowsableState.Never)]

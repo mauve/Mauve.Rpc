@@ -1,7 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
-    <RootNamespace>Mauve.Rpc</RootNamespace>
     <IsAotCompatible>true</IsAotCompatible>
     <Description>NativeAOT-compatible generated interface bindings for Mauve.Rpc.</Description>
   </PropertyGroup>

@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using Mauve.Rpc.Protocol;
 
-namespace Mauve.Rpc;
+namespace Mauve.Rpc.Bindings;
 
 [AttributeUsage(AttributeTargets.Interface)]
 public sealed class RpcInterfaceAttribute(string id, int version = 1) : Attribute

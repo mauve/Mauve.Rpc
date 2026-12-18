@@ -1,3 +1,5 @@
+using Mauve.Rpc.Bindings;
+
 namespace Mauve.Rpc.BindingContracts;
 
 [RpcInterface("mauve.tests.cancellation", version: 1)]

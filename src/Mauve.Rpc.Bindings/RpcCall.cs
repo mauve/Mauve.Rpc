@@ -1,7 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Threading.Channels;
 
-namespace Mauve.Rpc;
+namespace Mauve.Rpc.Bindings;
 
 /// <summary>Creates deferred receiver-side operations for generated dispatch.</summary>
 public static class RpcCall

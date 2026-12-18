@@ -110,8 +110,8 @@ Native execution covers progress and explicit cancellation.
 ## Design
 
 The optional bindings project owns concrete CBOR serialization. The raw runtime
-and protocol remain serializer-neutral. The bindings project's root namespace is
-`Mauve.Rpc`, keeping its extensions and call types alongside the session API.
+and protocol remain serializer-neutral. Binding types and extensions use the
+`Mauve.Rpc.Bindings` namespace. The raw session stays in `Mauve.Rpc`.
 See ADR-005 for payload schemas and lifecycle tradeoffs.
 
 ## Metrics Impact

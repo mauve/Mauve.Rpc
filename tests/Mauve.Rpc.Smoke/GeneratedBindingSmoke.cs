@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using Mauve.Rpc.BindingContracts;
+using Mauve.Rpc.Bindings;
 using Mauve.Rpc.Transport;
 using Mauve.Rpc.Transport.Tcp;
 

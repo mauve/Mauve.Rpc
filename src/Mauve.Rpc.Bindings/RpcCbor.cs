@@ -2,7 +2,7 @@ using System.ComponentModel;
 using System.Formats.Cbor;
 using System.Text;
 
-namespace Mauve.Rpc;
+namespace Mauve.Rpc.Bindings;
 
 /// <summary>Budgeted CBOR writer used by generated codecs.</summary>
 [EditorBrowsable(EditorBrowsableState.Never)]

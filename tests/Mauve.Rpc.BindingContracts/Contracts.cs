@@ -1,4 +1,4 @@
-using Mauve.Rpc;
+using Mauve.Rpc.Bindings;
 
 namespace Mauve.Rpc.BindingContracts;
 

@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using Mauve.Rpc.Protocol;
 
-namespace Mauve.Rpc;
+namespace Mauve.Rpc.Bindings;
 
 /// <summary>Generated interface discovery and exposure on either connected peer.</summary>
 public static class RpcBindings

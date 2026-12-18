@@ -2,6 +2,7 @@ using System.Formats.Cbor;
 using System.Reflection;
 using System.Runtime.Loader;
 using System.Text.RegularExpressions;
+using Mauve.Rpc.Bindings;
 using Mauve.Rpc.Generators;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -21,6 +22,7 @@ public sealed class GeneratorTests
         using System.Threading;
         using System.Threading.Tasks;
         using Mauve.Rpc;
+        using Mauve.Rpc.Bindings;
         """;
 
     [TestMethod]
