@@ -343,6 +343,67 @@ public sealed class DistributedTracingTests
     }
 
     [TestMethod]
+    [DoNotParallelize]
+    [TestProperty("Requirement", "FEAT-0007/FEAT-0007-002")]
+    [TestProperty("Requirement", "FEAT-0007/FEAT-0007-003")]
+    public async Task TypedAutomaticRequestSerializesAndPropagatesTraceContext()
+    {
+        var activities = new ConcurrentQueue<Activity>();
+        using var rpcListener = new ActivityListener
+        {
+            ShouldListenTo = source => source.Name is "Mauve.Rpc",
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+        };
+        rpcListener.ActivityStopped = activities.Enqueue;
+        ActivitySource.AddActivityListener(rpcListener);
+
+        using var ambientSource = new ActivitySource("Mauve.Rpc.Tests.Ambient");
+        using var ambientListener = new ActivityListener
+        {
+            ShouldListenTo = source => source.Name is "Mauve.Rpc.Tests.Ambient",
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+        };
+        ActivitySource.AddActivityListener(ambientListener);
+        using Activity? ambient = ambientSource.StartActivity("ambient");
+        Assert.IsNotNull(ambient);
+
+        using var lifetime = Lifetime();
+        await using ITransportListener listener = TcpTransport.Listen(new Uri("tcp://127.0.0.1:0/"));
+        await using ITransportConnection connector = await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: lifetime.Token);
+        await using ITransportConnection acceptor = await listener.AcceptAsync(lifetime.Token);
+        var serverActivity = new TaskCompletionSource<Activity?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var receivedRequest = new TaskCompletionSource<Message>(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var server = new RpcSession(acceptor)
+        {
+            OnRequestAsync = (request, respond, token) =>
+            {
+                serverActivity.SetResult(Activity.Current);
+                receivedRequest.SetResult(request);
+                return respond(200, [], [], token);
+            }
+        };
+        var serializer = new CountingSerializer();
+        await using var client = new RpcClient(connector, serializer: serializer);
+
+        await client.Request("/typed", "", [], 7, [], lifetime.Token);
+
+        Activity? inbound = await serverActivity.Task.WaitAsync(lifetime.Token);
+        Message request = await receivedRequest.Task.WaitAsync(lifetime.Token);
+        Assert.AreEqual(1, serializer.Calls);
+        Assert.IsNotNull(inbound);
+        (ActivityTraceId traceId, ActivitySpanId spanId) = ParseTraceParent(request.TraceParent);
+        Assert.AreEqual(ambient.TraceId, traceId);
+        Assert.AreEqual(spanId, inbound.ParentSpanId);
+        Assert.AreEqual(ambient.TraceId, inbound.TraceId);
+        await WaitForAsync(
+            () => activities.Any(a => a.Kind == ActivityKind.Client && a.TraceId == ambient.TraceId),
+            lifetime.Token);
+        Activity clientActivity = activities.Single(a => a.Kind == ActivityKind.Client && a.TraceId == ambient.TraceId);
+        Assert.AreEqual(clientActivity.SpanId, spanId);
+        Assert.AreEqual(ambient.SpanId, clientActivity.ParentSpanId);
+    }
+
+    [TestMethod]
     [TestProperty("Requirement", "FEAT-0007/FEAT-0007-006")]
     public async Task AutomaticTracingDoesNotAddTagsOrChangeHeaders()
     {
@@ -381,9 +442,31 @@ public sealed class DistributedTracingTests
         Message request = await received.Task.WaitAsync(lifetime.Token);
         Assert.AreEqual("unchanged", request.Headers["X-Application"]);
         Assert.AreEqual("unchanged", response.Headers["X-Response"]);
+        await WaitForAsync(
+            () => activities.Any(a => a.Kind == ActivityKind.Client) && activities.Any(a => a.Kind == ActivityKind.Server),
+            lifetime.Token);
         foreach (Activity activity in activities)
         {
             Assert.IsEmpty(activity.TagObjects);
+        }
+    }
+
+    private static async Task WaitForAsync(Func<bool> condition, CancellationToken cancellationToken)
+    {
+        while (!condition())
+        {
+            await Task.Delay(10, cancellationToken);
+        }
+    }
+
+    private sealed class CountingSerializer : IArgumentSerializer
+    {
+        internal int Calls { get; private set; }
+
+        public ReadOnlyMemory<byte> Serialize<T>(T value)
+        {
+            Calls++;
+            return new byte[] { 0x07 };
         }
     }
 
