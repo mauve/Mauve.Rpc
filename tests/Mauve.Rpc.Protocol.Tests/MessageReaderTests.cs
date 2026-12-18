@@ -37,7 +37,7 @@ public sealed class MessageReaderTests
     [TestProperty("Requirement", "FEAT-0001/FEAT-0001-017")]
     public void ReadsFixedFieldsAndPayloadsWithoutCopying()
     {
-        byte[] trace = Enumerable.Range(0, 26).Select(i => (byte)i).ToArray();
+        byte[] trace = [.. Enumerable.Range(0, 26).Select(i => (byte)i)];
         byte[] frame = Wire.Frame(
             [("arguments", "cbor", [0xff]), ("file", "", [0, 255])],
             type: "res", status: 0xabcd, trace: trace, authorization: "secret");

@@ -23,3 +23,6 @@ dotnet_diagnostic.MSTEST0049.severity = error
 dotnet_diagnostic.MSTEST0058.severity = error
 dotnet_diagnostic.MSTEST0068.severity = error
 dotnet_diagnostic.MSTEST0086.severity = error
+
+# IDE0305: Simplify collection initialization
+dotnet_diagnostic.IDE0305.severity = error

@@ -280,7 +280,7 @@ public sealed class MessageWriterTests
     [TestProperty("Requirement", "FEAT-0001/FEAT-0001-019")]
     public async Task WritesValidFieldsAndEnforcesHeaderBounds()
     {
-        byte[] trace = Enumerable.Range(0, 26).Select(value => (byte)(255 - value)).ToArray();
+        byte[] trace = [.. Enumerable.Range(0, 26).Select(value => (byte)(255 - value))];
         using var output = new MemoryStream();
         var writer = new MessageWriter(output, Limits);
         await writer.WriteHeaderAsync(Header() with

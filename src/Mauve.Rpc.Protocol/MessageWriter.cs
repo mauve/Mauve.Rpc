@@ -208,8 +208,8 @@ public sealed class MessageWriter
             throw new ArgumentException("Too many payloads.", nameof(header));
         }
 
-        KeyValuePair<string, string>[] headers = header.Headers.ToArray();
-        PayloadDescriptor[] payloads = header.Payloads.ToArray();
+        KeyValuePair<string, string>[] headers = [.. header.Headers];
+        PayloadDescriptor[] payloads = [.. header.Payloads];
         if (headers.Length > byte.MaxValue)
         {
             throw new ArgumentException("Too many custom headers.", nameof(header));

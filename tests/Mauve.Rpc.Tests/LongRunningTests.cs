@@ -81,7 +81,7 @@ public sealed class LongRunningTests
         Message response = await requestFlow.Response.WaitAsync(timeout.Token);
         Assert.AreEqual((ushort)200, response.StatusCode);
         Assert.AreEqual(requestFlow.FlowId, response.FlowId);
-        Assert.AreSequenceEqual(new ushort[] { 0, 0 }, notifications.ToArray());
+        Assert.AreSequenceEqual(new ushort[] { 0, 0 }, [.. notifications]);
     }
 
     [TestMethod]

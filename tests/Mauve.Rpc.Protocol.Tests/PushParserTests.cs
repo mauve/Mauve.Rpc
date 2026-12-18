@@ -41,7 +41,7 @@ public sealed class PushParserTests
     [TestProperty("Requirement", "FEAT-0003/FEAT-0003-003")]
     public void ParsesReusedSingleByteChunksAndBorrowsPayloadMemory()
     {
-        byte[] trace = Enumerable.Range(0, 26).Select(i => (byte)i).ToArray();
+        byte[] trace = [.. Enumerable.Range(0, 26).Select(i => (byte)i)];
         byte[] frame = Wire.Frame([("arguments", "cbor", [9, 8, 7])], trace: trace);
         byte[] reusable = new byte[1];
         int chunks = 0;

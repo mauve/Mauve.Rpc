@@ -260,7 +260,7 @@ public class RpcSession : IAsyncDisposable
                         }
 
                         terminalError ??= new EndOfStreamException("The peer closed the RPC connection.");
-                        finishing = pending.Values.ToArray();
+                        finishing = [.. pending.Values];
                     }
 
                     if (finishing.Length != 0)
@@ -440,7 +440,7 @@ public class RpcSession : IAsyncDisposable
                         RpcRequestFlow[] remaining;
                         lock (sync)
                         {
-                            remaining = pending.Values.ToArray();
+                            remaining = [.. pending.Values];
                         }
 
                         foreach (RpcRequestFlow requestFlow in remaining)

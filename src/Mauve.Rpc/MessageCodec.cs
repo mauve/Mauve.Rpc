@@ -34,5 +34,5 @@ internal static class MessageCodec
     internal static Payload Arguments(ReadOnlyMemory<byte> bytes) => new("arguments", "cbor", new ReadOnlySequence<byte>(bytes));
 
     internal static PayloadDescriptor[] Descriptors(IReadOnlyList<Payload> payloads) =>
-        payloads.Select(payload => new PayloadDescriptor(payload.Name, payload.ContentType)).ToArray();
+        [.. payloads.Select(payload => new PayloadDescriptor(payload.Name, payload.ContentType))];
 }
