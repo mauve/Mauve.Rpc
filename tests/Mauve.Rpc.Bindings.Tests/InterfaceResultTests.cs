@@ -75,7 +75,7 @@ public sealed class InterfaceResultTests
             await counter.NextAsync(1, timeout.Token);
             Assert.Fail("The call must fail after the exporting session ended.");
         }
-        catch (Exception error) when (error is not AssertFailedException)
+        catch (Exception error) when (error is not AssertFailedException && !timeout.IsCancellationRequested)
         {
         }
 

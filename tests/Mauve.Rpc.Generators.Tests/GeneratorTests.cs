@@ -384,9 +384,26 @@ public sealed class GeneratorTests
         Assert.IsEmpty(result[1]);
     }
 
-    private static GeneratorDriverRunResult Generate(string source, out Compilation output, params MetadataReference[] additionalReferences)
+    private static MetadataReference Reference(string source, bool generate)
     {
-        var parse = new CSharpParseOptions(LanguageVersion.Preview);
+        Compilation compilation;
+        if (generate)
+        {
+            Generate(source, out compilation);
+        }
+        else
+        {
+            compilation = CreateCompilation(source, new CSharpParseOptions(LanguageVersion.Preview));
+        }
+
+        var stream = new MemoryStream();
+        Assert.IsTrue(compilation.Emit(stream).Success);
+        stream.Position = 0;
+        return MetadataReference.CreateFromStream(stream);
+    }
+
+    private static CSharpCompilation CreateCompilation(string source, CSharpParseOptions parse, params MetadataReference[] additionalReferences)
+    {
         string[] trusted = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator);
         var references = trusted.Append(typeof(RpcInterfaceAttribute).Assembly.Location)
             .Append(typeof(RpcSession).Assembly.Location)
@@ -394,9 +411,15 @@ public sealed class GeneratorTests
             .Distinct(StringComparer.Ordinal)
             .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path))
             .Concat(additionalReferences);
-        CSharpCompilation compilation = CSharpCompilation.Create("Contract_" + Guid.NewGuid().ToString("N"),
+        return CSharpCompilation.Create("Contract_" + Guid.NewGuid().ToString("N"),
             [CSharpSyntaxTree.ParseText(source, parse)], references,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
+    }
+
+    private static GeneratorDriverRunResult Generate(string source, out Compilation output, params MetadataReference[] additionalReferences)
+    {
+        var parse = new CSharpParseOptions(LanguageVersion.Preview);
+        CSharpCompilation compilation = CreateCompilation(source, parse, additionalReferences);
         GeneratorDriver driver = CSharpGeneratorDriver.Create([new InterfaceGenerator().AsSourceGenerator()], parseOptions: parse);
         driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out output, out _);
         return driver.GetRunResult();
@@ -470,6 +493,36 @@ public sealed class GeneratorTests
         {
             Assert.IsTrue(Generate(Preamble + bad, out _).Diagnostics.Any(d => d.Id == "RPCGEN001"), bad);
         }
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-006")]
+    public void NullableLongRunningInterfaceResultsCompileWithoutWarnings()
+    {
+        string source = Preamble + """
+            [RpcInterface("counter", 1)] public interface ICounter { Task A(); }
+            [RpcInterface("factory", 1)] public interface IFactory {
+                Task<RpcCall<ICounter?, int>> A();
+                Task<RpcCall<ICounter, int>> B();
+            }
+            """;
+        Generate(source, out Compilation output);
+        Diagnostic[] problems = [.. output.GetDiagnostics(TestContext.CancellationToken)
+            .Where(d => d.Severity >= DiagnosticSeverity.Warning)];
+        Assert.IsEmpty(problems, string.Join(Environment.NewLine, problems.Select(d => d.ToString())));
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-006")]
+    public void InterfaceResultsFromAssembliesWithoutGeneratedMetadataAreRejected()
+    {
+        const string Counter = Preamble + "namespace Ext; [RpcInterface(\"counter\", 1)] public interface ICounter { Task A(); }";
+        const string Factory = Preamble + "[RpcInterface(\"factory\", 1)] public interface IFactory { Task<Ext.ICounter> A(); }";
+        GeneratorDriverRunResult missing = Generate(Factory, out _, Reference(Counter, generate: false));
+        Assert.IsTrue(missing.Diagnostics.Any(d => d.Id == "RPCGEN001"));
+        Assert.IsEmpty(missing.GeneratedTrees);
+        Generate(Factory, out Compilation output, Reference(Counter, generate: true));
+        AssertCompiles(output);
     }
 
     [TestMethod]

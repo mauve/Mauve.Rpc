@@ -100,10 +100,16 @@ public static class RpcGenerated
             result => RespondAsync(flow, context, result, writeResult, cancellationToken));
 
     public static Task RunInterfaceAsync<TResult, TProgress>(RpcIncomingRequestFlow flow, RpcBindingContext context,
-        RpcCall<TResult, TProgress> definition, bool nullable, Action<RpcCborWriter, TProgress> writeProgress,
+        RpcCall<TResult, TProgress> definition, Action<RpcCborWriter, TProgress> writeProgress,
         CancellationToken cancellationToken) where TResult : class =>
         RunCoreAsync(flow, context, definition, writeProgress,
-            result => RespondInterfaceAsync(flow, context, result, nullable, cancellationToken));
+            result => RespondInterfaceAsync(flow, context, result, false, cancellationToken));
+
+    public static Task RunNullableInterfaceAsync<TResult, TProgress>(RpcIncomingRequestFlow flow, RpcBindingContext context,
+        RpcCall<TResult?, TProgress> definition, Action<RpcCborWriter, TProgress> writeProgress,
+        CancellationToken cancellationToken) where TResult : class =>
+        RunCoreAsync(flow, context, definition, writeProgress,
+            result => RespondInterfaceAsync(flow, context, result, true, cancellationToken));
 
     private static async Task RunCoreAsync<TResult, TProgress>(RpcIncomingRequestFlow flow, RpcBindingContext context,
         RpcCall<TResult, TProgress> definition, Action<RpcCborWriter, TProgress> writeProgress,

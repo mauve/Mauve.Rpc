@@ -155,8 +155,11 @@ public sealed class InterfaceGenerator : IIncrementalGenerator
             {
                 throw new ContractException("RPC interfaces must contain at least one method.", symbol);
             }
-            generatedName = "RpcBinding_" + Hash(symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)).Substring(0, 24);
+            generatedName = GeneratedName(symbol);
         }
+
+        private static string GeneratedName(INamedTypeSymbol symbol) =>
+            "RpcBinding_" + Hash(symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)).Substring(0, 24);
 
         internal string HintName => generatedName + ".g.cs";
         private static bool IsIdCharacter(char c) => (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c is '.' or '_' or '-';
@@ -260,6 +263,13 @@ public sealed class InterfaceGenerator : IIncrementalGenerator
             if (named.IsGenericType || !Accessible(named))
             {
                 throw new ContractException("RPC interface results must be non-generic and accessible from generated code.", named);
+            }
+
+            // An interface from another assembly must already carry generated metadata; one in this assembly is generated alongside.
+            if (!SymbolEqualityComparer.Default.Equals(named.ContainingAssembly, symbol.ContainingAssembly) &&
+                named.ContainingAssembly.GetTypeByMetadataName("Mauve.Rpc.Generated." + GeneratedName(named)) is null)
+            {
+                throw new ContractException("RPC interface results from another assembly require generated RPC binding metadata in that assembly.", named);
             }
 
             AttributeData attribute = named.GetAttributes().First(a => a.AttributeClass?.ToDisplayString() == "Mauve.Rpc.Bindings.RpcInterfaceAttribute");
@@ -759,8 +769,9 @@ public sealed class InterfaceGenerator : IIncrementalGenerator
                 string flag = interfaceResult.Nullable ? "true" : "false";
                 if (method.Progress is not null)
                 {
-                    output.Append("await global::Mauve.Rpc.Bindings.RpcGenerated.RunInterfaceAsync(flow, context, result, ").Append(flag)
-                        .Append(", Write").Append(method.Progress.Index).AppendLine(", cancellationToken).ConfigureAwait(false);");
+                    string typeArguments = TypeName(interfaceResult.Symbol.WithNullableAnnotation(NullableAnnotation.NotAnnotated)) + ", " + TypeName(method.Progress.Symbol);
+                    output.Append("await global::Mauve.Rpc.Bindings.RpcGenerated.").Append(interfaceResult.Nullable ? "RunNullableInterfaceAsync<" : "RunInterfaceAsync<")
+                        .Append(typeArguments).Append(">(flow, context, result, Write").Append(method.Progress.Index).AppendLine(", cancellationToken).ConfigureAwait(false);");
                 }
                 else
                 {
