@@ -1,0 +1,42 @@
+# Mauve.Rpc
+
+> Mauve.Rpc is a NativeAOT-compatible, bidirectional binary RPC library for .NET 11: a CBOR/multipart message format, a push parser, TCP and Unix-socket transports, a session runtime with distributed tracing, and a source generator for typed interface bindings.
+
+This file is for AI coding agents. Read the rules below before writing or reviewing code that uses Mauve.Rpc. The linked pages describe the same version as this file. A single-file version with full guides, example sources and an API summary is available as [llms-full.txt](https://mauve.github.io/Mauve.Rpc/main/llms-full.txt).
+
+## Rules for correct usage
+
+- Sessions are bidirectional: after the connection is established there is no client/server distinction at the protocol level. Either peer may send requests, so register handlers on both sides when needed (`RpcSession.OnRequestFlowAsync`, `RpcServer.OnSessionAsync`).
+- The first payload of every message must be `arguments` with content type `cbor`; additional payloads follow it. Responses use the same layout.
+- Use the `Request` overload that accepts `arguments` and other payloads for automatic tracing; use `StartRequestAsync` when you need notifications or an explicit trace parent.
+- Cancellation and progress are protocol features: handle `OnCancelAsync` and pass the caller's `CancellationToken`; do not tear down the connection to cancel one request.
+- Raw TCP and Unix-socket transports are unauthenticated and unencrypted. Authenticate and protect them yourself; bind Unix sockets with restrictive filesystem permissions.
+- Typed interfaces use the source generator (`BindInterface<T>`, `QueryInterfaceAsync<T>`). Do not use reflection, `Activator` or runtime proxies; the library is trimming and NativeAOT safe.
+- Feed the push parser incrementally; never assume a read returns one whole message. Respect the configured limits on message, header and payload sizes.
+- Handler exceptions are reported to the peer without leaking internals; observe them locally through `OnError`.
+
+## Docs
+
+- [README](https://mauve.github.io/Mauve.Rpc/main/README.md): overview, build and verification.
+- [Features guide](https://mauve.github.io/Mauve.Rpc/main/FEATURES.md): every capability with runnable examples.
+- [Documentation site](https://mauve.github.io/Mauve.Rpc/main/): rendered guides and API reference.
+
+## Examples
+
+- [01 - Message framing](https://mauve.github.io/Mauve.Rpc/main/examples/01-MessageFraming/README.md)
+- [02 - Incremental parsing](https://mauve.github.io/Mauve.Rpc/main/examples/02-IncrementalParsing/README.md)
+- [03 - Request and response](https://mauve.github.io/Mauve.Rpc/main/examples/03-RequestResponse/README.md)
+- [04 - Bidirectional sessions](https://mauve.github.io/Mauve.Rpc/main/examples/04-Bidirectional/README.md)
+- [05 - Long-running requests](https://mauve.github.io/Mauve.Rpc/main/examples/05-LongRunning/README.md)
+- [06 - Generated interface bindings](https://mauve.github.io/Mauve.Rpc/main/examples/06-GeneratedBindings/README.md)
+- [07 - Distributed tracing](https://mauve.github.io/Mauve.Rpc/main/examples/07-Tracing/README.md)
+- [08 - Unix-domain sockets](https://mauve.github.io/Mauve.Rpc/main/examples/08-UnixSockets/README.md)
+- [09 - Diagnostic CLI](https://mauve.github.io/Mauve.Rpc/main/examples/09-DiagnosticCli/README.md)
+
+## API reference
+
+- [API reference](https://mauve.github.io/Mauve.Rpc/main/api/Mauve.Rpc.RpcSession.html): generated reference for the Mauve.Rpc, Protocol, Transport, Transport.Tcp, Transport.Unix and Bindings assemblies.
+
+## Optional
+
+- [Repository](https://github.com/mauve/Mauve.Rpc): source code, requirements and architecture decisions.

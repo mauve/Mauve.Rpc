@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Class MessageWriterHeader | Mauve.Rpc </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Class MessageWriterHeader | Mauve.Rpc ">
+      
+      <meta name="description" content="Metadata for a message to be written in version 1 format.">
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  <link rel="canonical" href="https://mauve.github.io/Mauve.Rpc/main/api/Mauve.Rpc.Protocol.MessageWriterHeader.html">
+</head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="Mauve.Rpc">
+            Mauve.Rpc
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="Mauve.Rpc.Protocol.MessageWriterHeader">
+
+
+
+  <h1 id="Mauve_Rpc_Protocol_MessageWriterHeader" data-uid="Mauve.Rpc.Protocol.MessageWriterHeader" class="text-break">
+    <span dir="auto">Class MessageWriterHeader</span>
+  
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">Mauve</span>.<a class="xref" href="Mauve.Rpc.html">Rpc</a>.<a class="xref" href="Mauve.Rpc.Protocol.html">Protocol</a></dd></dl>
+  <dl><dt>Assembly</dt><dd>Mauve.Rpc.Protocol.dll</dd></dl>
+  </div>
+
+  <div class="markdown summary"><p>Metadata for a message to be written in version 1 format.</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public sealed record MessageWriterHeader : IEquatable&lt;MessageWriterHeader&gt;</code></pre>
+  </div>
+
+
+
+
+  <dl class="typelist inheritance">
+    <dt>Inheritance</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></div>
+      <div><span class="xref">MessageWriterHeader</span></div>
+    </dd>
+  </dl>
+
+  <dl class="typelist implements">
+    <dt>Implements</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.iequatable-1">IEquatable</a>&lt;<a class="xref" href="Mauve.Rpc.Protocol.MessageWriterHeader.html">MessageWriterHeader</a>&gt;</div>
+    </dd>
+  </dl>
+
+
+  <dl class="typelist inheritedMembers">
+    <dt>Inherited Members</dt>
+    <dd>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gettype">object.GetType()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object-system-object)">object.Equals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.referenceequals">object.ReferenceEquals(object, object)</a>
+    </div>
+  </dd></dl>
+
+
+
+
+
+
+  <h2 class="section" id="constructors">Constructors
+</h2>
+
+
+  <a id="Mauve_Rpc_Protocol_MessageWriterHeader__ctor_" data-uid="Mauve.Rpc.Protocol.MessageWriterHeader.#ctor*" data-overload></a>
+
+  <h3 id="Mauve_Rpc_Protocol_MessageWriterHeader__ctor_Mauve_Rpc_Protocol_MessageType_System_UInt32_System_UInt16_System_UInt16_System_String_System_String_System_String_System_Collections_Generic_IReadOnlyList_System_Collections_Generic_KeyValuePair_System_String_System_String___System_Collections_Generic_IReadOnlyList_Mauve_Rpc_Protocol_PayloadDescriptor__" data-uid="Mauve.Rpc.Protocol.MessageWriterHeader.#ctor(Mauve.Rpc.Protocol.MessageType,System.UInt32,System.UInt16,System.UInt16,System.String,System.String,System.String,System.Collections.Generic.IReadOnlyList{System.Collections.Generic.KeyValuePair{System.String,System.String}},System.Collections.Generic.IReadOnlyList{Mauve.Rpc.Protocol.PayloadDescriptor})">
+    <span dir="auto">MessageWriterHeader(MessageType, uint, ushort, ushort, string, string, string, IReadOnlyList&lt;KeyValuePair&lt;string, string&gt;&gt;, IReadOnlyList&lt;PayloadDescriptor&gt;)</span>
+  
+  </h3>
+
+  <div class="markdown level1 summary"><p>Metadata for a message to be written in version 1 format.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public MessageWriterHeader(MessageType MessageType, uint FlowId, ushort MessageId, ushort StatusCode, string TraceParent, string Target, string Authorization, IReadOnlyList&lt;KeyValuePair&lt;string, string&gt;&gt; Headers, IReadOnlyList&lt;PayloadDescriptor&gt; Payloads)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>MessageType</code> <a class="xref" href="Mauve.Rpc.Protocol.MessageType.html">MessageType</a></dt>
+    <dd><p>The kind of message.</p>
+</dd>
+    <dt><code>FlowId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.uint32">uint</a></dt>
+    <dd><p>Unsigned 32-bit flow identifier associated with the message.</p>
+</dd>
+    <dt><code>MessageId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.uint16">ushort</a></dt>
+    <dd><p>Unsigned 16-bit identifier for correlating messages within a flow.</p>
+</dd>
+    <dt><code>StatusCode</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.uint16">ushort</a></dt>
+    <dd><p>Unsigned status code.</p>
+</dd>
+    <dt><code>TraceParent</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>ASCII traceparent value, or empty when absent.</p>
+</dd>
+    <dt><code>Target</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>Nonempty ASCII target.</p>
+</dd>
+    <dt><code>Authorization</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>ASCII authorization value, possibly empty.</p>
+</dd>
+    <dt><code>Headers</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.keyvaluepair-2">KeyValuePair</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;&gt;</dt>
+    <dd><p>Ordered custom header names and values.</p>
+</dd>
+    <dt><code>Payloads</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="Mauve.Rpc.Protocol.PayloadDescriptor.html">PayloadDescriptor</a>&gt;</dt>
+    <dd><p>Ordered payload descriptors without sizes.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="properties">Properties
+</h2>
+
+
+  <a id="Mauve_Rpc_Protocol_MessageWriterHeader_Authorization_" data-uid="Mauve.Rpc.Protocol.MessageWriterHeader.Authorization*" data-overload></a>
+
+  <h3 id="Mauve_Rpc_Protocol_MessageWriterHeader_Authorization" data-uid="Mauve.Rpc.Protocol.MessageWriterHeader.Authorization">
+    <span dir="auto">Authorization</span>
+  
+  </h3>
+
+  <div class="markdown level1 summary"><p>ASCII authorization value, possibly empty.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public string Authorization { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Mauve_Rpc_Protocol_MessageWriterHeader_FlowId_" data-uid="Mauve.Rpc.Protocol.MessageWriterHeader.FlowId*" data-overload></a>
+
+  <h3 id="Mauve_Rpc_Protocol_MessageWriterHeader_FlowId" data-uid="Mauve.Rpc.Protocol.MessageWriterHeader.FlowId">
+    <span dir="auto">FlowId</span>
+  
+  </h3>
+
+  <div class="markdown level1 summary"><p>Unsigned 32-bit flow identifier associated with the message.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public uint FlowId { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.uint32">uint</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Mauve_Rpc_Protocol_MessageWriterHeader_Headers_" data-uid="Mauve.Rpc.Protocol.MessageWriterHeader.Headers*" data-overload></a>
+
+  <h3 id="Mauve_Rpc_Protocol_MessageWriterHeader_Headers" data-uid="Mauve.Rpc.Protocol.MessageWriterHeader.Headers">
+    <span dir="auto">Headers</span>
+  
+  </h3>
+
+  <div class="markdown level1 summary"><p>Ordered custom header names and values.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IReadOnlyList&lt;KeyValuePair&lt;string, string&gt;&gt; Headers { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.keyvaluepair-2">KeyValuePair</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Mauve_Rpc_Protocol_MessageWriterHeader_MessageId_" data-uid="Mauve.Rpc.Protocol.MessageWriterHeader.MessageId*" data-overload></a>
+
+  <h3 id="Mauve_Rpc_Protocol_MessageWriterHeader_MessageId" data-uid="Mauve.Rpc.Protocol.MessageWriterHeader.MessageId">
+    <span dir="auto">MessageId</span>
+  
+  </h3>
+
+  <div class="markdown level1 summary"><p>Unsigned 16-bit identifier for correlating messages within a flow.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ushort MessageId { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.uint16">ushort</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Mauve_Rpc_Protocol_MessageWriterHeader_MessageType_" data-uid="Mauve.Rpc.Protocol.MessageWriterHeader.MessageType*" data-overload></a>
+
+  <h3 id="Mauve_Rpc_Protocol_MessageWriterHeader_MessageType" data-uid="Mauve.Rpc.Protocol.MessageWriterHeader.MessageType">
+    <span dir="auto">MessageType</span>
+  
+  </h3>
+
+  <div class="markdown level1 summary"><p>The kind of message.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public MessageType MessageType { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Mauve.Rpc.Protocol.MessageType.html">MessageType</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Mauve_Rpc_Protocol_MessageWriterHeader_Payloads_" data-uid="Mauve.Rpc.Protocol.MessageWriterHeader.Payloads*" data-overload></a>
+
+  <h3 id="Mauve_Rpc_Protocol_MessageWriterHeader_Payloads" data-uid="Mauve.Rpc.Protocol.MessageWriterHeader.Payloads">
+    <span dir="auto">Payloads</span>
+  
+  </h3>
+
+  <div class="markdown level1 summary"><p>Ordered payload descriptors without sizes.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public IReadOnlyList&lt;PayloadDescriptor&gt; Payloads { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="Mauve.Rpc.Protocol.PayloadDescriptor.html">PayloadDescriptor</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Mauve_Rpc_Protocol_MessageWriterHeader_StatusCode_" data-uid="Mauve.Rpc.Protocol.MessageWriterHeader.StatusCode*" data-overload></a>
+
+  <h3 id="Mauve_Rpc_Protocol_MessageWriterHeader_StatusCode" data-uid="Mauve.Rpc.Protocol.MessageWriterHeader.StatusCode">
+    <span dir="auto">StatusCode</span>
+  
+  </h3>
+
+  <div class="markdown level1 summary"><p>Unsigned status code.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ushort StatusCode { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.uint16">ushort</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Mauve_Rpc_Protocol_MessageWriterHeader_Target_" data-uid="Mauve.Rpc.Protocol.MessageWriterHeader.Target*" data-overload></a>
+
+  <h3 id="Mauve_Rpc_Protocol_MessageWriterHeader_Target" data-uid="Mauve.Rpc.Protocol.MessageWriterHeader.Target">
+    <span dir="auto">Target</span>
+  
+  </h3>
+
+  <div class="markdown level1 summary"><p>Nonempty ASCII target.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public string Target { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Mauve_Rpc_Protocol_MessageWriterHeader_TraceParent_" data-uid="Mauve.Rpc.Protocol.MessageWriterHeader.TraceParent*" data-overload></a>
+
+  <h3 id="Mauve_Rpc_Protocol_MessageWriterHeader_TraceParent" data-uid="Mauve.Rpc.Protocol.MessageWriterHeader.TraceParent">
+    <span dir="auto">TraceParent</span>
+  
+  </h3>
+
+  <div class="markdown level1 summary"><p>ASCII traceparent value, or empty when absent.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public string TraceParent { get; init; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="Mauve_Rpc_Protocol_MessageWriterHeader_Deconstruct_" data-uid="Mauve.Rpc.Protocol.MessageWriterHeader.Deconstruct*" data-overload></a>
+
+  <h3 id="Mauve_Rpc_Protocol_MessageWriterHeader_Deconstruct_Mauve_Rpc_Protocol_MessageType__System_UInt32__System_UInt16__System_UInt16__System_String__System_String__System_String__System_Collections_Generic_IReadOnlyList_System_Collections_Generic_KeyValuePair_System_String_System_String____System_Collections_Generic_IReadOnlyList_Mauve_Rpc_Protocol_PayloadDescriptor___" data-uid="Mauve.Rpc.Protocol.MessageWriterHeader.Deconstruct(Mauve.Rpc.Protocol.MessageType@,System.UInt32@,System.UInt16@,System.UInt16@,System.String@,System.String@,System.String@,System.Collections.Generic.IReadOnlyList{System.Collections.Generic.KeyValuePair{System.String,System.String}}@,System.Collections.Generic.IReadOnlyList{Mauve.Rpc.Protocol.PayloadDescriptor}@)">
+    <span dir="auto">Deconstruct(out MessageType, out uint, out ushort, out ushort, out string, out string, out string, out IReadOnlyList&lt;KeyValuePair&lt;string, string&gt;&gt;, out IReadOnlyList&lt;PayloadDescriptor&gt;)</span>
+  
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void Deconstruct(out MessageType MessageType, out uint FlowId, out ushort MessageId, out ushort StatusCode, out string TraceParent, out string Target, out string Authorization, out IReadOnlyList&lt;KeyValuePair&lt;string, string&gt;&gt; Headers, out IReadOnlyList&lt;PayloadDescriptor&gt; Payloads)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>MessageType</code> <a class="xref" href="Mauve.Rpc.Protocol.MessageType.html">MessageType</a></dt>
+    <dd></dd>
+    <dt><code>FlowId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.uint32">uint</a></dt>
+    <dd></dd>
+    <dt><code>MessageId</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.uint16">ushort</a></dt>
+    <dd></dd>
+    <dt><code>StatusCode</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.uint16">ushort</a></dt>
+    <dd></dd>
+    <dt><code>TraceParent</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>Target</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>Authorization</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>Headers</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.keyvaluepair-2">KeyValuePair</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;&gt;</dt>
+    <dd></dd>
+    <dt><code>Payloads</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="Mauve.Rpc.Protocol.PayloadDescriptor.html">PayloadDescriptor</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Mauve_Rpc_Protocol_MessageWriterHeader_Equals_" data-uid="Mauve.Rpc.Protocol.MessageWriterHeader.Equals*" data-overload></a>
+
+  <h3 id="Mauve_Rpc_Protocol_MessageWriterHeader_Equals_Mauve_Rpc_Protocol_MessageWriterHeader_" data-uid="Mauve.Rpc.Protocol.MessageWriterHeader.Equals(Mauve.Rpc.Protocol.MessageWriterHeader)">
+    <span dir="auto">Equals(MessageWriterHeader?)</span>
+  
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool Equals(MessageWriterHeader? other)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>other</code> <a class="xref" href="Mauve.Rpc.Protocol.MessageWriterHeader.html">MessageWriterHeader</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Mauve_Rpc_Protocol_MessageWriterHeader_Equals_" data-uid="Mauve.Rpc.Protocol.MessageWriterHeader.Equals*" data-overload></a>
+
+  <h3 id="Mauve_Rpc_Protocol_MessageWriterHeader_Equals_System_Object_" data-uid="Mauve.Rpc.Protocol.MessageWriterHeader.Equals(System.Object)">
+    <span dir="auto">Equals(object?)</span>
+  
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override bool Equals(object? obj)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>obj</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Mauve_Rpc_Protocol_MessageWriterHeader_GetHashCode_" data-uid="Mauve.Rpc.Protocol.MessageWriterHeader.GetHashCode*" data-overload></a>
+
+  <h3 id="Mauve_Rpc_Protocol_MessageWriterHeader_GetHashCode" data-uid="Mauve.Rpc.Protocol.MessageWriterHeader.GetHashCode">
+    <span dir="auto">GetHashCode()</span>
+  
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override int GetHashCode()</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Mauve_Rpc_Protocol_MessageWriterHeader_ToString_" data-uid="Mauve.Rpc.Protocol.MessageWriterHeader.ToString*" data-overload></a>
+
+  <h3 id="Mauve_Rpc_Protocol_MessageWriterHeader_ToString" data-uid="Mauve.Rpc.Protocol.MessageWriterHeader.ToString">
+    <span dir="auto">ToString()</span>
+  
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override string ToString()</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="operators">Operators
+</h2>
+
+
+  <a id="Mauve_Rpc_Protocol_MessageWriterHeader_op_Equality_" data-uid="Mauve.Rpc.Protocol.MessageWriterHeader.op_Equality*" data-overload></a>
+
+  <h3 id="Mauve_Rpc_Protocol_MessageWriterHeader_op_Equality_Mauve_Rpc_Protocol_MessageWriterHeader_Mauve_Rpc_Protocol_MessageWriterHeader_" data-uid="Mauve.Rpc.Protocol.MessageWriterHeader.op_Equality(Mauve.Rpc.Protocol.MessageWriterHeader,Mauve.Rpc.Protocol.MessageWriterHeader)">
+    <span dir="auto">operator ==(MessageWriterHeader?, MessageWriterHeader?)</span>
+  
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static bool operator ==(MessageWriterHeader? left, MessageWriterHeader? right)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>left</code> <a class="xref" href="Mauve.Rpc.Protocol.MessageWriterHeader.html">MessageWriterHeader</a></dt>
+    <dd></dd>
+    <dt><code>right</code> <a class="xref" href="Mauve.Rpc.Protocol.MessageWriterHeader.html">MessageWriterHeader</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Mauve_Rpc_Protocol_MessageWriterHeader_op_Inequality_" data-uid="Mauve.Rpc.Protocol.MessageWriterHeader.op_Inequality*" data-overload></a>
+
+  <h3 id="Mauve_Rpc_Protocol_MessageWriterHeader_op_Inequality_Mauve_Rpc_Protocol_MessageWriterHeader_Mauve_Rpc_Protocol_MessageWriterHeader_" data-uid="Mauve.Rpc.Protocol.MessageWriterHeader.op_Inequality(Mauve.Rpc.Protocol.MessageWriterHeader,Mauve.Rpc.Protocol.MessageWriterHeader)">
+    <span dir="auto">operator !=(MessageWriterHeader?, MessageWriterHeader?)</span>
+  
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static bool operator !=(MessageWriterHeader? left, MessageWriterHeader? right)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>left</code> <a class="xref" href="Mauve.Rpc.Protocol.MessageWriterHeader.html">MessageWriterHeader</a></dt>
+    <dd></dd>
+    <dt><code>right</code> <a class="xref" href="Mauve.Rpc.Protocol.MessageWriterHeader.html">MessageWriterHeader</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+</article>
+
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          Mauve.Rpc documentation
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

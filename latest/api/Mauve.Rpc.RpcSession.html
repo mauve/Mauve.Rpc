@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Class RpcSession | Mauve.Rpc </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Class RpcSession | Mauve.Rpc ">
+      
+      <meta name="description" content="Owns a bidirectional connection with concurrent requests in both directions.">
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  <link rel="canonical" href="https://mauve.github.io/Mauve.Rpc/main/api/Mauve.Rpc.RpcSession.html">
+</head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="Mauve.Rpc">
+            Mauve.Rpc
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="Mauve.Rpc.RpcSession">
+
+
+
+  <h1 id="Mauve_Rpc_RpcSession" data-uid="Mauve.Rpc.RpcSession" class="text-break">
+    <span dir="auto">Class RpcSession</span>
+  
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">Mauve</span>.<a class="xref" href="Mauve.Rpc.html">Rpc</a></dd></dl>
+  <dl><dt>Assembly</dt><dd>Mauve.Rpc.dll</dd></dl>
+  </div>
+
+  <div class="markdown summary"><p>Owns a bidirectional connection with concurrent requests in both directions.</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public class RpcSession : IAsyncDisposable</code></pre>
+  </div>
+
+
+
+
+  <dl class="typelist inheritance">
+    <dt>Inheritance</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></div>
+      <div><span class="xref">RpcSession</span></div>
+    </dd>
+  </dl>
+
+  <dl class="typelist implements">
+    <dt>Implements</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.iasyncdisposable">IAsyncDisposable</a></div>
+    </dd>
+  </dl>
+
+  <dl class="typelist derived">
+    <dt>Derived</dt>
+    <dd>
+      <div><a class="xref" href="Mauve.Rpc.RpcClient.html">RpcClient</a></div>
+    </dd>
+  </dl>
+
+  <dl class="typelist inheritedMembers">
+    <dt>Inherited Members</dt>
+    <dd>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gettype">object.GetType()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.memberwiseclone">object.MemberwiseClone()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.tostring">object.ToString()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object)">object.Equals(object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object-system-object)">object.Equals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.referenceequals">object.ReferenceEquals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gethashcode">object.GetHashCode()</a>
+    </div>
+  </dd></dl>
+
+
+
+
+  <h2 id="Mauve_Rpc_RpcSession_remarks">Remarks</h2>
+  <div class="markdown level0 remarks"><p>Requests and responses have separate correlation spaces, so both peers may use the same ID.
+Returned messages retain owned frame memory after disposal. Keep send buffers unchanged until
+transmission completes. A canceled sent request occupies capacity until reply or disconnect.</p>
+</div>
+
+
+  <h2 class="section" id="constructors">Constructors
+</h2>
+
+
+  <a id="Mauve_Rpc_RpcSession__ctor_" data-uid="Mauve.Rpc.RpcSession.#ctor*" data-overload></a>
+
+  <h3 id="Mauve_Rpc_RpcSession__ctor_Mauve_Rpc_Transport_ITransportConnection_Mauve_Rpc_RpcOptions_Mauve_Rpc_IArgumentSerializer_Mauve_Rpc_RpcRequestFlowHandlerAsync_System_Action_System_Exception__System_Func_Mauve_Rpc_Protocol_Message_Mauve_Rpc_Protocol_Message_Mauve_Rpc_RpcRespondAsync_System_Threading_CancellationToken_System_Threading_Tasks_Task__" data-uid="Mauve.Rpc.RpcSession.#ctor(Mauve.Rpc.Transport.ITransportConnection,Mauve.Rpc.RpcOptions,Mauve.Rpc.IArgumentSerializer,Mauve.Rpc.RpcRequestFlowHandlerAsync,System.Action{System.Exception},System.Func{Mauve.Rpc.Protocol.Message,Mauve.Rpc.Protocol.Message,Mauve.Rpc.RpcRespondAsync,System.Threading.CancellationToken,System.Threading.Tasks.Task})">
+    <span dir="auto">RpcSession(ITransportConnection, RpcOptions?, IArgumentSerializer?, RpcRequestFlowHandlerAsync?, Action&lt;Exception&gt;?, Func&lt;Message, Message, RpcRespondAsync, CancellationToken, Task&gt;?)</span>
+  
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public RpcSession(ITransportConnection connection, RpcOptions? options = null, IArgumentSerializer? serializer = null, RpcRequestFlowHandlerAsync? onRequestFlowAsync = null, Action&lt;Exception&gt;? onError = null, Func&lt;Message, Message, RpcRespondAsync, CancellationToken, Task&gt;? onCancelAsync = null)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>connection</code> <a class="xref" href="Mauve.Rpc.Transport.ITransportConnection.html">ITransportConnection</a></dt>
+    <dd></dd>
+    <dt><code>options</code> <a class="xref" href="Mauve.Rpc.RpcOptions.html">RpcOptions</a></dt>
+    <dd></dd>
+    <dt><code>serializer</code> <a class="xref" href="Mauve.Rpc.IArgumentSerializer.html">IArgumentSerializer</a></dt>
+    <dd></dd>
+    <dt><code>onRequestFlowAsync</code> <a class="xref" href="Mauve.Rpc.RpcRequestFlowHandlerAsync.html">RpcRequestFlowHandlerAsync</a></dt>
+    <dd></dd>
+    <dt><code>onError</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.action-1">Action</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.exception">Exception</a>&gt;</dt>
+    <dd></dd>
+    <dt><code>onCancelAsync</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.func-5">Func</a>&lt;<a class="xref" href="Mauve.Rpc.Protocol.Message.html">Message</a>, <a class="xref" href="Mauve.Rpc.Protocol.Message.html">Message</a>, <a class="xref" href="Mauve.Rpc.RpcRespondAsync.html">RpcRespondAsync</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task">Task</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="properties">Properties
+</h2>
+
+
+  <a id="Mauve_Rpc_RpcSession_Completion_" data-uid="Mauve.Rpc.RpcSession.Completion*" data-overload></a>
+
+  <h3 id="Mauve_Rpc_RpcSession_Completion" data-uid="Mauve.Rpc.RpcSession.Completion">
+    <span dir="auto">Completion</span>
+  
+  </h3>
+
+  <div class="markdown level1 summary"><p>Completes on clean idle EOF or shutdown; faults on protocol, I/O, or pending-request disconnect failures.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Task Completion { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task">Task</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Mauve_Rpc_RpcSession_OnCancelAsync_" data-uid="Mauve.Rpc.RpcSession.OnCancelAsync*" data-overload></a>
+
+  <h3 id="Mauve_Rpc_RpcSession_OnCancelAsync" data-uid="Mauve.Rpc.RpcSession.OnCancelAsync">
+    <span dir="auto">OnCancelAsync</span>
+  
+  </h3>
+
+  <div class="markdown level1 summary"><p>Handles cancellation requests for active incoming flows.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Func&lt;Message, Message, RpcRespondAsync, CancellationToken, Task&gt;? OnCancelAsync { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.func-5">Func</a>&lt;<a class="xref" href="Mauve.Rpc.Protocol.Message.html">Message</a>, <a class="xref" href="Mauve.Rpc.Protocol.Message.html">Message</a>, <a class="xref" href="Mauve.Rpc.RpcRespondAsync.html">RpcRespondAsync</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task">Task</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="Mauve_Rpc_RpcSession_OnCancelAsync_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>The response delegate is optional and accepts status 201 or 300 through 499.</p>
+</div>
+
+
+
+
+  <a id="Mauve_Rpc_RpcSession_OnError_" data-uid="Mauve.Rpc.RpcSession.OnError*" data-overload></a>
+
+  <h3 id="Mauve_Rpc_RpcSession_OnError" data-uid="Mauve.Rpc.RpcSession.OnError">
+    <span dir="auto">OnError</span>
+  
+  </h3>
+
+  <div class="markdown level1 summary"><p>Reports application handler failures. Without an observer, failures fault the session.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Action&lt;Exception&gt;? OnError { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.action-1">Action</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.exception">Exception</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Mauve_Rpc_RpcSession_OnRequestFlowAsync_" data-uid="Mauve.Rpc.RpcSession.OnRequestFlowAsync*" data-overload></a>
+
+  <h3 id="Mauve_Rpc_RpcSession_OnRequestFlowAsync" data-uid="Mauve.Rpc.RpcSession.OnRequestFlowAsync">
+    <span dir="auto">OnRequestFlowAsync</span>
+  
+  </h3>
+
+  <div class="markdown level1 summary"><p>Handles every incoming request, optionally sending notifications before its final response.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public RpcRequestFlowHandlerAsync? OnRequestFlowAsync { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Mauve.Rpc.RpcRequestFlowHandlerAsync.html">RpcRequestFlowHandlerAsync</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="Mauve_Rpc_RpcSession_DisposeAsync_" data-uid="Mauve.Rpc.RpcSession.DisposeAsync*" data-overload></a>
+
+  <h3 id="Mauve_Rpc_RpcSession_DisposeAsync" data-uid="Mauve.Rpc.RpcSession.DisposeAsync">
+    <span dir="auto">DisposeAsync()</span>
+  
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ValueTask DisposeAsync()</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask">ValueTask</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Mauve_Rpc_RpcSession_Request_" data-uid="Mauve.Rpc.RpcSession.Request*" data-overload></a>
+
+  <h3 id="Mauve_Rpc_RpcSession_Request_System_String_System_String_System_Collections_Generic_IReadOnlyList_System_Collections_Generic_KeyValuePair_System_String_System_String___System_ReadOnlyMemory_System_Byte__System_Collections_Generic_List_Mauve_Rpc_Protocol_Payload__System_Threading_CancellationToken_" data-uid="Mauve.Rpc.RpcSession.Request(System.String,System.String,System.Collections.Generic.IReadOnlyList{System.Collections.Generic.KeyValuePair{System.String,System.String}},System.ReadOnlyMemory{System.Byte},System.Collections.Generic.List{Mauve.Rpc.Protocol.Payload},System.Threading.CancellationToken)">
+    <span dir="auto">Request(string, string, IReadOnlyList&lt;KeyValuePair&lt;string, string&gt;&gt;, ReadOnlyMemory&lt;byte&gt;, List&lt;Payload&gt;, CancellationToken)</span>
+  
+  </h3>
+
+  <div class="markdown level1 summary"><p>Sends raw CBOR arguments and automatically propagates W3C trace context.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Task&lt;Message&gt; Request(string target, string authorization, IReadOnlyList&lt;KeyValuePair&lt;string, string&gt;&gt; headers, ReadOnlyMemory&lt;byte&gt; arguments, List&lt;Payload&gt; otherPayloads, CancellationToken cancellationToken)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>target</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>authorization</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>headers</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.keyvaluepair-2">KeyValuePair</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;&gt;</dt>
+    <dd></dd>
+    <dt><code>arguments</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.readonlymemory-1">ReadOnlyMemory</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.byte">byte</a>&gt;</dt>
+    <dd></dd>
+    <dt><code>otherPayloads</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1">List</a>&lt;<a class="xref" href="Mauve.Rpc.Protocol.Payload.html">Payload</a>&gt;</dt>
+    <dd></dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="Mauve.Rpc.Protocol.Message.html">Message</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Mauve_Rpc_RpcSession_Request_" data-uid="Mauve.Rpc.RpcSession.Request*" data-overload></a>
+
+  <h3 id="Mauve_Rpc_RpcSession_Request_System_String_System_String_System_String_System_Collections_Generic_IReadOnlyList_System_Collections_Generic_KeyValuePair_System_String_System_String___System_ReadOnlyMemory_System_Byte__System_Collections_Generic_List_Mauve_Rpc_Protocol_Payload__System_Threading_CancellationToken_" data-uid="Mauve.Rpc.RpcSession.Request(System.String,System.String,System.String,System.Collections.Generic.IReadOnlyList{System.Collections.Generic.KeyValuePair{System.String,System.String}},System.ReadOnlyMemory{System.Byte},System.Collections.Generic.List{Mauve.Rpc.Protocol.Payload},System.Threading.CancellationToken)">
+    <span dir="auto">Request(string, string, string, IReadOnlyList&lt;KeyValuePair&lt;string, string&gt;&gt;, ReadOnlyMemory&lt;byte&gt;, List&lt;Payload&gt;, CancellationToken)</span>
+  
+  </h3>
+
+  <div class="markdown level1 summary"><p>Sends raw CBOR arguments without decoding them; empty means omitted arguments.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Task&lt;Message&gt; Request(string target, string authorization, string traceParent, IReadOnlyList&lt;KeyValuePair&lt;string, string&gt;&gt; headers, ReadOnlyMemory&lt;byte&gt; arguments, List&lt;Payload&gt; otherPayloads, CancellationToken cancellationToken)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>target</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>authorization</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>traceParent</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>headers</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.keyvaluepair-2">KeyValuePair</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;&gt;</dt>
+    <dd></dd>
+    <dt><code>arguments</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.readonlymemory-1">ReadOnlyMemory</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.byte">byte</a>&gt;</dt>
+    <dd></dd>
+    <dt><code>otherPayloads</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1">List</a>&lt;<a class="xref" href="Mauve.Rpc.Protocol.Payload.html">Payload</a>&gt;</dt>
+    <dd></dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="Mauve.Rpc.Protocol.Message.html">Message</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="Mauve_Rpc_RpcSession_Request_System_String_System_String_System_String_System_Collections_Generic_IReadOnlyList_System_Collections_Generic_KeyValuePair_System_String_System_String___System_ReadOnlyMemory_System_Byte__System_Collections_Generic_List_Mauve_Rpc_Protocol_Payload__System_Threading_CancellationToken__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>Requests may also be sent during server session initialization.</p>
+</div>
+
+
+
+
+  <a id="Mauve_Rpc_RpcSession_Request_" data-uid="Mauve.Rpc.RpcSession.Request*" data-overload></a>
+
+  <h3 id="Mauve_Rpc_RpcSession_Request__1_System_String_System_String_System_Collections_Generic_IReadOnlyList_System_Collections_Generic_KeyValuePair_System_String_System_String_____0_System_Collections_Generic_List_Mauve_Rpc_Protocol_Payload__System_Threading_CancellationToken_" data-uid="Mauve.Rpc.RpcSession.Request``1(System.String,System.String,System.Collections.Generic.IReadOnlyList{System.Collections.Generic.KeyValuePair{System.String,System.String}},``0,System.Collections.Generic.List{Mauve.Rpc.Protocol.Payload},System.Threading.CancellationToken)">
+    <span dir="auto">Request&lt;T&gt;(string, string, IReadOnlyList&lt;KeyValuePair&lt;string, string&gt;&gt;, T?, List&lt;Payload&gt;, CancellationToken)</span>
+  
+  </h3>
+
+  <div class="markdown level1 summary"><p>Serializes typed arguments and automatically propagates W3C trace context.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Task&lt;Message&gt; Request&lt;T&gt;(string target, string authorization, IReadOnlyList&lt;KeyValuePair&lt;string, string&gt;&gt; headers, T? arguments, List&lt;Payload&gt; otherPayloads, CancellationToken cancellationToken)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>target</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>authorization</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>headers</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.keyvaluepair-2">KeyValuePair</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;&gt;</dt>
+    <dd></dd>
+    <dt><code>arguments</code> <span class="xref">T</span></dt>
+    <dd></dd>
+    <dt><code>otherPayloads</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1">List</a>&lt;<a class="xref" href="Mauve.Rpc.Protocol.Payload.html">Payload</a>&gt;</dt>
+    <dd></dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="Mauve.Rpc.Protocol.Message.html">Message</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Type Parameters</h4>
+  <dl class="parameters">
+    <dt><code>T</code></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+  <a id="Mauve_Rpc_RpcSession_Request_" data-uid="Mauve.Rpc.RpcSession.Request*" data-overload></a>
+
+  <h3 id="Mauve_Rpc_RpcSession_Request__1_System_String_System_String_System_String_System_Collections_Generic_IReadOnlyList_System_Collections_Generic_KeyValuePair_System_String_System_String_____0_System_Collections_Generic_List_Mauve_Rpc_Protocol_Payload__System_Threading_CancellationToken_" data-uid="Mauve.Rpc.RpcSession.Request``1(System.String,System.String,System.String,System.Collections.Generic.IReadOnlyList{System.Collections.Generic.KeyValuePair{System.String,System.String}},``0,System.Collections.Generic.List{Mauve.Rpc.Protocol.Payload},System.Threading.CancellationToken)">
+    <span dir="auto">Request&lt;T&gt;(string, string, string, IReadOnlyList&lt;KeyValuePair&lt;string, string&gt;&gt;, T?, List&lt;Payload&gt;, CancellationToken)</span>
+  
+  </h3>
+
+  <div class="markdown level1 summary"><p>Serializes typed arguments using the application-supplied serializer.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Task&lt;Message&gt; Request&lt;T&gt;(string target, string authorization, string traceParent, IReadOnlyList&lt;KeyValuePair&lt;string, string&gt;&gt; headers, T? arguments, List&lt;Payload&gt; otherPayloads, CancellationToken cancellationToken)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>target</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>authorization</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>traceParent</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>headers</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.keyvaluepair-2">KeyValuePair</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;&gt;</dt>
+    <dd></dd>
+    <dt><code>arguments</code> <span class="xref">T</span></dt>
+    <dd></dd>
+    <dt><code>otherPayloads</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1">List</a>&lt;<a class="xref" href="Mauve.Rpc.Protocol.Payload.html">Payload</a>&gt;</dt>
+    <dd></dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="Mauve.Rpc.Protocol.Message.html">Message</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Type Parameters</h4>
+  <dl class="parameters">
+    <dt><code>T</code></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+  <a id="Mauve_Rpc_RpcSession_StartRequestAsync_" data-uid="Mauve.Rpc.RpcSession.StartRequestAsync*" data-overload></a>
+
+  <h3 id="Mauve_Rpc_RpcSession_StartRequestAsync_System_String_System_String_System_String_System_Collections_Generic_IReadOnlyList_System_Collections_Generic_KeyValuePair_System_String_System_String___System_ReadOnlyMemory_System_Byte__System_Collections_Generic_List_Mauve_Rpc_Protocol_Payload__System_Func_Mauve_Rpc_Protocol_Message_System_Threading_CancellationToken_System_Threading_Tasks_Task__Mauve_Rpc_RpcNotificationOverflowPolicy_System_Threading_CancellationToken_" data-uid="Mauve.Rpc.RpcSession.StartRequestAsync(System.String,System.String,System.String,System.Collections.Generic.IReadOnlyList{System.Collections.Generic.KeyValuePair{System.String,System.String}},System.ReadOnlyMemory{System.Byte},System.Collections.Generic.List{Mauve.Rpc.Protocol.Payload},System.Func{Mauve.Rpc.Protocol.Message,System.Threading.CancellationToken,System.Threading.Tasks.Task},Mauve.Rpc.RpcNotificationOverflowPolicy,System.Threading.CancellationToken)">
+    <span dir="auto">StartRequestAsync(string, string, string, IReadOnlyList&lt;KeyValuePair&lt;string, string&gt;&gt;, ReadOnlyMemory&lt;byte&gt;, List&lt;Payload&gt;, Func&lt;Message, CancellationToken, Task&gt;?, RpcNotificationOverflowPolicy, CancellationToken)</span>
+  
+  </h3>
+
+  <div class="markdown level1 summary"><p>Starts a flow whose notifications are delivered in wire order without blocking the receive loop.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Task&lt;RpcRequestFlow&gt; StartRequestAsync(string target, string authorization, string traceParent, IReadOnlyList&lt;KeyValuePair&lt;string, string&gt;&gt; headers, ReadOnlyMemory&lt;byte&gt; arguments, List&lt;Payload&gt; otherPayloads, Func&lt;Message, CancellationToken, Task&gt;? onNotification, RpcNotificationOverflowPolicy overflow = RpcNotificationOverflowPolicy.FailFlow, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>target</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>authorization</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>traceParent</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>headers</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlylist-1">IReadOnlyList</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.keyvaluepair-2">KeyValuePair</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;&gt;</dt>
+    <dd></dd>
+    <dt><code>arguments</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.readonlymemory-1">ReadOnlyMemory</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.byte">byte</a>&gt;</dt>
+    <dd></dd>
+    <dt><code>otherPayloads</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1">List</a>&lt;<a class="xref" href="Mauve.Rpc.Protocol.Payload.html">Payload</a>&gt;</dt>
+    <dd></dd>
+    <dt><code>onNotification</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.func-3">Func</a>&lt;<a class="xref" href="Mauve.Rpc.Protocol.Message.html">Message</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task">Task</a>&gt;</dt>
+    <dd></dd>
+    <dt><code>overflow</code> <a class="xref" href="Mauve.Rpc.RpcNotificationOverflowPolicy.html">RpcNotificationOverflowPolicy</a></dt>
+    <dd></dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="Mauve.Rpc.RpcRequestFlow.html">RpcRequestFlow</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+</article>
+
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          Mauve.Rpc documentation
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
