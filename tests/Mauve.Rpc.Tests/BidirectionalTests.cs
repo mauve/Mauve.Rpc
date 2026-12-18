@@ -31,7 +31,7 @@ public sealed class BidirectionalTests
             {
                 session.OnRequestFlowAsync = (flow, cancellation) =>
                     flow.RespondAsync(200, flow.Request.Payloads, [], cancellation);
-                Message response = await session.Request("/from-acceptor", "", new byte[26], [], (byte)2, [], token);
+                Message response = await session.Request("/from-acceptor", "", "", [], (byte)2, [], token);
                 reverseResponse.SetResult(response);
             }
         };
@@ -46,7 +46,7 @@ public sealed class BidirectionalTests
             },
             onError: errors.Enqueue))
         {
-            Task<Message> forward = client.Request("/from-connector", "", new byte[26], [], (byte)1, [], lifetime.Token);
+            Task<Message> forward = client.Request("/from-connector", "", "", [], (byte)1, [], lifetime.Token);
             Message request = await inbound.Task.WaitAsync(lifetime.Token);
             Assert.AreEqual(1u, request.FlowId);
             Assert.IsFalse(forward.IsCompleted);
@@ -200,7 +200,7 @@ public sealed class BidirectionalTests
         using var output = new MemoryStream();
         var writer = new MessageWriter(output, new RpcOptions().MessageLimits);
         await writer.WriteHeaderAsync(new(type, id, 0,
-            type == MessageType.Request ? (ushort)0 : (ushort)200, new byte[26], "/test", "", [], []), token);
+            type == MessageType.Request ? (ushort)0 : (ushort)200, "", "/test", "", [], []), token);
         writer.Complete();
         await connection.SendAsync(output.ToArray(), token);
     }
@@ -235,7 +235,7 @@ public sealed class BidirectionalTests
     }
 
     private static Task<Message> Request(RpcSession session, string target, byte argument, CancellationToken cancellationToken) =>
-        session.Request(target, "", new byte[26], [], new ReadOnlyMemory<byte>(new byte[] { argument }), [], cancellationToken);
+        session.Request(target, "", "", [], new ReadOnlyMemory<byte>(new byte[] { argument }), [], cancellationToken);
 
     private CancellationTokenSource Lifetime()
     {

@@ -25,12 +25,17 @@ Non-null typed arguments without a serializer MUST fail before sending. Null
 typed arguments and empty raw bytes MUST produce an empty first
 `arguments`/`cbor` payload. Other payloads MUST retain their order.
 The runtime MUST NOT decode argument contents or depend on Dahomey.Cbor.
+Request APIs MUST accept an explicit traceparent string. An empty string MUST
+represent absent trace context. The session MUST send the supplied value
+unchanged when it satisfies the protocol's ASCII and length rules.
 
 **Security:** Applications own valid CBOR production. Protocol byte limits apply
 before transmission. Serializer errors MUST NOT send a partial request.
 
 **Acceptance:** Tests verify raw bytes, typed serialization, omitted arguments,
 missing serializers, metadata rejection, and absence of Dahomey dependencies.
+Tests also check explicit and empty traceparent values and invalid string
+rejection before transmission.
 
 ### FEAT-0005-002 - Concurrent correlation and dispatch
 
@@ -38,6 +43,7 @@ Each peer MUST allocate distinct flow IDs for its simultaneously active outbound
 flows. A peer MAY reuse a flow ID after the previous flow has ended.
 Requests MUST use message ID and status zero. Responses MUST use the request flow
 ID and message ID. A peer MUST ignore stale or unmatched well-formed responses.
+Responses MUST echo the request traceparent without copying authorization.
 Servers MUST initialize a session before dispatch. Handlers MAY respond out of
 order but MUST send at most one final response per request.
 An exception or missing response MUST be reported and produce a safe 500 when
@@ -49,6 +55,7 @@ makes session and handler failures visible.
 
 **Acceptance:** Tests force out-of-order replies, validate response IDs and
 payload lifetime, and exercise throwing, missing, and invalid responses.
+Tests check that responses echo traceparent and do not copy authorization.
 
 ### FEAT-0005-003 - Limits, cancellation, and shutdown
 

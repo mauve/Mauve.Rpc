@@ -86,7 +86,7 @@ await using var client = new RpcClient(
     await TcpTransport.ConnectAsync(new Uri("tcp://127.0.0.1:8080/"),
         cancellationToken: cancellationToken));
 Message response = await client.Request(
-    target: "/hello", authorization: "", traceParent: new byte[26], headers: [],
+    target: "/hello", authorization: "", traceParent: "", headers: [],
     arguments: ReadOnlyMemory<byte>.Empty, otherPayloads: [],
     cancellationToken: cancellationToken);
 ```
@@ -165,7 +165,7 @@ inspect a `can` and optionally respond with `201` or a status from `300` to
 
 ```csharp
 RpcRequestFlow flow = await client.StartRequestAsync(
-    "/long", "", new byte[26], [], ReadOnlyMemory<byte>.Empty, [],
+    "/long", "", "", [], ReadOnlyMemory<byte>.Empty, [],
     onNotification: (message, token) => HandleNotificationAsync(message, token),
     cancellationToken: cancellationToken);
 RpcCancelResult cancel = await flow.CancelAsync(ReadOnlyMemory<byte>.Empty, [], cancellationToken);
@@ -231,7 +231,7 @@ Negotiation is not authorization: binding exposes its method targets directly.
 Only bind implementations that the connected peer is allowed to invoke.
 
 Use the query overload accepting `RpcBindingOptions` to supply authorization,
-26 trace bytes and headers for negotiation and subsequent proxy calls. Options
+an ASCII traceparent string and headers for negotiation and subsequent proxy calls. Options
 are snapshotted. Bindings remain subject to the raw transport's lack of security.
 Install bindings before awaiting outbound queries during session initialization;
 two unfinished initialization callbacks must not mutually await gated queries.
@@ -259,7 +259,7 @@ targets fail compilation rather than falling back to reflection.
 Generated codecs reject malformed, duplicate, missing, unknown and trailing
 values. Depth is bounded to 64 and collections to 65,536 entries, also subject
 to the configured payload byte budget. No reflection serializer is used.
-The [binding design](docs/Architecture/ADR-004-Generated-Interface-Bindings.md)
+The [binding design](docs/Architecture/ADR-005-Generated-Interface-Bindings.md)
 describes buffering and compatibility tradeoffs.
 
 ### Typed long-running calls
@@ -328,8 +328,10 @@ Message message = reader.Read(frame);
 frames and limit violations throw `FormatException`. Payload content is a
 `ReadOnlySequence<byte>` that borrows
 the frame: keep its backing memory alive and unchanged while using the message.
-The 26-byte trace context also borrows the frame. The reader does not decode or
-validate CBOR payloads. Choose resource limits appropriate for the application.
+The traceparent is an owned ASCII string; empty means no trace context. The
+reader does not validate its W3C semantics or decode CBOR payloads. It rejects
+truncated and non-ASCII traceparent values. The writer rejects non-ASCII and
+oversized values. Choose resource limits for the application.
 Authorization and custom header values may contain sensitive data. The
 [message format](docs/Requirements/FEAT-0001-Message-Format.md) documents the
 wire layout and payload conventions.
@@ -344,7 +346,7 @@ var limits = new MessageReaderLimits(1_000_000, 16_384, 16, 500_000);
 var writer = new MessageWriter(outputStream, limits);
 var header = new MessageWriterHeader(
     MessageType.Request, FlowId: 42, MessageId: 0, StatusCode: 0,
-    TraceParent: new byte[26], Target: "example", Authorization: "",
+    TraceParent: "", Target: "example", Authorization: "",
     Headers: [], Payloads: [new PayloadDescriptor("arguments", "cbor")]);
 await writer.WriteHeaderAsync(header);
 await writer.BeginChunkedPayloadAsync();

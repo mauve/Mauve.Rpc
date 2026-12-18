@@ -6,7 +6,7 @@ namespace Mauve.Rpc.Protocol;
 /// <remarks>All data in this object is owned and remains valid after the callback returns.</remarks>
 public sealed class MessageHeader
 {
-    internal MessageHeader(int size, MessageType messageType, uint flowId, ushort messageId, ushort statusCode, byte[] traceParent,
+    internal MessageHeader(int size, MessageType messageType, uint flowId, ushort messageId, ushort statusCode, string traceParent,
         string target, string authorization, Dictionary<string, string> headers, List<PayloadDescriptor> payloads)
     {
         Size = size;
@@ -31,8 +31,8 @@ public sealed class MessageHeader
     public ushort MessageId { get; }
     /// <summary>Gets the unsigned 16-bit status code.</summary>
     public ushort StatusCode { get; }
-    /// <summary>Gets an owned copy of the 26-byte trace context.</summary>
-    public ReadOnlyMemory<byte> TraceParent { get; }
+    /// <summary>Gets the ASCII traceparent value, or an empty string when absent.</summary>
+    public string TraceParent { get; }
     /// <summary>Gets the nonempty ASCII target.</summary>
     public string Target { get; }
     /// <summary>Gets the authorization value, which may contain sensitive data.</summary>

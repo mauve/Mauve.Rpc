@@ -15,9 +15,13 @@ This feature defines bytes inside a frame, not stream framing, status-code
 meanings, or flows. CBOR is the format in
 [RFC 8949](https://www.rfc-editor.org/rfc/rfc8949).
 
-Requirements FEAT-0001-001 through FEAT-0001-011 are retired. The requirements
-below specify the binary message format instead of the earlier CBOR-header
-proposal; the retired IDs are not reused.
+Requirements FEAT-0001-001 through FEAT-0001-011 are retired. They described
+the earlier unreleased CBOR-header proposal. Its frames require re-encoding;
+the reader does not automatically detect that format. Earlier unreleased
+version 1 frames also require re-encoding and are not reliably detected.
+The fixed binary trace field was replaced by an ASCII traceparent string:
+FEAT-0001-014 and FEAT-0001-015 are retired and replaced by FEAT-0001-021
+and FEAT-0001-022. Earlier frames and binary-trace API callers require migration.
 
 ## Requirements
 
@@ -46,36 +50,6 @@ replacement-character ambiguity.
 
 **Acceptance:** Tests cover integer byte order, string length boundaries,
 truncation, and non-ASCII rejection.
-
-### FEAT-0001-014 - Fixed header fields
-
-After the size, the header MUST contain a three-byte ASCII message type
-`req`, `res`, `not`, `can`, or `crs`, a uint32 flow ID, a uint16 message ID, a uint16 status
-code, and 26 traceparent bytes, in that order.
-The header MUST then contain the target and authorization strings, in that
-order. The target MUST NOT be empty. Authorization MAY be empty. A reader
-MUST reject an unsupported message type or empty target.
-The library MUST provide helpers to format and parse the case-sensitive
-message type tokens. Parsing helpers MUST reject unsupported tokens.
-
-**Security:** Authorization and trace context are untrusted and may be
-sensitive. The parser MUST NOT include their contents in error messages.
-
-**Acceptance:** Tests cover all message types, formatting and parsing helpers,
-status boundaries, trace bytes, empty authorization, empty target, and invalid
-message types.
-
-### FEAT-0001-015 - Trace context
-
-The traceparent bytes MUST consist of one version byte, 16 trace-ID bytes,
-eight span-ID bytes, and one trace-flags byte. The reader MUST NOT reject
-these bytes based on W3C trace context semantic rules.
-
-**Security:** Fixed length prevents truncated trace context from being
-accepted. The bytes are untrusted.
-
-**Acceptance:** Tests cover preservation of all 26 bytes, including values
-that are not semantically valid W3C trace contexts.
 
 ### FEAT-0001-016 - Custom headers
 
@@ -134,8 +108,9 @@ limit and MUST NOT return a partial message on invalid input.
 
 ### FEAT-0001-019 - Writer envelope
 
-A writer MUST serialize a frame that satisfies FEAT-0001-012 through
-FEAT-0001-018. A writer MUST accept payload content incrementally. A caller
+A writer MUST serialize a frame that satisfies FEAT-0001-012, FEAT-0001-013,
+FEAT-0001-016 through FEAT-0001-018, FEAT-0001-021, and FEAT-0001-022.
+A writer MUST accept payload content incrementally. A caller
 MUST select size-prefixed or chunked framing for each payload. The writer
 MUST require each payload to end before the next payload begins. A
 size-prefixed payload MUST contain its declared number of bytes. A chunked
@@ -159,13 +134,44 @@ correlation or ordering. The runtime defines the meaning of these identifiers.
 **Acceptance:** Tests cover little-endian IDs and boundary values through
 readers and writer round trips.
 
+### FEAT-0001-021 - Message header fields
+
+After the size, the header MUST contain a three-byte ASCII message type
+`req`, `res`, `not`, `can`, or `crs`, a uint32 flow ID, a uint16 message ID,
+a uint16 status code, and the traceparent, target, and authorization strings,
+in that order. The target MUST NOT be empty. Authorization MAY be empty.
+A reader MUST reject an unsupported message type or empty target.
+The library MUST provide helpers to format and parse the case-sensitive
+message type tokens. Parsing helpers MUST reject unsupported tokens.
+
+**Security:** Authorization and trace context are untrusted and may be
+sensitive. The parser MUST NOT include their contents in error messages.
+
+**Acceptance:** Tests cover all five message types, formatting and parsing
+helpers, status boundaries, traceparent, empty authorization, empty target,
+and invalid message types.
+
+### FEAT-0001-022 - Traceparent representation
+
+The traceparent MUST be a uint16 byte length followed by that many ASCII bytes.
+An empty string MUST represent absent trace context. The reader and writer
+MUST preserve the value without validating W3C trace context semantics. The
+reader MUST reject a truncated or non-ASCII value. The writer MUST reject a
+null, non-ASCII, or longer than 65535-byte value before writing the header.
+
+**Security:** Header limits bound untrusted traceparent values. The parser
+MUST NOT include their contents in error messages.
+
+**Acceptance:** Tests cover empty, W3C version `00`, extended, semantically
+invalid, maximum-length, oversized, truncated, null, and non-ASCII values.
+
 ## Design
 
 ### Scope and dependencies
 
-The contiguous message reader requires a complete frame. It borrows the
-traceparent and payload memory from that frame; callers must keep the frame
-alive and unchanged. Payload content is a `ReadOnlySequence<byte>` because
+The contiguous message reader requires a complete frame. It owns the decoded
+traceparent string and borrows payload memory from that frame; callers must
+keep the frame alive and unchanged. Payload content is a `ReadOnlySequence<byte>` because
 chunked frames interleave lengths and content. Multi-chunk payloads allocate
 sequence metadata proportional to the number of wire chunks, bounded by the
 frame limit; payload bytes are not copied. Incremental parsing and its
@@ -206,7 +212,8 @@ See [reader tests](../../tests/Mauve.Rpc.Protocol.Tests/MessageReaderTests.cs),
 [writer tests](../../tests/Mauve.Rpc.Protocol.Tests/MessageWriterTests.cs),
 [fuzz tests](../../tests/Mauve.Rpc.Protocol.Tests/MessageReaderFuzzTests.cs),
 and the [validation ledger](../validation-gaps.md). Source declarations do
-not establish that a test ran.
+not establish that a test ran. Merged tests and traceability must be checked
+against the combined flow-ID and string-trace layout.
 
 ## Diagrams
 
@@ -227,13 +234,14 @@ packet-beta
 56-87: "flow ID (32)"
 88-103: "message ID (16)"
 104-119: "status code (16)"
-120-327: "traceparent (208)"
-328-343: "target length (16)"
-344-375: "target bytes (variable)"
-376-407: "authorization string (variable)"
-408-415: "custom-header count (8)"
-416-447: "key + value strings (repeated)"
-448-455: "payload count (8)"
-456-487: "name + content type strings (repeated)"
-488-519: "payload frames (in descriptor order)"
+120-135: "traceparent length (16)"
+136-167: "traceparent bytes (variable)"
+168-183: "target length (16)"
+184-215: "target bytes (variable)"
+216-247: "authorization string (variable)"
+248-255: "custom-header count (8)"
+256-287: "key + value strings (repeated)"
+288-295: "payload count (8)"
+296-327: "name + content type strings (repeated)"
+328-359: "payload frames (in descriptor order)"
 ```

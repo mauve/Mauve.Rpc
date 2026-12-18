@@ -36,6 +36,9 @@ Cancellation after sending stops waiting, not remote execution; retain the
 correlation slot until the reply or disconnect to avoid late-reply confusion.
 Transport cancellation explicitly distinguishes an unsent frame from a possibly
 partial write, allowing only the former to release its slot without disconnecting.
+Requests carry an explicit ASCII traceparent string; an empty string means
+absence. Responses echo the received value. Automatic Activity propagation is
+proposed separately in [ADR-004](ADR-004-Distributed-Tracing.md), not implemented.
 
 Expose both raw CBOR and typed request overloads. The typed path uses the small
 runtime-owned `IArgumentSerializer` interface. Dahomey.Cbor and generated DTO

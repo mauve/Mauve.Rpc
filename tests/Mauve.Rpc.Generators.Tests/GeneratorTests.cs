@@ -24,7 +24,7 @@ public sealed class GeneratorTests
         """;
 
     [TestMethod]
-    [TestProperty("Requirement", "FEAT-0007/FEAT-0007-002")]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-002")]
     public void AnalyzerReferenceGeneratesDescriptorInContractAssembly()
     {
         Assert.IsNotNull(typeof(GeneratorTests).Assembly.GetTypes().FirstOrDefault(type =>
@@ -32,7 +32,7 @@ public sealed class GeneratorTests
     }
 
     [TestMethod]
-    [TestProperty("Requirement", "FEAT-0007/FEAT-0007-002")]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-002")]
     public void EquivalentContractsHaveIdenticalStructuralFingerprints()
     {
         string first = Preamble + """
@@ -81,7 +81,7 @@ public sealed class GeneratorTests
     }
 
     [TestMethod]
-    [TestProperty("Requirement", "FEAT-0007/FEAT-0007-002")]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-002")]
     public void CodecNamesAndOptionalCancellationTokensDoNotChangeTheContract()
     {
         string source = Preamble + """
@@ -108,7 +108,7 @@ public sealed class GeneratorTests
     }
 
     [TestMethod]
-    [TestProperty("Requirement", "FEAT-0007/FEAT-0007-002")]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-002")]
     public void UnsupportedSignaturesAndRecursiveContractsReportStableDiagnostics()
     {
         string[] invalid =
@@ -139,7 +139,7 @@ public sealed class GeneratorTests
     }
 
     [TestMethod]
-    [TestProperty("Requirement", "FEAT-0007/FEAT-0007-003")]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-003")]
     public void DtoCodecRoundTripsAndRejectsDuplicateUnknownAndMissingFields()
     {
         string source = Preamble + """
@@ -195,7 +195,7 @@ public sealed class GeneratorTests
     }
 
     [TestMethod]
-    [TestProperty("Requirement", "FEAT-0007/FEAT-0007-003")]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-003")]
     public void SupportedCollectionsRecordsAndLongRunningCallsCompile()
     {
         string source = Preamble + """
@@ -213,7 +213,7 @@ public sealed class GeneratorTests
     }
 
     [TestMethod]
-    [TestProperty("Requirement", "FEAT-0007/FEAT-0007-003")]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-003")]
     public void NestedArrayCodecDecodesElementsAndEmptyArrays()
     {
         string source = Preamble + """

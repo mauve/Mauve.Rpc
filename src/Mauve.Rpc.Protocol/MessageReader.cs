@@ -52,7 +52,7 @@ public sealed class MessageReader
         }
 
         MessageHeader header = receiver.Header!;
-        return new Message(header, frame.Slice(15, 26), receiver.Payloads);
+        return new Message(header, receiver.Payloads);
     }
 
     private sealed class MessageCapture : IMessageReceiver

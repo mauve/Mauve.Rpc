@@ -9,7 +9,7 @@ public sealed class LongBindingTests
     public TestContext TestContext { get; set; }
 
     [TestMethod]
-    [TestProperty("Requirement", "FEAT-0007/FEAT-0007-005")]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-005")]
     public async Task ProgressIsOrderedAndCompletionFollowsAcceptedNotifications()
     {
         using var timeout = Timeout();
@@ -31,7 +31,7 @@ public sealed class LongBindingTests
     }
 
     [TestMethod]
-    [TestProperty("Requirement", "FEAT-0007/FEAT-0007-005")]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-005")]
     public async Task AcceptedCancellationDoesNotForceFailureWhenImplementationIgnoresIt()
     {
         using var timeout = Timeout();
@@ -57,7 +57,7 @@ public sealed class LongBindingTests
     }
 
     [TestMethod]
-    [TestProperty("Requirement", "FEAT-0007/FEAT-0007-005")]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-005")]
     public async Task LocalWaitCancellationDoesNotCancelRemoteWorkButExplicitCancelEndsWith499()
     {
         using var timeout = Timeout();
@@ -82,7 +82,7 @@ public sealed class LongBindingTests
     }
 
     [TestMethod]
-    [TestProperty("Requirement", "FEAT-0007/FEAT-0007-005")]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-005")]
     public async Task OverflowFaultsOnlyItsCall()
     {
         using var timeout = Timeout();
@@ -96,7 +96,7 @@ public sealed class LongBindingTests
     }
 
     [TestMethod]
-    [TestProperty("Requirement", "FEAT-0007/FEAT-0007-005")]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-005")]
     public async Task DisposalDoesNotCancelOrReleaseSlotBeforeRemoteFinal()
     {
         using var timeout = Timeout();
@@ -130,7 +130,7 @@ public sealed class LongBindingTests
     }
 
     [TestMethod]
-    [TestProperty("Requirement", "FEAT-0007/FEAT-0007-005")]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-005")]
     public async Task DisconnectSettlesOutstandingHandle()
     {
         using var timeout = Timeout();

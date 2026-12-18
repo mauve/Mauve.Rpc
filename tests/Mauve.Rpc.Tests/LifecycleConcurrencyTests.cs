@@ -179,7 +179,7 @@ public sealed class LifecycleConcurrencyTests
     }
 
     private static Task<Message> Request(RpcSession session, string target, CancellationToken token) =>
-        session.Request(target, "", new byte[26], [], ReadOnlyMemory<byte>.Empty, [], token);
+        session.Request(target, "", "", [], ReadOnlyMemory<byte>.Empty, [], token);
 
     private static TaskCompletionSource NewSignal() => new(TaskCreationOptions.RunContinuationsAsynchronously);
 

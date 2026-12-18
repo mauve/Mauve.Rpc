@@ -23,19 +23,16 @@ public sealed class RpcMemberAttribute(int id) : Attribute
 public sealed record RpcBindingOptions
 {
     public string Authorization { get; init; } = "";
-    public ReadOnlyMemory<byte> TraceParent { get; init; } = new byte[26];
+    public string TraceParent { get; init; } = "";
     public IReadOnlyList<KeyValuePair<string, string>> Headers { get; init; } = [];
 
     internal RpcBindingOptions Snapshot()
     {
         ArgumentNullException.ThrowIfNull(Authorization);
+        ArgumentNullException.ThrowIfNull(TraceParent);
         ArgumentNullException.ThrowIfNull(Headers);
-        if (TraceParent.Length != 26)
-        {
-            throw new ArgumentException("Binding trace context must contain 26 bytes.", nameof(TraceParent));
-        }
 
-        return this with { TraceParent = TraceParent.ToArray(), Headers = [.. Headers] };
+        return this with { Headers = [.. Headers] };
     }
 }
 

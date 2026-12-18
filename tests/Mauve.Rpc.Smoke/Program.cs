@@ -82,7 +82,7 @@ internal static class Program
         await using (var client = new RpcClient(await CliTransport.ConnectAsync(listener.Endpoint, cancellationToken)))
         {
             int notifications = 0;
-            RpcRequestFlow flow = await client.StartRequestAsync("/long", "", new byte[26], [], default, [],
+            RpcRequestFlow flow = await client.StartRequestAsync("/long", "", "", [], default, [],
                 (_, _) => { Interlocked.Increment(ref notifications); return Task.CompletedTask; },
                 cancellationToken: cancellationToken);
             RpcCancelResult cancel = await flow.CancelAsync(default, [], cancellationToken);
@@ -109,7 +109,7 @@ internal static class Program
                 session.OnRequestFlowAsync = async (flow, token) =>
                 {
                     Message request = flow.Request;
-                    Message reverse = await session.Request("/reverse", "", new byte[26], [],
+                    Message reverse = await session.Request("/reverse", "", "", [],
                         new ReadOnlyMemory<byte>(request.Payloads[0].Content.ToArray()), [], token);
                     Require(reverse.FlowId == request.FlowId, "Independent flow ID spaces did not overlap.");
                     await flow.RespondAsync(200, reverse.Payloads, [], token);
@@ -123,7 +123,7 @@ internal static class Program
             serializer: serializer,
             onRequestFlowAsync: (flow, token) => flow.RespondAsync(200, flow.Request.Payloads, [], token)))
         {
-            Message response = await client.Request("/typed", "", new byte[26], [], arguments, [], cancellationToken);
+            Message response = await client.Request("/typed", "", "", [], arguments, [], cancellationToken);
             Require(response.Payloads[0].Content.ToArray().AsSpan().SequenceEqual(bytes.Span), "Typed request bytes changed.");
         }
 

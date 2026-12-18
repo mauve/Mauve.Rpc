@@ -31,7 +31,7 @@ public sealed class RpcRequestFlow
     private bool ended;
     private long dropped;
 
-    internal RpcRequestFlow(RpcSession session, uint flowId, string target, ReadOnlyMemory<byte> traceParent,
+    internal RpcRequestFlow(RpcSession session, uint flowId, string target, string traceParent,
         Func<Message, CancellationToken, Task>? onNotification, int capacity, RpcNotificationOverflowPolicy overflow)
     {
         this.session = session;
@@ -54,7 +54,7 @@ public sealed class RpcRequestFlow
 
     public uint FlowId { get; }
     internal string Target { get; }
-    internal ReadOnlyMemory<byte> TraceParent { get; }
+    internal string TraceParent { get; }
     internal Task Delivery
     {
         get

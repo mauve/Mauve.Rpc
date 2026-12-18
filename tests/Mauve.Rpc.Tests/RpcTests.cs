@@ -70,7 +70,7 @@ public sealed class RpcTests
         var serializer = new IntegerSerializer();
         await using (var client = new RpcClient(await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: lifetime.Token), serializer: serializer))
         {
-            Message typed = await client.Request("/x", "auth", new byte[26], [new("X-Example", "value")],
+            Message typed = await client.Request("/x", "auth", "", [new("X-Example", "value")],
                 7, [new("body", "text/plain", new ReadOnlySequence<byte>(new byte[] { 65 }))], lifetime.Token);
             Assert.AreEqual(1, serializer.Calls);
             Assert.AreSequenceEqual(new byte[] { 7 }, typed.Payloads[0].Content.ToArray());
@@ -80,7 +80,7 @@ public sealed class RpcTests
             Message raw = await Request(client, "/x", new byte[] { 8 }, lifetime.Token);
             Assert.AreSequenceEqual(new byte[] { 8 }, raw.Payloads[0].Content.ToArray());
             Assert.AreEqual(1, serializer.Calls);
-            Message omitted = await client.Request<string>("/x", "", new byte[26], [], null, [], lifetime.Token);
+            Message omitted = await client.Request<string>("/x", "", "", [], null, [], lifetime.Token);
             Assert.AreEqual(0L, omitted.Payloads[0].Content.Length);
             Assert.AreEqual(1, serializer.Calls);
         }
@@ -102,9 +102,9 @@ public sealed class RpcTests
         await using (var client = new RpcClient(await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: lifetime.Token)))
         {
             Assert.ThrowsExactly<InvalidOperationException>(() =>
-                client.Request("/x", "", new byte[26], [], 42, [], lifetime.Token));
+                client.Request("/x", "", "", [], 42, [], lifetime.Token));
             await Assert.ThrowsExactlyAsync<ArgumentException>(() =>
-                client.Request("", "", new byte[26], [], ReadOnlyMemory<byte>.Empty, [], lifetime.Token));
+                client.Request("", "", "", [], ReadOnlyMemory<byte>.Empty, [], lifetime.Token));
             Message good = await Request(client, "/x", ReadOnlyMemory<byte>.Empty, lifetime.Token);
             Assert.AreEqual((ushort)200, good.StatusCode);
         }
@@ -373,7 +373,7 @@ public sealed class RpcTests
         using var output = new MemoryStream();
         var writer = new MessageWriter(output, new RpcOptions().MessageLimits);
         await writer.WriteHeaderAsync(new(type, received.FlowId, 0, 200,
-            new byte[26], "/x", "", [], []), lifetime.Token);
+            "", "/x", "", [], []), lifetime.Token);
         writer.Complete();
         await peer.SendAsync(output.ToArray(), lifetime.Token);
         await Assert.ThrowsExactlyAsync<FormatException>(() => request);
@@ -455,7 +455,7 @@ public sealed class RpcTests
     };
 
     private static Task<Message> Request(RpcSession client, string target, ReadOnlyMemory<byte> arguments, CancellationToken token) =>
-        client.Request(target, "", new byte[26], [], arguments, [], token);
+        client.Request(target, "", "", [], arguments, [], token);
 
     private CancellationTokenSource Timeout()
     {

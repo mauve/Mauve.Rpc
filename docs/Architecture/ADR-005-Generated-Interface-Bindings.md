@@ -1,4 +1,4 @@
-# ADR-004: Generated interface bindings
+# ADR-005: Generated interface bindings
 
 ## Status
 
@@ -6,10 +6,14 @@ Accepted.
 
 ## Context
 
-[FEAT-0007](../Requirements/FEAT-0007-Generated-Interface-Bindings.md)
+[FEAT-0008](../Requirements/FEAT-0008-Generated-Interface-Bindings.md)
 adds typed bindings to the symmetric runtime. Runtime proxy generation and
 reflection-based serializers conflict with NativeAOT. The raw runtime must
 remain independent of a concrete CBOR serializer.
+
+The bindings proposal originally used FEAT-0007 and ADR-004. It was reassigned
+before merge to preserve those upstream identities for distributed tracing,
+which remains proposed.
 
 ## Decision
 

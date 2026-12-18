@@ -15,9 +15,9 @@ public sealed class BindingTests
     public TestContext TestContext { get; set; }
 
     [TestMethod]
-    [TestProperty("Requirement", "FEAT-0007/FEAT-0007-002")]
-    [TestProperty("Requirement", "FEAT-0007/FEAT-0007-003")]
-    [TestProperty("Requirement", "FEAT-0007/FEAT-0007-004")]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-002")]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-003")]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-004")]
     public async Task CrossAssemblyContractsRoundTripAndReenterInBothDirections()
     {
         using var timeout = Timeout();
@@ -68,16 +68,16 @@ public sealed class BindingTests
     }
 
     [TestMethod]
-    [TestProperty("Requirement", "FEAT-0007/FEAT-0007-001")]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-001")]
     public async Task EachQueryUsesBuiltinAndSnapshotsMetadataWhileRawFallbackRemainsAvailable()
     {
         using var timeout = Timeout();
         await using var pair = await Pair.CreateAsync(timeout.Token);
-        var seen = new ConcurrentQueue<(string Target, string Auth, string Header, byte Trace)>();
+        var seen = new ConcurrentQueue<(string Target, string Auth, string Header, string Trace)>();
         pair.Second.OnRequestFlowAsync = async (flow, token) =>
         {
             Message request = flow.Request;
-            seen.Enqueue((request.Target, request.Authorization, request.Headers.GetValueOrDefault("x-test", ""), request.TraceParent.Span[0]));
+            seen.Enqueue((request.Target, request.Authorization, request.Headers.GetValueOrDefault("x-test", ""), request.TraceParent));
             if (request.Target == "/builtin/0/queryinterface")
             {
                 var reader = new CborReader(request.Payloads[0].Content.ToArray());
@@ -111,12 +111,10 @@ public sealed class BindingTests
                 await flow.RespondAsync(204, [], [], token);
             }
         };
-        byte[] trace = new byte[26];
-        trace[0] = 9;
+        const string trace = "00-0123456789abcdef0123456789abcdef-0123456789abcdef-01";
         var headers = new List<KeyValuePair<string, string>> { new("x-test", "original") };
         var options = new RpcBindingOptions { Authorization = "auth", Headers = headers, TraceParent = trace };
         ISampleService proxy = await pair.First.QueryInterfaceAsync<ISampleService>(options, timeout.Token);
-        trace[0] = 0;
         headers[0] = new("x-test", "changed");
         await proxy.PingAsync(timeout.Token);
         await pair.First.QueryInterfaceAsync<ISampleService>(timeout.Token);
@@ -125,7 +123,7 @@ public sealed class BindingTests
         var calls = seen.ToArray();
         Assert.HasCount(4, calls);
         Assert.AreEqual(2, calls.Count(call => call.Target == "/builtin/0/queryinterface"));
-        Assert.AreEqual(("/custom/1/PingAsync", "auth", "original", (byte)9), calls[1]);
+        Assert.AreEqual(("/custom/1/PingAsync", "auth", "original", trace), calls[1]);
         Assert.IsEmpty(pair.Errors);
     }
 
@@ -133,7 +131,7 @@ public sealed class BindingTests
     [DataRow((ushort)404)]
     [DataRow((ushort)409)]
     [DataRow((ushort)501)]
-    [TestProperty("Requirement", "FEAT-0007/FEAT-0007-001")]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-001")]
     public async Task UnsupportedPeerStatusesProduceSpecificException(ushort status)
     {
         using var timeout = Timeout();
@@ -147,7 +145,7 @@ public sealed class BindingTests
     }
 
     [TestMethod]
-    [TestProperty("Requirement", "FEAT-0007/FEAT-0007-001")]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-001")]
     public async Task MalformedSuccessAndMissingLocalMetadataFailClosed()
     {
         using var timeout = Timeout();
@@ -165,9 +163,9 @@ public sealed class BindingTests
     }
 
     [TestMethod]
-    [TestProperty("Requirement", "FEAT-0007/FEAT-0007-001")]
-    [TestProperty("Requirement", "FEAT-0007/FEAT-0007-003")]
-    [TestProperty("Requirement", "FEAT-0007/FEAT-0007-004")]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-001")]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-003")]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-004")]
     public async Task BadSchemaAndArgumentsAreRejectedAndImplementationErrorsAreObserved()
     {
         using var timeout = Timeout();
@@ -194,7 +192,7 @@ public sealed class BindingTests
     }
 
     [TestMethod]
-    [TestProperty("Requirement", "FEAT-0007/FEAT-0007-003")]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-003")]
     public async Task PayloadBudgetAcceptsExactBoundaryAndRejectsOversizedValuesBeforeSend()
     {
         using var timeout = Timeout();
@@ -222,7 +220,7 @@ public sealed class BindingTests
     [DataRow("nonnull")]
     [DataRow("overflow")]
     [DataRow("trailing")]
-    [TestProperty("Requirement", "FEAT-0007/FEAT-0007-003")]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-003")]
     public async Task MalformedDtoArgumentsAreRejectedBeforeInvocation(string malformed)
     {
         using var timeout = Timeout();
@@ -268,8 +266,8 @@ public sealed class BindingTests
     [TestMethod]
     [DataRow(false)]
     [DataRow(true)]
-    [TestProperty("Requirement", "FEAT-0007/FEAT-0007-003")]
-    [TestProperty("Requirement", "FEAT-0007/FEAT-0007-005")]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-003")]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-005")]
     public async Task MalformedResultOrProgressFaultsOnlyItsTypedCall(bool progress)
     {
         using var timeout = Timeout();
@@ -313,8 +311,8 @@ public sealed class BindingTests
     }
 
     [TestMethod]
-    [TestProperty("Requirement", "FEAT-0007/FEAT-0007-004")]
-    [TestProperty("Requirement", "FEAT-0007/FEAT-0007-005")]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-004")]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-005")]
     public async Task BoundReceiverRetainsRawRequestAndCancellationFallbacks()
     {
         using var timeout = Timeout();
@@ -339,7 +337,7 @@ public sealed class BindingTests
             released.TrySetResult();
         };
         ISampleService proxy = await pair.First.QueryInterfaceAsync<ISampleService>(timeout.Token);
-        RpcRequestFlow raw = await pair.First.StartRequestAsync("/raw", "", new byte[26], [],
+        RpcRequestFlow raw = await pair.First.StartRequestAsync("/raw", "", "", [],
             ReadOnlyMemory<byte>.Empty, [], null, cancellationToken: timeout.Token);
         await entered.Task.WaitAsync(timeout.Token);
         Assert.AreEqual(7, await proxy.DoThingAsync(2, "abc", 2f, timeout.Token));
@@ -356,7 +354,7 @@ public sealed class BindingTests
     private static Payload Arguments(byte[] bytes) => new("arguments", "cbor", new ReadOnlySequence<byte>(bytes));
 
     internal static Task<Message> Request(RpcSession session, string target, byte[] arguments, CancellationToken token) =>
-        session.Request(target, "", new byte[26], [], new ReadOnlyMemory<byte>(arguments), [], token);
+        session.Request(target, "", "", [], new ReadOnlyMemory<byte>(arguments), [], token);
 
     private CancellationTokenSource Timeout()
     {

@@ -1,4 +1,4 @@
-# FEAT-0007: Generated interface bindings
+# FEAT-0008: Generated interface bindings
 
 ## Status
 
@@ -13,12 +13,12 @@ Long-running calls expose typed progress, explicit cancellation and a final resu
 ## Context
 
 This feature builds on [FEAT-0005](FEAT-0005-Rpc-Runtime.md).
-[ADR-004](../Architecture/ADR-004-Generated-Interface-Bindings.md) records
+[ADR-005](../Architecture/ADR-005-Generated-Interface-Bindings.md) records
 the optional serialization boundary and compatibility choices.
 
 ## Requirements
 
-### FEAT-0007-001 - Interface negotiation
+### FEAT-0008-001 - Interface negotiation
 
 Each `QueryInterfaceAsync<T>` invocation MUST request
 `/builtin/0/queryinterface`. The request MUST identify an explicit interface ID,
@@ -35,7 +35,7 @@ Errors MUST NOT expose credentials or implementation details.
 **Acceptance:** Tests observe every negotiation target and fields, unsupported
 and mismatched contracts, legacy peers, malformed responses and missing metadata.
 
-### FEAT-0007-002 - Compile-time contracts
+### FEAT-0008-002 - Compile-time contracts
 
 An interface MUST declare its explicit ID and version with `RpcInterface`.
 The generator MUST produce concrete proxies and dispatchers without runtime
@@ -52,7 +52,7 @@ reflection serialization.
 ones and compare fingerprints across irrelevant and wire-affecting changes.
 Cross-assembly consumers exercise generated factory registration.
 
-### FEAT-0007-003 - Generated bounded CBOR codecs
+### FEAT-0008-003 - Generated bounded CBOR codecs
 
 Generated codecs MUST support declared primitive, nullable, enum, array, list
 and explicit DTO types. DTO members MUST use unique positive numeric IDs.
@@ -68,7 +68,7 @@ allocation. Unknown and duplicate DTO members MUST be rejected.
 missing, duplicate, null and out-of-range values. Native execution exercises
 actual generated codecs rather than an unused serializer dependency.
 
-### FEAT-0007-004 - Symmetric dispatch and coexistence
+### FEAT-0008-004 - Symmetric dispatch and coexistence
 
 Either connected peer MUST be able to bind and query interfaces. Binding MUST
 be atomic per session. Duplicate identity/version registrations MUST fail.
@@ -83,7 +83,7 @@ may access a binding. Dispatch MUST NOT execute inside the receive loop.
 **Acceptance:** Tests exercise reverse and concurrent calls, raw coexistence,
 implementation failures, duplicate binding, shutdown and disconnect.
 
-### FEAT-0007-005 - Typed long-running calls
+### FEAT-0008-005 - Typed long-running calls
 
 A long-running method MUST return `Task<RpcCall<TResult,TProgress>>`.
 The outgoing handle MUST expose ordered bounded progress, final completion and
@@ -104,7 +104,7 @@ disconnect. Native execution covers progress and explicit cancellation.
 ## Design
 
 The optional bindings project owns concrete CBOR serialization. The raw runtime
-and protocol remain serializer-neutral. See ADR-004 for payload schemas and
+and protocol remain serializer-neutral. See ADR-005 for payload schemas and
 lifecycle tradeoffs.
 
 ## Metrics Impact
@@ -131,7 +131,8 @@ and [validation ledger](../validation-gaps.md). Follow the
 and execute the NativeAOT smoke host. It exercises cross-assembly negotiation,
 generated DTO codecs, reverse calls, ordered progress and explicit cancellation,
 then verifies real CLI exchanges. A successful publish or source declaration
-does not establish that the executable ran or passed.
+does not establish that the executable ran or passed. The merged version
+requires a fresh test run and native execution.
 
 ## Diagrams
 

@@ -15,6 +15,7 @@ public sealed class LongRunningTests
     [TestProperty("Requirement", "FEAT-0005/FEAT-0005-006")]
     public async Task NotificationsAndRepeatedCancelsAreCorrelatedUntilFinalResponse()
     {
+        const string traceParent = "00-0123456789abcdef0123456789abcdef-0123456789abcdef-01";
         using var timeout = Timeout();
         await using ITransportListener listener = TcpTransport.Listen(new Uri("tcp://127.0.0.1:0/"));
         ITransportConnection connector = await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: timeout.Token);
@@ -27,13 +28,16 @@ public sealed class LongRunningTests
         await using var receiver = new RpcSession(acceptor,
             onRequestFlowAsync: async (flow, token) =>
             {
+                Assert.AreEqual(traceParent, flow.Request.TraceParent);
                 await flow.NotifyAsync(0, [], [], token);
                 await finish.Task.WaitAsync(token);
                 await flow.NotifyAsync(0, [], [], token);
                 await flow.RespondAsync(200, [], [], token);
             },
-            onCancelAsync: async (_, cancel, respond, token) =>
+            onCancelAsync: async (request, cancel, respond, token) =>
             {
+                Assert.AreEqual(traceParent, request.TraceParent);
+                Assert.AreEqual(traceParent, cancel.TraceParent);
                 if (cancel.MessageId == 1)
                 {
                     firstCancel.SetResult(cancel.Payloads[0].Content.FirstSpan[0]);
@@ -50,9 +54,10 @@ public sealed class LongRunningTests
                 }
             });
         await using var initiator = new RpcSession(connector);
-        RpcRequestFlow requestFlow = await initiator.StartRequestAsync("/long", "", new byte[26], [],
+        RpcRequestFlow requestFlow = await initiator.StartRequestAsync("/long", "", traceParent, [],
             ReadOnlyMemory<byte>.Empty, [], (message, _) =>
             {
+                Assert.AreEqual(traceParent, message.TraceParent);
                 notifications.Enqueue(message.MessageId);
                 return Task.CompletedTask;
             }, cancellationToken: timeout.Token);
@@ -61,11 +66,13 @@ public sealed class LongRunningTests
         RpcCancelResult second = await requestFlow.CancelAsync(default, [], timeout.Token).WaitAsync(timeout.Token);
         Assert.AreEqual((ushort)2, second.Response!.MessageId);
         Assert.AreEqual((ushort)403, second.Response.StatusCode);
+        Assert.AreEqual(traceParent, second.Response.TraceParent);
         Assert.IsFalse(second.Cancelled);
         releaseFirst.SetResult();
         RpcCancelResult accepted = await first.WaitAsync(timeout.Token);
         Assert.AreEqual((ushort)1, accepted.Response!.MessageId);
         Assert.AreEqual((ushort)201, accepted.Response.StatusCode);
+        Assert.AreEqual(traceParent, accepted.Response.TraceParent);
         var callback = new TaskCompletionSource<RpcCancelResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         Task third = requestFlow.CancelAsync(default, [], result =>
         {
@@ -80,6 +87,7 @@ public sealed class LongRunningTests
         Assert.IsNull(cancelled.Response);
         Message response = await requestFlow.Response.WaitAsync(timeout.Token);
         Assert.AreEqual((ushort)200, response.StatusCode);
+        Assert.AreEqual(traceParent, response.TraceParent);
         Assert.AreEqual(requestFlow.FlowId, response.FlowId);
         Assert.AreSequenceEqual(new ushort[] { 0, 0 }, [.. notifications]);
     }
@@ -115,7 +123,7 @@ public sealed class LongRunningTests
             });
         await using var initiator = new RpcSession(connector, new RpcOptions { NotificationQueueCapacity = 1 });
         int delivered = 0;
-        RpcRequestFlow requestFlow = await initiator.StartRequestAsync("/long", "", new byte[26], [],
+        RpcRequestFlow requestFlow = await initiator.StartRequestAsync("/long", "", "", [],
             default, [], async (_, token) =>
             {
                 if (Interlocked.Increment(ref delivered) == 1)
@@ -125,7 +133,7 @@ public sealed class LongRunningTests
                 }
             }, policy, timeout.Token);
         await sent.Task.WaitAsync(timeout.Token);
-        Message ordinary = await initiator.Request("/normal", "", new byte[26], [], ReadOnlyMemory<byte>.Empty, [], timeout.Token);
+        Message ordinary = await initiator.Request("/normal", "", "", [], ReadOnlyMemory<byte>.Empty, [], timeout.Token);
         Assert.AreEqual((ushort)200, ordinary.StatusCode);
         if (policy == RpcNotificationOverflowPolicy.FailFlow)
         {
@@ -173,7 +181,7 @@ public sealed class LongRunningTests
                 return Task.CompletedTask;
             });
         await using var initiator = new RpcSession(connector, new RpcOptions { MaxPendingCancellationsPerFlow = 1 });
-        RpcRequestFlow requestFlow = await initiator.StartRequestAsync("/long", "", new byte[26], [],
+        RpcRequestFlow requestFlow = await initiator.StartRequestAsync("/long", "", "", [],
             default, [], null, cancellationToken: timeout.Token);
         Task<RpcCancelResult> first = requestFlow.CancelAsync(default, [], timeout.Token);
         await cancelReceived.Task.WaitAsync(timeout.Token);
@@ -209,7 +217,7 @@ public sealed class LongRunningTests
                 return Task.CompletedTask;
             });
         await using var initiator = new RpcSession(connector);
-        RpcRequestFlow requestFlow = await initiator.StartRequestAsync("/long", "", new byte[26], [],
+        RpcRequestFlow requestFlow = await initiator.StartRequestAsync("/long", "", "", [],
             default, [], async (_, token) =>
             {
                 entered.SetResult();
@@ -246,9 +254,9 @@ public sealed class LongRunningTests
         await using var second = new RpcSession(acceptor, onRequestFlowAsync: (flow, token) => Handle(flow, secondEntered, token));
         int firstNotifications = 0;
         int secondNotifications = 0;
-        Task<RpcRequestFlow> one = first.StartRequestAsync("/one", "", new byte[26], [], default, [],
+        Task<RpcRequestFlow> one = first.StartRequestAsync("/one", "", "", [], default, [],
             (_, _) => { Interlocked.Increment(ref firstNotifications); return Task.CompletedTask; }, cancellationToken: timeout.Token);
-        Task<RpcRequestFlow> two = second.StartRequestAsync("/two", "", new byte[26], [], default, [],
+        Task<RpcRequestFlow> two = second.StartRequestAsync("/two", "", "", [], default, [],
             (_, _) => { Interlocked.Increment(ref secondNotifications); return Task.CompletedTask; }, cancellationToken: timeout.Token);
         RpcRequestFlow[] flows = await Task.WhenAll(one, two).WaitAsync(timeout.Token);
         Assert.AreEqual(flows[0].FlowId, flows[1].FlowId);
@@ -268,7 +276,7 @@ public sealed class LongRunningTests
         await using ITransportConnection peer = await listener.AcceptAsync(timeout.Token);
         await using var initiator = new RpcSession(connector);
         var reader = new MessageReader(new RpcOptions().MessageLimits);
-        RpcRequestFlow requestFlow = await initiator.StartRequestAsync("/long", "", new byte[26], [],
+        RpcRequestFlow requestFlow = await initiator.StartRequestAsync("/long", "", "", [],
             default, [], null, cancellationToken: timeout.Token);
         Message request = reader.Read((await peer.ReceiveAsync(timeout.Token))!.Value);
         Task<RpcCancelResult> cancel = requestFlow.CancelAsync(default, [], timeout.Token);
@@ -277,7 +285,7 @@ public sealed class LongRunningTests
         Assert.IsTrue((await cancel.WaitAsync(timeout.Token)).Cancelled);
         await requestFlow.Response.WaitAsync(timeout.Token);
         await SendFrameAsync(peer, MessageType.CancelResponse, can.FlowId, can.MessageId, 201, timeout.Token);
-        Task<Message> next = initiator.Request("/next", "", new byte[26], [], ReadOnlyMemory<byte>.Empty, [], timeout.Token);
+        Task<Message> next = initiator.Request("/next", "", "", [], ReadOnlyMemory<byte>.Empty, [], timeout.Token);
         Message nextRequest = reader.Read((await peer.ReceiveAsync(timeout.Token))!.Value);
         await SendFrameAsync(peer, MessageType.Response, nextRequest.FlowId, nextRequest.MessageId, 200, timeout.Token);
         Assert.AreEqual((ushort)200, (await next.WaitAsync(timeout.Token)).StatusCode);
@@ -294,7 +302,7 @@ public sealed class LongRunningTests
         var transport = new DelayedCancelTransport(connector);
         await using var initiator = new RpcSession(transport);
         var reader = new MessageReader(new RpcOptions().MessageLimits);
-        RpcRequestFlow requestFlow = await initiator.StartRequestAsync("/long", "", new byte[26], [],
+        RpcRequestFlow requestFlow = await initiator.StartRequestAsync("/long", "", "", [],
             default, [], null, cancellationToken: timeout.Token);
         Message request = reader.Read((await peer.ReceiveAsync(timeout.Token))!.Value);
         Task<RpcCancelResult> cancel = requestFlow.CancelAsync(default, [], timeout.Token);
@@ -319,7 +327,7 @@ public sealed class LongRunningTests
         var transport = new DelayedCancelTransport(connector);
         await using var initiator = new RpcSession(transport);
         var reader = new MessageReader(new RpcOptions().MessageLimits);
-        RpcRequestFlow requestFlow = await initiator.StartRequestAsync("/long", "", new byte[26], [],
+        RpcRequestFlow requestFlow = await initiator.StartRequestAsync("/long", "", "", [],
             default, [], null, cancellationToken: timeout.Token);
         Message request = reader.Read((await peer.ReceiveAsync(timeout.Token))!.Value);
         Task<RpcCancelResult> cancel = requestFlow.CancelAsync(default, [], timeout.Token);
@@ -407,15 +415,15 @@ public sealed class LongRunningTests
         await using ITransportConnection peer = await listener.AcceptAsync(timeout.Token);
         await using var initiator = new RpcSession(connector);
         var reader = new MessageReader(new RpcOptions().MessageLimits);
-        RpcRequestFlow first = await initiator.StartRequestAsync("/one", "", new byte[26], [], default, [], null,
+        RpcRequestFlow first = await initiator.StartRequestAsync("/one", "", "", [], default, [], null,
             cancellationToken: timeout.Token);
         Assert.AreEqual(1u, reader.Read((await peer.ReceiveAsync(timeout.Token))!.Value).FlowId);
 
         FieldInfo nextId = typeof(RpcSession).GetField("nextId", BindingFlags.Instance | BindingFlags.NonPublic)!;
         nextId.SetValue(initiator, uint.MaxValue);
-        RpcRequestFlow last = await initiator.StartRequestAsync("/last", "", new byte[26], [], default, [], null,
+        RpcRequestFlow last = await initiator.StartRequestAsync("/last", "", "", [], default, [], null,
             cancellationToken: timeout.Token);
-        RpcRequestFlow wrapped = await initiator.StartRequestAsync("/wrapped", "", new byte[26], [], default, [], null,
+        RpcRequestFlow wrapped = await initiator.StartRequestAsync("/wrapped", "", "", [], default, [], null,
             cancellationToken: timeout.Token);
         Assert.AreEqual(uint.MaxValue, reader.Read((await peer.ReceiveAsync(timeout.Token))!.Value).FlowId);
         Assert.AreEqual(2u, reader.Read((await peer.ReceiveAsync(timeout.Token))!.Value).FlowId);
@@ -425,13 +433,13 @@ public sealed class LongRunningTests
             await flow.Response.WaitAsync(timeout.Token);
         }
 
-        RpcRequestFlow barrier = await initiator.StartRequestAsync("/barrier", "", new byte[26], [], default, [], null,
+        RpcRequestFlow barrier = await initiator.StartRequestAsync("/barrier", "", "", [], default, [], null,
             cancellationToken: timeout.Token);
         Assert.IsNotNull(await peer.ReceiveAsync(timeout.Token));
         await SendFrameAsync(peer, MessageType.Response, barrier.FlowId, 0, 200, timeout.Token);
         await barrier.Response.WaitAsync(timeout.Token);
         nextId.SetValue(initiator, 1u);
-        RpcRequestFlow reused = await initiator.StartRequestAsync("/reused", "", new byte[26], [], default, [], null,
+        RpcRequestFlow reused = await initiator.StartRequestAsync("/reused", "", "", [], default, [], null,
             cancellationToken: timeout.Token);
         Assert.AreEqual(1u, reader.Read((await peer.ReceiveAsync(timeout.Token))!.Value).FlowId);
         await SendFrameAsync(peer, MessageType.Response, reused.FlowId, 0, 200, timeout.Token);
@@ -450,7 +458,7 @@ public sealed class LongRunningTests
         var transport = new DelayedCancelTransport(connector);
         await using var initiator = new RpcSession(transport);
         var reader = new MessageReader(new RpcOptions().MessageLimits);
-        RpcRequestFlow first = await initiator.StartRequestAsync("/one", "", new byte[26], [], default, [], null,
+        RpcRequestFlow first = await initiator.StartRequestAsync("/one", "", "", [], default, [], null,
             cancellationToken: timeout.Token);
         Assert.AreEqual(1u, reader.Read((await peer.ReceiveAsync(timeout.Token))!.Value).FlowId);
         Task<RpcCancelResult> cancel = first.CancelAsync(default, [], timeout.Token);
@@ -461,7 +469,7 @@ public sealed class LongRunningTests
         await first.Response.WaitAsync(timeout.Token);
 
         typeof(RpcSession).GetField("nextId", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(initiator, 1u);
-        RpcRequestFlow second = await initiator.StartRequestAsync("/two", "", new byte[26], [], default, [], null,
+        RpcRequestFlow second = await initiator.StartRequestAsync("/two", "", "", [], default, [], null,
             cancellationToken: timeout.Token);
         Assert.AreEqual(2u, reader.Read((await peer.ReceiveAsync(timeout.Token))!.Value).FlowId);
         transport.Release.SetResult();
@@ -499,7 +507,7 @@ public sealed class LongRunningTests
     {
         using var stream = new MemoryStream();
         var writer = new MessageWriter(stream, new RpcOptions().MessageLimits);
-        await writer.WriteHeaderAsync(new(type, flowId, messageId, status, new byte[26], "/long", "", [], []), token);
+        await writer.WriteHeaderAsync(new(type, flowId, messageId, status, "", "/long", "", [], []), token);
         writer.Complete();
         await connection.SendAsync(stream.ToArray(), token);
     }

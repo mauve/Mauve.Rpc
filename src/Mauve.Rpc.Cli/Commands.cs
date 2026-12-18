@@ -73,7 +73,7 @@ internal sealed partial class ClientCommand
         await using var client = new RpcClient(await CliTransport.ConnectAsync(Url, cancellationToken).ConfigureAwait(false));
         List<Payload> payloads = Payload is null ? [] :
             [new("body", "text/plain", new ReadOnlySequence<byte>(Encoding.UTF8.GetBytes(Payload)))];
-        Message response = await client.Request(Target, "", new byte[26], [],
+        Message response = await client.Request(Target, "", "", [],
             ReadOnlyMemory<byte>.Empty, payloads, cancellationToken).ConfigureAwait(false);
         Console.WriteLine($"Status: {response.StatusCode}");
         foreach (Payload payload in response.Payloads)

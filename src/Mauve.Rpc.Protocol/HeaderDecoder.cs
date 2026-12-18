@@ -26,14 +26,18 @@ internal static class HeaderDecoder
 
         if (!input.TryUInt32(out uint flowId) ||
             !input.TryUInt16(out ushort messageId) ||
-            !input.TryUInt16(out ushort status) ||
-            !input.TryRead(26, out ReadOnlySpan<byte> trace))
+            !input.TryUInt16(out ushort status))
         {
             return ParseError.InvalidHeader;
         }
 
-        byte[] traceParent = trace.ToArray();
-        ParseError error = input.ReadAscii(out string target);
+        ParseError error = input.ReadAscii(out string traceParent);
+        if (error != ParseError.None)
+        {
+            return error;
+        }
+
+        error = input.ReadAscii(out string target);
 
         if (error != ParseError.None)
         {
