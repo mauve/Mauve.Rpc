@@ -169,6 +169,9 @@ drops notifications. Dropped notifications MUST be observable. Overflow MUST
 NOT prevent unrelated flows from progressing.
 Duplicate final responses MUST NOT schedule additional cleanup work.
 A notification canceled before transmission MUST NOT close the session.
+Shutdown MUST release the session's pending-flow references after awaiting
+notification delivery and queued cancellation writes, including for flows
+that failed before receiving a final response.
 
 **Security:** Bounded queues limit retained frame memory. Applications MUST
 honor callback cancellation and choose limits for their memory budget.
@@ -176,6 +179,8 @@ honor callback cancellation and choose limits for their memory budget.
 **Acceptance:** Tests block a callback, exercise both overflow policies, and
 verify that an unrelated request can complete. Tests cover duplicate final
 responses, cancellation-aware cleanup on EOF and unsent notification cancellation.
+Tests verify failed-flow retirement after notification cleanup on disposal and
+peer disconnect.
 
 ## Design
 

@@ -463,6 +463,11 @@ public class RpcSession : IAsyncDisposable
                         {
                             await ObserveDeliveryAsync(requestFlow).ConfigureAwait(false);
                         }
+
+                        lock (sync)
+                        {
+                            pending.Clear();
+                        }
                     }
                 }
             }

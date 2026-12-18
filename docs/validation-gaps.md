@@ -38,7 +38,7 @@ require fresh verification; earlier branch results do not prove the merge.
 | FEAT-0005-004 | portable automated | [BidirectionalTests](../tests/Mauve.Rpc.Tests/BidirectionalTests.cs) | Maintainers | portable | Loopback TCP; native procedure also exercises reverse requests | None |
 | FEAT-0005-005 | portable automated | [LongRunningTests](../tests/Mauve.Rpc.Tests/LongRunningTests.cs), [BidirectionalTests](../tests/Mauve.Rpc.Tests/BidirectionalTests.cs) | Maintainers | portable | Loopback TCP | None |
 | FEAT-0005-006 | portable automated | [LongRunningTests](../tests/Mauve.Rpc.Tests/LongRunningTests.cs) | Maintainers | portable | Loopback TCP | None |
-| FEAT-0005-007 | portable automated | [LongRunningTests](../tests/Mauve.Rpc.Tests/LongRunningTests.cs) | Maintainers | portable | Loopback TCP | None |
+| FEAT-0005-007 | portable automated | [LongRunningTests](../tests/Mauve.Rpc.Tests/LongRunningTests.cs) | Maintainers | portable | Loopback TCP | Includes failed-flow retirement after delivery stops on disposal and disconnect |
 | FEAT-0006-001 | portable automated | [CliTests](../tests/Mauve.Rpc.Cli.Tests/CliTests.cs) | Maintainers | portable | Built executable; TCP and Unix sockets | None |
 | FEAT-0006-002 | portable automated | [CliTests](../tests/Mauve.Rpc.Cli.Tests/CliTests.cs) | Maintainers | portable | .NET SDK | None |
 | FEAT-0006-003 | portable automated | [CliTests](../tests/Mauve.Rpc.Cli.Tests/CliTests.cs) | Maintainers | portable | NativeAOT verification also requires the README procedure and native toolchain | JIT runs alone do not prove native execution |

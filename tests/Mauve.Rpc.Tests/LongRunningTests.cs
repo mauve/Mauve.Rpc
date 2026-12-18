@@ -536,6 +536,74 @@ public sealed class LongRunningTests
     }
 
     [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    [TestProperty("Requirement", "FEAT-0005/FEAT-0005-003")]
+    [TestProperty("Requirement", "FEAT-0005/FEAT-0005-007")]
+    public async Task ShutdownReleasesFailedFlowsAfterNotificationDeliveryStops(bool peerDisconnects)
+    {
+        using var timeout = Timeout();
+        await using ITransportListener listener = TcpTransport.Listen(new Uri("tcp://127.0.0.1:0/"));
+        ITransportConnection connector = await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: timeout.Token);
+        await using ITransportConnection peer = await listener.AcceptAsync(timeout.Token);
+        var entered = Signal();
+        var stopped = Signal();
+        var initiator = new RpcSession(connector, new RpcOptions { NotificationQueueCapacity = 1 },
+            onRequestFlowAsync: (flow, token) => flow.RespondAsync(200, [], [], token));
+        try
+        {
+            RpcRequestFlow flow = await initiator.StartRequestAsync("/long", "", "", [], default, [],
+                async (_, token) =>
+                {
+                    entered.SetResult();
+                    try
+                    {
+                        await Task.Delay(System.Threading.Timeout.InfiniteTimeSpan, token);
+                    }
+                    finally
+                    {
+                        stopped.SetResult();
+                    }
+                }, cancellationToken: timeout.Token);
+            Assert.IsNotNull(await peer.ReceiveAsync(timeout.Token));
+            await SendFrameAsync(peer, MessageType.Notification, flow.FlowId, 0, 0, timeout.Token);
+            await entered.Task.WaitAsync(timeout.Token);
+            await SendFrameAsync(peer, MessageType.Notification, flow.FlowId, 0, 0, timeout.Token);
+            await SendFrameAsync(peer, MessageType.Request, 1, 0, 0, timeout.Token);
+            Assert.IsNotNull(await peer.ReceiveAsync(timeout.Token));
+            var pending = (Dictionary<uint, RpcRequestFlow>)typeof(RpcSession)
+                .GetField("pending", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(initiator)!;
+            Assert.HasCount(1, pending);
+
+            if (peerDisconnects)
+            {
+                await peer.DisposeAsync();
+                await Assert.ThrowsExactlyAsync<EndOfStreamException>(() => initiator.Completion.WaitAsync(timeout.Token));
+                await Assert.ThrowsExactlyAsync<EndOfStreamException>(() => flow.Response);
+            }
+            else
+            {
+                await initiator.DisposeAsync().AsTask().WaitAsync(timeout.Token);
+                await Assert.ThrowsExactlyAsync<ObjectDisposedException>(() => flow.Response);
+            }
+
+            Assert.IsTrue(stopped.Task.IsCompletedSuccessfully);
+            Assert.IsEmpty(pending);
+        }
+        finally
+        {
+            if (initiator.Completion.IsFaulted)
+            {
+                await Assert.ThrowsExactlyAsync<EndOfStreamException>(() => initiator.DisposeAsync().AsTask());
+            }
+            else
+            {
+                await initiator.DisposeAsync();
+            }
+        }
+    }
+
+    [TestMethod]
     [TestProperty("Requirement", "FEAT-0005/FEAT-0005-002")]
     [TestProperty("Requirement", "FEAT-0005/FEAT-0005-007")]
     public async Task DuplicateFinalResponsesPreserveTheOriginalResultAndItsCapacityReservation()
