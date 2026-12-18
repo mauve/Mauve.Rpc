@@ -8,6 +8,16 @@
     <Project Path="src/Mauve.Rpc.Transport.Tcp/Mauve.Rpc.Transport.Tcp.csproj" />
     <Project Path="src/Mauve.Rpc.Transport.Unix/Mauve.Rpc.Transport.Unix.csproj" />
   </Folder>
+  <Folder Name="/examples/">
+    <Project Path="examples/01-MessageFraming/MessageFraming.csproj" />
+    <Project Path="examples/02-IncrementalParsing/IncrementalParsing.csproj" />
+    <Project Path="examples/03-RequestResponse/RequestResponse.csproj" />
+    <Project Path="examples/04-Bidirectional/Bidirectional.csproj" />
+    <Project Path="examples/05-LongRunning/LongRunning.csproj" />
+    <Project Path="examples/06-GeneratedBindings/GeneratedBindings.csproj" />
+    <Project Path="examples/07-Tracing/Tracing.csproj" />
+    <Project Path="examples/08-UnixSockets/UnixSockets.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Mauve.Rpc.BindingContracts/Mauve.Rpc.BindingContracts.csproj" />
     <Project Path="tests/Mauve.Rpc.Bindings.Tests/Mauve.Rpc.Bindings.Tests.csproj" />
