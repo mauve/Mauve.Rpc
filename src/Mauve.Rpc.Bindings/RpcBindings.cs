@@ -58,6 +58,59 @@ public static class RpcBindings
         return descriptor.CreateProxy(session, negotiated.Target!, snapshot);
     }
 
+    internal sealed class Export(Action remove, string target)
+    {
+        internal string Target { get; } = target;
+        internal void Remove() => remove();
+    }
+
+    private sealed class ExportLimitException : Exception;
+
+    private static long nextExport;
+    private const string ExportPrefix = "/objects/";
+
+    internal static Export Reserve<T>(RpcSession session, RpcInterfaceDescriptor<T> descriptor, T implementation)
+        where T : class =>
+        ((Dispatcher)session.GetOrCreateDispatcher(() => new Dispatcher(session))).Reserve(descriptor, implementation);
+
+    internal static void WriteReference<T>(RpcCborWriter writer, RpcInterfaceDescriptor<T> descriptor, string target)
+        where T : class
+    {
+        writer.WriteStartMap(4);
+        writer.WriteTextString("id"); writer.WriteTextString(descriptor.Id);
+        writer.WriteTextString("version"); writer.WriteInt32(descriptor.Version);
+        writer.WriteTextString("schema"); writer.WriteByteString(descriptor.Schema);
+        writer.WriteTextString("target"); writer.WriteTextString(target);
+        writer.WriteEndMap();
+    }
+
+    internal static T? ReadReference<T>(RpcCborReader reader, RpcSession session, RpcBindingOptions options, bool nullable)
+        where T : class
+    {
+        if (nullable && reader.TryReadNull())
+        {
+            return null;
+        }
+
+        RpcInterfaceDescriptor<T> descriptor = RpcGenerated.Descriptor<T>();
+        Negotiation reference = DecodeQuery(reader, true);
+        if (reference.Id != descriptor.Id || reference.Version != descriptor.Version ||
+            !reference.Schema.AsSpan().SequenceEqual(descriptor.Schema) || !ValidExportTarget(reference.Target))
+        {
+            throw new FormatException("The peer returned an incompatible RPC interface reference.");
+        }
+
+        return descriptor.CreateProxy(session, reference.Target!, options);
+    }
+
+    private static bool ValidExportTarget(string? target) =>
+        target is { Length: > 9 and <= 256 } &&
+        target.StartsWith(ExportPrefix, StringComparison.Ordinal) &&
+        target.AsSpan(ExportPrefix.Length).IndexOfAnyExcept(ExportTokenChars) < 0;
+
+    private static readonly System.Buffers.SearchValues<char> ExportTokenChars =
+        System.Buffers.SearchValues.Create("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_");
+
     internal static void ValidateIdentity(string id, int version)
     {
         if (string.IsNullOrEmpty(id) || id.Length > 128 ||
@@ -130,19 +183,19 @@ public static class RpcBindings
 
     private sealed record Negotiation(string Id, int Version, byte[] Schema, string? Target);
 
-    private abstract class Binding(string id, int version, byte[] schema, HashSet<string> methods)
+    private abstract class Binding(string id, int version, byte[] schema, HashSet<string> methods, string? target = null)
     {
         internal string Id => id;
         internal int Version => version;
         internal byte[] Schema => schema;
-        internal string Target { get; } = BaseTarget(id, version);
+        internal string Target { get; } = target ?? BaseTarget(id, version);
         internal bool HasMethod(string method) => methods.Contains(method);
         internal abstract Task DispatchAsync(string method, RpcIncomingRequestFlow flow,
             RpcBindingContext context, CancellationToken cancellationToken);
     }
 
-    private sealed class Binding<T>(RpcInterfaceDescriptor<T> descriptor, T implementation)
-        : Binding(descriptor.Id, descriptor.Version, descriptor.Schema, descriptor.Methods) where T : class
+    private sealed class Binding<T>(RpcInterfaceDescriptor<T> descriptor, T implementation, string? target = null)
+        : Binding(descriptor.Id, descriptor.Version, descriptor.Schema, descriptor.Methods, target) where T : class
     {
         internal override Task DispatchAsync(string method, RpcIncomingRequestFlow flow,
             RpcBindingContext context, CancellationToken cancellationToken) =>
@@ -154,6 +207,65 @@ public static class RpcBindings
         private readonly Lock sync = new();
         private readonly Dictionary<string, Binding> bindings = new(StringComparer.Ordinal);
         private readonly ConditionalWeakTable<Message, Lazy<RpcBindingContext>> calls = new();
+        private readonly HashSet<string> exports = new(StringComparer.Ordinal);
+        private bool watching;
+        private bool closed;
+
+        internal Export Reserve<T>(RpcInterfaceDescriptor<T> descriptor, T implementation) where T : class
+        {
+            string target = ExportPrefix + Interlocked.Increment(ref nextExport).ToString(CultureInfo.InvariantCulture);
+            lock (sync)
+            {
+                if (closed)
+                {
+                    throw new IOException("The RPC session has ended.");
+                }
+
+                if (exports.Count >= session.Options.MaxInterfaceExports)
+                {
+                    throw new ExportLimitException();
+                }
+
+                exports.Add(target);
+                bindings.Add(target, new Binding<T>(descriptor, implementation, target));
+                if (!watching)
+                {
+                    watching = true;
+                    _ = session.Completion.ContinueWith(static (t, state) =>
+                    {
+                        _ = t.Exception;
+                        ((Dispatcher)state!).Close();
+                    }, this, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+                }
+            }
+
+            return new Export(() => Release(target), target);
+        }
+
+        private void Release(string target)
+        {
+            lock (sync)
+            {
+                if (exports.Remove(target))
+                {
+                    bindings.Remove(target);
+                }
+            }
+        }
+
+        private void Close()
+        {
+            lock (sync)
+            {
+                closed = true;
+                foreach (string target in exports)
+                {
+                    bindings.Remove(target);
+                }
+
+                exports.Clear();
+            }
+        }
 
         internal void Add(Binding binding)
         {
@@ -208,6 +320,10 @@ public static class RpcBindings
             catch (RpcArgumentException)
             {
                 await flow.RespondAsync(400, [], [], cancellationToken).ConfigureAwait(false);
+            }
+            catch (ExportLimitException) when (!flow.ResponseStarted)
+            {
+                await flow.RespondAsync(503, [], [], cancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (context.CancellationRequested && !cancellationToken.IsCancellationRequested)
             {

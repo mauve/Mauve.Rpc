@@ -60,6 +60,8 @@ public sealed class InterfaceGenerator : IIncrementalGenerator
         internal bool Positional { get; set; }
         internal int Index { get; set; }
         internal int NestingDepth { get; set; }
+        internal string InterfaceId { get; set; } = "";
+        internal int InterfaceVersion { get; set; }
     }
 
     private sealed class Member
@@ -228,15 +230,59 @@ public sealed class InterfaceGenerator : IIncrementalGenerator
                     {
                         throw new ContractException("Long-running RPC methods must return Task<RpcCall<TResult,TProgress>>.", method);
                     }
-                    result.Result = ParseType(named.TypeArguments[0]);
+                    result.Result = ParseResult(named.TypeArguments[0]);
                     result.Progress = ParseType(named.TypeArguments[1]);
                 }
                 else
                 {
-                    result.Result = ParseType(inner);
+                    result.Result = ParseResult(inner);
                 }
             }
             return result;
+        }
+
+        private readonly Dictionary<ITypeSymbol, WireType> interfaceResults = new(SymbolEqualityComparer.IncludeNullability);
+
+        // Interface-valued results are exported by reference; they are valid only as a method result.
+        private WireType ParseResult(ITypeSymbol type)
+        {
+            if (type is not INamedTypeSymbol { TypeKind: TypeKind.Interface } named ||
+                !HasAttribute(named, "Mauve.Rpc.Bindings.RpcInterfaceAttribute"))
+            {
+                return ParseType(type);
+            }
+
+            if (interfaceResults.TryGetValue(type, out WireType? existing))
+            {
+                return existing;
+            }
+
+            if (named.IsGenericType || !Accessible(named))
+            {
+                throw new ContractException("RPC interface results must be non-generic and accessible from generated code.", named);
+            }
+
+            AttributeData attribute = named.GetAttributes().First(a => a.AttributeClass?.ToDisplayString() == "Mauve.Rpc.Bindings.RpcInterfaceAttribute");
+            string resultId = attribute.ConstructorArguments.Length > 0 ? attribute.ConstructorArguments[0].Value as string ?? "" : "";
+            int resultVersion = attribute.ConstructorArguments.Length > 1 && attribute.ConstructorArguments[1].Value is int number ? number : 0;
+            if (resultId.Length is < 1 or > 128 || resultId.Any(c => !IsIdCharacter(c)) || resultVersion <= 0)
+            {
+                throw new ContractException("RPC interface identity must be a nonempty ASCII token (at most 128 characters) and version must be positive.", named);
+            }
+
+            var wire = new WireType(type, "iface", type.NullableAnnotation == NullableAnnotation.Annotated)
+            {
+                InterfaceId = resultId,
+                InterfaceVersion = resultVersion
+            };
+            if (types.Count >= MaxWireTypes)
+            {
+                throw new ContractException("RPC contract exceeds the supported limit of " + MaxWireTypes.ToString(CultureInfo.InvariantCulture) + " distinct wire types.", type);
+            }
+            wire.Index = types.Count;
+            types.Add(wire);
+            interfaceResults.Add(type, wire);
+            return wire;
         }
 
         private WireType ParseType(ITypeSymbol type, int depth = 0)
@@ -499,6 +545,10 @@ public sealed class InterfaceGenerator : IIncrementalGenerator
                     }
                     AppendShape(builder, ")", type.Symbol);
                     break;
+                case "iface":
+                    AppendShape(builder, "iface(" + type.InterfaceId.Length.ToString(CultureInfo.InvariantCulture) + ":" + type.InterfaceId + "," +
+                        type.InterfaceVersion.ToString(CultureInfo.InvariantCulture) + ")", type.Symbol);
+                    break;
                 default:
                     AppendShape(builder, type.Kind, type.Symbol);
                     break;
@@ -607,7 +657,7 @@ public sealed class InterfaceGenerator : IIncrementalGenerator
             output.AppendLine("default: throw new global::System.InvalidOperationException(\"Unknown RPC method.\");")
                 .AppendLine("}")
                 .AppendLine("}");
-            foreach (WireType type in types)
+            foreach (WireType type in types.Where(t => t.Kind != "iface"))
             {
                 EmitCodec(output, type);
             }
@@ -644,7 +694,7 @@ public sealed class InterfaceGenerator : IIncrementalGenerator
             output.Append(writer).Append(".WriteEndArray(); }");
             if (method.Result is not null)
             {
-                output.Append(", global::Mauve.Rpc.Generated.").Append(generatedName).Append(".Read").Append(method.Result.Index);
+                output.Append(", ").Append(ReadExpression(method.Result, symbol));
             }
             if (method.Progress is not null)
             {
@@ -656,6 +706,23 @@ public sealed class InterfaceGenerator : IIncrementalGenerator
                 output.Append(')');
             }
             output.AppendLine(";").AppendLine("}");
+        }
+
+        private string ReadExpression(WireType type, IMethodSymbol method)
+        {
+            if (type.Kind != "iface")
+            {
+                return "global::Mauve.Rpc.Generated." + generatedName + ".Read" + type.Index.ToString(CultureInfo.InvariantCulture);
+            }
+
+            string reader = "__rpcReader";
+            while (method.Parameters.Any(p => p.Name == reader))
+            {
+                reader += "_";
+            }
+            string name = TypeName(type.Symbol.WithNullableAnnotation(NullableAnnotation.NotAnnotated));
+            return reader + " => global::Mauve.Rpc.Bindings.RpcGenerated." + (type.Nullable ? "ReadNullableInterface<" : "ReadInterface<") +
+                name + ">(" + reader + ", this.session, this.options)";
         }
 
         private static void EmitDispatch(StringBuilder output, Method method)
@@ -687,7 +754,21 @@ public sealed class InterfaceGenerator : IIncrementalGenerator
                 .Append(string.Join(", ", Enumerable.Range(0, method.Arguments.Count).Select(i => "arg" + i.ToString(CultureInfo.InvariantCulture))
                     .Concat(method.HasToken ? new[] { method.Progress is null ? "cancellationToken" : "context.CancellationToken" } : Array.Empty<string>())))
                 .AppendLine(").ConfigureAwait(false);");
-            if (method.Progress is not null)
+            if (method.Result is { Kind: "iface" } interfaceResult)
+            {
+                string flag = interfaceResult.Nullable ? "true" : "false";
+                if (method.Progress is not null)
+                {
+                    output.Append("await global::Mauve.Rpc.Bindings.RpcGenerated.RunInterfaceAsync(flow, context, result, ").Append(flag)
+                        .Append(", Write").Append(method.Progress.Index).AppendLine(", cancellationToken).ConfigureAwait(false);");
+                }
+                else
+                {
+                    output.Append("await global::Mauve.Rpc.Bindings.RpcGenerated.RespondInterfaceAsync(flow, context, result, ").Append(flag)
+                        .AppendLine(", cancellationToken).ConfigureAwait(false);");
+                }
+            }
+            else if (method.Progress is not null)
             {
                 output.Append("await global::Mauve.Rpc.Bindings.RpcGenerated.RunAsync(flow, context, result, Write").Append(method.Result!.Index)
                     .Append(", Write").Append(method.Progress.Index).AppendLine(", cancellationToken).ConfigureAwait(false);");

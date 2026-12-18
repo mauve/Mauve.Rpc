@@ -5,6 +5,9 @@
     <Description>NativeAOT-compatible generated interface bindings for Mauve.Rpc.</Description>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Mauve.Rpc.Bindings.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../Mauve.Rpc/Mauve.Rpc.csproj" />
     <PackageReference Include="System.Formats.Cbor" Version="11.0.1" />
     <ProjectReference Include="../../tools/Mauve.Rpc.Generators/Mauve.Rpc.Generators.csproj"

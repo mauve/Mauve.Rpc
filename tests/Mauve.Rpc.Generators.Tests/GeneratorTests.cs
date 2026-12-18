@@ -437,6 +437,58 @@ public sealed class GeneratorTests
         Assert.IsEmpty(errors, string.Join(Environment.NewLine, errors.Select(e => e.ToString())));
     }
 
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-006")]
+    public void InterfaceResultsGenerateReferencesAndAreOnlyValidAsResults()
+    {
+        const string Counter = "[RpcInterface(\"counter\", 1)] public interface ICounter { Task A(); } ";
+        string source = Preamble + Counter + """
+            [RpcInterface("factory", 1)] public interface IFactory {
+                Task<ICounter> A();
+                ValueTask<ICounter?> B();
+                Task<RpcCall<ICounter, int>> C();
+            }
+            """;
+        GeneratorDriverRunResult run = Generate(source, out Compilation output);
+        AssertCompiles(output);
+        string factory = run.GeneratedTrees.Select(t => t.ToString()).Single(t => t.Contains("\"factory\"", StringComparison.Ordinal));
+        StringAssert.Contains(factory, "ReadInterface<global::ICounter>");
+        StringAssert.Contains(factory, "ReadNullableInterface<global::ICounter>");
+        StringAssert.Contains(factory, "RespondInterfaceAsync");
+        StringAssert.Contains(factory, "RunInterfaceAsync");
+
+        string[] invalid =
+        [
+            Counter + "[RpcInterface(\"x\", 1)] public interface IApi { Task A(ICounter value); }",
+            Counter + "[RpcInterface(\"x\", 1)] public interface IApi { Task<RpcCall<int, ICounter>> A(); }",
+            Counter + "[RpcDataContract] public class Dto { [RpcMember(1)] public ICounter? Item { get; set; } } [RpcInterface(\"x\", 1)] public interface IApi { Task<Dto> A(); }",
+            Counter + "[RpcInterface(\"x\", 1)] public interface IApi { Task<List<ICounter>> A(); }",
+            "public interface IPlain { Task A(); } [RpcInterface(\"x\", 1)] public interface IApi { Task<IPlain> A(); }",
+            "[RpcInterface(\"gen\", 1)] public interface IGeneric<T> { Task A(); } [RpcInterface(\"x\", 1)] public interface IApi { Task<IGeneric<int>> A(); }"
+        ];
+        foreach (string bad in invalid)
+        {
+            Assert.IsTrue(Generate(Preamble + bad, out _).Diagnostics.Any(d => d.Id == "RPCGEN001"), bad);
+        }
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-006")]
+    public void InterfaceResultIdentityAndNullabilityChangeTheFingerprint()
+    {
+        const string Template = Preamble + """
+            [RpcInterface("counter", 1)] public interface ICounter { Task A(); }
+            [RpcInterface("counter", 2)] public interface ICounter2 { Task A(); }
+            [RpcInterface("factory", 1)] public interface IFactory { Task<ICounter> A(); }
+            """;
+        string Hash(string source) => Regex.Match(Generate(source, out _).GeneratedTrees.Select(t => t.ToString())
+            .Single(t => t.Contains("\"factory\"", StringComparison.Ordinal)), "\"([0-9a-f]{64})\"").Groups[1].Value;
+        string baseline = Hash(Template);
+        Assert.AreNotEqual(baseline, Hash(Template.Replace("Task<ICounter> A", "Task<ICounter?> A", StringComparison.Ordinal)));
+        Assert.AreNotEqual(baseline, Hash(Template.Replace("Task<ICounter> A", "Task<ICounter2> A", StringComparison.Ordinal)));
+        Assert.AreNotEqual(baseline, Hash(Template.Replace("Task<ICounter> A", "Task<int> A", StringComparison.Ordinal)));
+    }
+
     private static string Fingerprint(GeneratorDriverRunResult result)
     {
         string generated = result.GeneratedTrees.Single().ToString();

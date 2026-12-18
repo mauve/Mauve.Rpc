@@ -2,8 +2,8 @@
 
 ## Status
 
-Proposed. This decision does not imply implementation or alter accepted
-behavior until the corresponding requirements are promoted.
+Accepted. It extends [ADR-005](ADR-005-Generated-Interface-Bindings.md) for
+interface-valued results (FEAT-0008-006 through FEAT-0008-009).
 
 ## Context
 
@@ -12,10 +12,10 @@ provides generated proxies and dispatchers for interfaces discovered by ID,
 version, and schema. [ADR-005](ADR-005-Generated-Interface-Bindings.md)
 uses one globally bound target per interface identity and version in a
 session. That target cannot distinguish two instances returned by separate
-calls. The [planned extension](../Requirements/Planned/FEAT-0008-Generated-Interface-Bindings.md)
-needs instance-specific results on either side of a bidirectional session.
+calls. [FEAT-0008-006 through FEAT-0008-009](../Requirements/FEAT-0008-Generated-Interface-Bindings.md)
+need instance-specific results on either side of a bidirectional session.
 
-## Proposed decision
+## Decision
 
 Return a typed CBOR reference containing the declared interface identity,
 schema fingerprint, and an instance-specific target. The exporter registers
@@ -50,4 +50,4 @@ The exporter must retain an export after an ambiguous send even if the caller
 never observes it. Applications needing earlier reclamation need a separate
 future design. Tests must cover concurrency, failed and ambiguous sends,
 cleanup, authorization boundaries, existing peers, and execution under
-NativeAOT before promotion.
+NativeAOT; the validation ledger records which of these checks exist.
