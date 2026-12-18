@@ -202,9 +202,9 @@ cannot depend on callers having used generated proxies.
 
 ### Configuration and diagnostics
 
-The implementation must document the limit's public configuration, finite
+The implementation MUST document the limit's public configuration, finite
 default, and invalid-value behavior. Limit exhaustion and invalid references
-must be observable through existing failure surfaces; this proposal does not
+MUST be observable through existing failure surfaces; this proposal does not
 allocate diagnostic event codes. An uncertain send retains its export, which
 can consume capacity until the session ends.
 
