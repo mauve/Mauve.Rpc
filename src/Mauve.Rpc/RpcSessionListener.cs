@@ -3,7 +3,7 @@ using Mauve.Rpc.Transport;
 namespace Mauve.Rpc;
 
 /// <summary>Owns a listener and its accepted sessions. Run once and await shutdown.</summary>
-public sealed class RpcServer : IAsyncDisposable
+public sealed class RpcSessionListener : IAsyncDisposable
 {
     private readonly ITransportListener listener;
     private readonly RpcOptions options;
@@ -14,7 +14,7 @@ public sealed class RpcServer : IAsyncDisposable
     private Task? stopping;
     private Task? disposal;
 
-    public RpcServer(ITransportListener listener, RpcOptions? options = null, IArgumentSerializer? serializer = null)
+    public RpcSessionListener(ITransportListener listener, RpcOptions? options = null, IArgumentSerializer? serializer = null)
     {
         ArgumentNullException.ThrowIfNull(listener);
         this.options = options ?? new RpcOptions();
@@ -24,6 +24,9 @@ public sealed class RpcServer : IAsyncDisposable
     }
 
     public Func<RpcSession, CancellationToken, Task>? OnSessionAsync { get; set; }
+    public Action<RpcSession>? ConfigureSession { get; set; }
+    public Uri Endpoint => listener.Endpoint;
+    public Task Completion => running ?? throw new InvalidOperationException("The listener has not started.");
 
     /// <summary>Required observer for safe reporting of handler and session failures.</summary>
     /// <remarks>Throwing from this observer faults server execution rather than discarding errors.</remarks>
@@ -133,19 +136,13 @@ public sealed class RpcServer : IAsyncDisposable
     {
         try
         {
-            await using var session = new RpcSession(connection, options, serializer,
-                error => OnError!(error), cancellationToken, deferStart: true);
-            try
+            await using var session = new RpcSession(connection, null, options, serializer, null, OnSessionAsync)
             {
-                await OnSessionAsync!(session, session.LifetimeToken).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException) when (session.LifetimeToken.IsCancellationRequested)
-            {
-                await session.Completion.ConfigureAwait(false);
-                return;
-            }
-
-            session.ActivateHandlers();
+                OnError = error => OnError!(error)
+            };
+            session.Configure(ConfigureSession);
+            using CancellationTokenRegistration stop = cancellationToken.Register(session.Stop);
+            session.Start();
             await session.Completion.ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

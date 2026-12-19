@@ -18,7 +18,7 @@ public sealed record RpcCancelResult(Message? Response, bool Cancelled);
 /// <summary>An outbound flow and its notifications, cancellation requests, and final response.</summary>
 public sealed class RpcRequestFlow
 {
-    private readonly RpcSession session;
+    private readonly RpcSessionConnection session;
     private readonly Lock sync = new();
     private readonly Dictionary<ushort, TaskCompletionSource<RpcCancelResult>> cancellations = [];
     private readonly TaskCompletionSource<Message> response = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -31,7 +31,7 @@ public sealed class RpcRequestFlow
     private bool ended;
     private long dropped;
 
-    internal RpcRequestFlow(RpcSession session, uint flowId, string target, string traceParent,
+    internal RpcRequestFlow(RpcSessionConnection session, uint flowId, string target, string traceParent,
         Func<Message, CancellationToken, Task>? onNotification, int capacity, RpcNotificationOverflowPolicy overflow)
     {
         this.session = session;

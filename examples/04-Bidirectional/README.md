@@ -8,6 +8,6 @@ dotnet run --project examples/04-Bidirectional
 ```
 
 Each peer owns a separate outbound flow ID space, so the two requests can use
-the same flow ID concurrently. `RpcClient` is a convenience name for the same
-session type; `RpcServer` manages listeners and accepted sessions. See the
+the same flow ID concurrently. `RpcSessionFactory` also provides establishment
+and an owning `RpcSessionListener` for accepted sessions. See the
 [bidirectional tests](../../tests/Mauve.Rpc.Tests/BidirectionalTests.cs).

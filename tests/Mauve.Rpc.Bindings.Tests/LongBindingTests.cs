@@ -296,7 +296,8 @@ public sealed class LongBindingTests
             finishFirst.TrySetResult();
             Assert.AreEqual(7, await first.Completion.WaitAsync(timeout.Token));
             Assert.IsTrue((await cancel.WaitAsync(timeout.Token)).Cancelled);
-            typeof(RpcSession).GetField("nextId", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(pair.First, id);
+            object engine = typeof(RpcSession).GetField("current", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(pair.First)!;
+            engine.GetType().GetField("nextId", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(engine, id);
             await using RpcCall<int, int> second = await proxy.WorkAsync(2, timeout.Token);
             RpcCallContext<int> context = await secondContext.Task.WaitAsync(timeout.Token);
             Assert.AreEqual(id, pair.FirstSent.Last().Id);

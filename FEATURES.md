@@ -45,8 +45,9 @@ IP addresses (IPv6 in brackets) and accepts port zero; `UnixTransport` uses
 `unix:///path` endpoints and never unlinks the path for you.
 
 ```csharp
-await using ITransportListener listener = TcpTransport.Listen(new Uri("tcp://127.0.0.1:0/"));
-await using var client = new RpcClient(await TcpTransport.ConnectAsync(listener.Endpoint));
+var factory = new RpcSessionFactory(new TcpTransportFactory()) { OnError = ReportError };
+await using var listener = factory.Listen(new Uri("tcp://127.0.0.1:0/"));
+await using var client = await factory.ConnectAsync(listener.Endpoint);
 ```
 
 Both transports are raw: no encryption, authentication or authorization.
@@ -56,8 +57,8 @@ See the [Request and response](examples/03-RequestResponse/README.md) and
 
 ## Send and handle requests
 
-`RpcServer` accepts sessions; `RpcClient` and `RpcSession` send requests and
-await responses. Install `OnRequestFlowAsync` to handle incoming requests.
+`RpcSessionFactory` creates owning listeners and bidirectional `RpcSession`
+objects. Install `OnRequestFlowAsync` to handle incoming requests.
 Non-success statuses are raw responses, not exceptions. Without a handler,
 incoming requests receive 501.
 
@@ -65,7 +66,8 @@ incoming requests receive 501.
 Message response = await client.Request("/hello", "", [], ReadOnlyMemory<byte>.Empty, [], token);
 ```
 
-No implicit timeout, retry or reconnect is provided. See the
+No implicit timeout or request retry is provided. Connection reconnect is opt-in
+and never replays requests. See the
 [Request and response example](examples/03-RequestResponse/README.md) and the
 [runtime requirements](docs/Requirements/FEAT-0005-Rpc-Runtime.md).
 
@@ -74,7 +76,7 @@ No implicit timeout, retry or reconnect is provided. See the
 After a connection is established, either peer can originate requests,
 regardless of which side connected. Each peer has its own outbound flow ID
 space, so opposite-direction requests can use the same flow ID concurrently.
-`RpcClient` is a convenience name for `RpcSession`.
+Factory `OnConnectedAsync` initializes each physical connection, including after reconnect.
 
 See the [Bidirectional sessions example](examples/04-Bidirectional/README.md).
 

@@ -10,6 +10,8 @@ namespace Mauve.Rpc.Tests;
 [TestClass]
 public sealed class LongRunningTests
 {
+    private static object Connection(RpcSession session) =>
+        typeof(RpcSession).GetField("current", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
     [TestMethod]
     [TestProperty("Requirement", "FEAT-0005/FEAT-0005-005")]
     [TestProperty("Requirement", "FEAT-0005/FEAT-0005-006")]
@@ -419,8 +421,9 @@ public sealed class LongRunningTests
             cancellationToken: timeout.Token);
         Assert.AreEqual(1u, reader.Read((await peer.ReceiveAsync(timeout.Token))!.Value).FlowId);
 
-        FieldInfo nextId = typeof(RpcSession).GetField("nextId", BindingFlags.Instance | BindingFlags.NonPublic)!;
-        nextId.SetValue(initiator, uint.MaxValue);
+        object engine = Connection(initiator);
+        FieldInfo nextId = engine.GetType().GetField("nextId", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        nextId.SetValue(engine, uint.MaxValue);
         RpcRequestFlow last = await initiator.StartRequestAsync("/last", "", "", [], default, [], null,
             cancellationToken: timeout.Token);
         RpcRequestFlow wrapped = await initiator.StartRequestAsync("/wrapped", "", "", [], default, [], null,
@@ -438,7 +441,7 @@ public sealed class LongRunningTests
         Assert.IsNotNull(await peer.ReceiveAsync(timeout.Token));
         await SendFrameAsync(peer, MessageType.Response, barrier.FlowId, 0, 200, timeout.Token);
         await barrier.Response.WaitAsync(timeout.Token);
-        nextId.SetValue(initiator, 1u);
+        nextId.SetValue(engine, 1u);
         RpcRequestFlow reused = await initiator.StartRequestAsync("/reused", "", "", [], default, [], null,
             cancellationToken: timeout.Token);
         Assert.AreEqual(1u, reader.Read((await peer.ReceiveAsync(timeout.Token))!.Value).FlowId);
@@ -468,7 +471,7 @@ public sealed class LongRunningTests
         Assert.IsTrue((await cancel.WaitAsync(timeout.Token)).Cancelled);
         await first.Response.WaitAsync(timeout.Token);
 
-        typeof(RpcSession).GetField("nextId", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(initiator, 1u);
+        Connection(initiator).GetType().GetField("nextId", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(Connection(initiator), 1u);
         RpcRequestFlow second = await initiator.StartRequestAsync("/two", "", "", [], default, [], null,
             cancellationToken: timeout.Token);
         Assert.AreEqual(2u, reader.Read((await peer.ReceiveAsync(timeout.Token))!.Value).FlowId);
@@ -571,8 +574,8 @@ public sealed class LongRunningTests
             await SendFrameAsync(peer, MessageType.Notification, flow.FlowId, 0, 0, timeout.Token);
             await SendFrameAsync(peer, MessageType.Request, 1, 0, 0, timeout.Token);
             Assert.IsNotNull(await peer.ReceiveAsync(timeout.Token));
-            var pending = (Dictionary<uint, RpcRequestFlow>)typeof(RpcSession)
-                .GetField("pending", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(initiator)!;
+            var pending = (Dictionary<uint, RpcRequestFlow>)Connection(initiator).GetType()
+                .GetField("pending", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(Connection(initiator))!;
             Assert.HasCount(1, pending);
 
             if (peerDisconnects)
@@ -638,7 +641,7 @@ public sealed class LongRunningTests
             "/full", "", "", [], default, [], null, cancellationToken: timeout.Token));
         release.SetResult();
         Assert.AreEqual((ushort)200, (await first.Response.WaitAsync(timeout.Token)).StatusCode);
-        typeof(RpcSession).GetField("nextId", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(initiator, first.FlowId);
+        Connection(initiator).GetType().GetField("nextId", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(Connection(initiator), first.FlowId);
         RpcRequestFlow next = await initiator.StartRequestAsync("/next", "", "", [], default, [], null,
             cancellationToken: timeout.Token);
         Assert.AreEqual(first.FlowId, next.FlowId);

@@ -2,7 +2,9 @@
 
 ## Status
 
-Accepted.
+Accepted. The establishment wrappers are superseded by
+[ADR-008](ADR-008-Session-Establishment-And-Reconnect.md); connected protocol
+and transport boundaries remain unchanged.
 
 ## Context
 

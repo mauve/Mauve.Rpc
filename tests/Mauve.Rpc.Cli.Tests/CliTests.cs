@@ -59,7 +59,7 @@ public sealed class CliTests
         using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
         lifetime.CancelAfter(TimeSpan.FromSeconds(15));
         await using var listener = TcpTransport.Listen(new Uri("tcp://127.0.0.1:0/"));
-        await using var server = new RpcServer(listener)
+        await using var server = new RpcSessionListener(listener)
         {
             OnError = error => Assert.Fail(error.Message),
             OnSessionAsync = (session, _) =>
@@ -69,7 +69,7 @@ public sealed class CliTests
             }
         };
         Task run = server.RunAsync(lifetime.Token);
-        await using (var client = new RpcClient(await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: lifetime.Token)))
+        await using (var client = new RpcSession(await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: lifetime.Token)))
         {
             const string traceParent = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
             Message response = await client.Request("/echo", "secret", traceParent,
@@ -104,7 +104,7 @@ public sealed class CliTests
         using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
         lifetime.CancelAfter(TimeSpan.FromSeconds(20));
         await using var listener = TcpTransport.Listen(new Uri("tcp://127.0.0.1:0/"));
-        await using var server = new RpcServer(listener)
+        await using var server = new RpcSessionListener(listener)
         {
             OnError = error => Assert.Fail(error.Message),
             OnSessionAsync = (session, _) =>
@@ -114,7 +114,7 @@ public sealed class CliTests
             }
         };
         Task run = server.RunAsync(lifetime.Token);
-        await using (var client = new RpcClient(await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: lifetime.Token)))
+        await using (var client = new RpcSession(await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: lifetime.Token)))
         {
             async Task<Message> Echo(int length) => await client.Request("/echo", "", "", [], ReadOnlyMemory<byte>.Empty,
                 [new("body", "text/plain", new ReadOnlySequence<byte>(new byte[length]))], lifetime.Token);

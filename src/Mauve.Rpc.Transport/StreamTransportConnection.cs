@@ -7,12 +7,15 @@ namespace Mauve.Rpc.Transport;
 /// Received frames own their arrays and remain valid after disposal. One reader is permitted.
 /// A failed read or started write closes the connection because framing can no longer be trusted.
 /// </remarks>
-public sealed class StreamTransportConnection : ITransportConnection
+public sealed class StreamTransportConnection : ITransportConnection, ITransportDisconnectSource
 {
     private readonly Stream stream;
     private readonly int maxFrameBytes;
     private readonly SemaphoreSlim writeGate = new(1, 1);
     private int disposed;
+    private readonly TaskCompletionSource<TransportDisconnect> disconnected = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public Task<TransportDisconnect> Disconnected => disconnected.Task;
 
     public StreamTransportConnection(Stream stream, int maxFrameBytes = 16 * 1024 * 1024)
     {
@@ -37,6 +40,7 @@ public sealed class StreamTransportConnection : ITransportConnection
             int first = await stream.ReadAsync(prefix.AsMemory(0, 1), cancellationToken).ConfigureAwait(false);
             if (first == 0)
             {
+                disconnected.TrySetResult(new(TransportDisconnectReason.PeerClosed));
                 succeeded = true;
                 return null;
             }
@@ -52,6 +56,11 @@ public sealed class StreamTransportConnection : ITransportConnection
             await stream.ReadExactlyAsync(frame, cancellationToken).ConfigureAwait(false);
             succeeded = true;
             return frame;
+        }
+        catch (Exception error)
+        {
+            disconnected.TrySetResult(new(TransportDisconnectReason.Failure, error));
+            throw;
         }
         finally
         {
@@ -96,6 +105,11 @@ public sealed class StreamTransportConnection : ITransportConnection
         {
             throw new TransportSendCanceledException(error, cancellationToken);
         }
+        catch (Exception error)
+        {
+            disconnected.TrySetResult(new(TransportDisconnectReason.Failure, error));
+            throw;
+        }
         finally
         {
             try
@@ -116,6 +130,7 @@ public sealed class StreamTransportConnection : ITransportConnection
     {
         if (Interlocked.Exchange(ref disposed, 1) == 0)
         {
+            disconnected.TrySetResult(new(TransportDisconnectReason.Disposed));
             await stream.DisposeAsync().ConfigureAwait(false);
         }
     }

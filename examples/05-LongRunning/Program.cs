@@ -1,17 +1,15 @@
 using Mauve.Rpc;
 using Mauve.Rpc.Protocol;
-using Mauve.Rpc.Transport;
 using Mauve.Rpc.Transport.Tcp;
 
 using var lifetime = new CancellationTokenSource(TimeSpan.FromSeconds(30));
 CancellationToken token = lifetime.Token;
 
-await using ITransportListener listener = TcpTransport.Listen(new Uri("tcp://127.0.0.1:0/"));
 var cancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-await using var server = new RpcServer(listener)
+var factory = new RpcSessionFactory(new TcpTransportFactory())
 {
     OnError = error => Console.Error.WriteLine($"Session failed: {error.Message}"),
-    OnSessionAsync = (session, _) =>
+    ConfigureSession = session =>
     {
         // The handler sends notifications, waits for cancellation and then sends the final response.
         session.OnRequestFlowAsync = async (flow, cancellationToken) =>
@@ -26,13 +24,11 @@ await using var server = new RpcServer(listener)
             await respond(201, [], [], cancellationToken);
             cancelled.TrySetResult();
         };
-        return Task.CompletedTask;
     }
 };
-using var stop = CancellationTokenSource.CreateLinkedTokenSource(token);
-Task serverRun = server.RunAsync(stop.Token);
+await using var server = factory.Listen(new Uri("tcp://127.0.0.1:0/"));
 
-await using (var client = new RpcClient(await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: token)))
+await using (var client = await factory.ConnectAsync(server.Endpoint, token))
 {
     int notifications = 0;
     RpcRequestFlow flow = await client.StartRequestAsync("/work", "", "", [], default, [],
@@ -50,5 +46,4 @@ await using (var client = new RpcClient(await TcpTransport.ConnectAsync(listener
     Console.WriteLine($"Final status: {final.StatusCode}, notifications: {notifications}");
 }
 
-await stop.CancelAsync();
-await serverRun;
+await server.DisposeAsync();

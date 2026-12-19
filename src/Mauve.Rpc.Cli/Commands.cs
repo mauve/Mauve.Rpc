@@ -34,20 +34,25 @@ internal sealed partial class ServerCommand
     [CliHandler]
     internal async Task<int> RunAsync(CancellationToken cancellationToken)
     {
-        ITransportListener listener = CliTransport.Listen(Url);
-        await using var server = new RpcServer(listener)
+        var factory = new RpcSessionFactory(new TcpTransportFactory(), new UnixTransportFactory())
         {
             OnError = _ => Console.Error.WriteLine("RPC1005: Request or session failed; inspect peer behavior and configured limits."),
-            OnSessionAsync = (session, _) =>
+            ConfigureSession = session =>
             {
                 session.OnRequestFlowAsync = CliHandlers.HandleAsync;
-                return Task.CompletedTask;
             }
         };
+        await using var server = factory.Listen(Url);
         Console.Error.WriteLine("WARNING: /echo exposes all message fields and payload bytes. Do not send sensitive data.");
-        Task run = server.RunAsync(cancellationToken);
-        Console.WriteLine($"Listening {listener.Endpoint}");
-        await run.ConfigureAwait(false);
+        Console.WriteLine($"Listening {server.Endpoint}");
+        try
+        {
+            await server.Completion.WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            await server.DisposeAsync().ConfigureAwait(false);
+        }
         return cancellationToken.IsCancellationRequested ? 130 : 0;
     }
 }
@@ -70,7 +75,8 @@ internal sealed partial class ClientCommand
     [CliHandler]
     internal async Task<int> RunAsync(CancellationToken cancellationToken)
     {
-        await using var client = new RpcClient(await CliTransport.ConnectAsync(Url, cancellationToken).ConfigureAwait(false));
+        var factory = new RpcSessionFactory(new TcpTransportFactory(), new UnixTransportFactory());
+        await using var client = await factory.ConnectAsync(Url, cancellationToken).ConfigureAwait(false);
         List<Payload> payloads = Payload is null ? [] :
             [new("body", "text/plain", new ReadOnlySequence<byte>(Encoding.UTF8.GetBytes(Payload)))];
         Message response = await client.Request(Target, "", "", [],
@@ -86,24 +92,6 @@ internal sealed partial class ClientCommand
 
         return response.StatusCode is >= 200 and < 300 ? 0 : 1;
     }
-}
-
-internal static class CliTransport
-{
-    internal static ITransportListener Listen(Uri url) => url.Scheme switch
-    {
-        "tcp" => TcpTransport.Listen(url),
-        "unix" => UnixTransport.Listen(url),
-        _ => throw new CliExitCodeException(2, "RPC1006: Unsupported endpoint scheme.")
-    };
-
-    internal static async ValueTask<ITransportConnection> ConnectAsync(Uri url, CancellationToken cancellationToken) =>
-        url.Scheme switch
-        {
-            "tcp" => await TcpTransport.ConnectAsync(url, cancellationToken: cancellationToken).ConfigureAwait(false),
-            "unix" => await UnixTransport.ConnectAsync(url, cancellationToken: cancellationToken).ConfigureAwait(false),
-            _ => throw new CliExitCodeException(2, "RPC1006: Unsupported endpoint scheme.")
-        };
 }
 
 internal sealed class ListenEndpointValidator : ICliValidator<Uri>

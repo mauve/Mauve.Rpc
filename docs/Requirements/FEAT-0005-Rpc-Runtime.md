@@ -182,12 +182,53 @@ responses, cancellation-aware cleanup on EOF and unsent notification cancellatio
 Tests verify failed-flow retirement after notification cleanup on disposal and
 peer disconnect.
 
+### FEAT-0005-008 - Session establishment and listener ownership
+
+A session factory MUST provide URI, reusable connector and open-connection
+establishment. `ConnectAsync` MUST return after the first successful initialization.
+`CreateSession` MUST allow configuration before `Start`. `Start` MUST launch once.
+Offline requests MUST fail without buffering. A factory listener MUST start
+accepting immediately and own its accepted sessions. It MUST expose its actual
+endpoint and final completion. Configuration MUST precede traffic. Connection
+initialization MUST permit reverse requests while inbound dispatch waits.
+Shutdown MUST cancel initialization and await cleanup.
+Disconnect notifications MUST report one reason per connection after cleanup.
+
+**Security:** Limits and mandatory listener error reporting remain in force.
+Setup and observer failures MUST remain visible.
+
+**Acceptance:** Tests cover explicit startup, duplicate start, bidirectional
+initialization, failed configuration, ownership and disconnect during setup.
+
+### FEAT-0005-009 - Connection retry and isolation
+
+Reconnect MUST be opt-in and apply only to URIs and reusable connectors.
+Retry MUST use bounded exponential backoff with jitter and cancelable waits.
+A stable Ready interval MUST reset the retry budget.
+Only transient transport failures and remote EOF MAY trigger retries.
+Protocol, application setup, observer failures and intentional shutdown MUST
+NOT trigger retries. Requests and cancellation messages MUST NOT be replayed.
+Each connection MUST own independent correlation, dispatch, tokens and bindings.
+Pending flows MUST fail on disconnect. Old proxies and exported references MUST
+NOT become valid on a later connection. Completion MUST span all retry attempts
+and await final cleanup. Exhaustion MUST expose the last failure.
+
+**Security:** Retry is not authenticated peer continuity or wire-level resumption.
+Applications MUST reinitialize bindings and obtain fresh remote proxies.
+
+**Acceptance:** Tests cover initial failures, bounded delays, exhaustion, backoff
+cancellation, flapping and stable reset, no replay, one-shot connections,
+stale proxies and resumed bidirectional requests.
+
 ## Design
 
-`RpcClient`, `RpcServer`, `RpcSession`, `RpcOptions`, and `IArgumentSerializer`
-live in `Mauve.Rpc`. `RpcSession` owns both request overloads and all connected
-behavior. `RpcClient` is a thin convenience subclass for an established local
-connection; `RpcServer` owns listening and session initialization only.
+`RpcSessionFactory`, `RpcSessionListener`, `RpcSession`, `RpcOptions`, and
+`IArgumentSerializer` live in `Mauve.Rpc`. The factory owns establishment policy;
+the listener owns acceptance and session initialization. `RpcSession` owns the
+logical relationship and delegates connected behavior to isolated connection
+state. This intentionally replaces the removed `RpcClient` and `RpcServer` API.
+[ADR-008](../Architecture/ADR-008-Session-Establishment-And-Reconnect.md) records
+the breaking migration and reference lifetime boundary.
 Each peer has its own outbound flow ID counter; message type distinguishes incoming
 responses from independent incoming requests using the same flow ID. The counter
 wraps and skips IDs still reserved by active or draining outbound flows.

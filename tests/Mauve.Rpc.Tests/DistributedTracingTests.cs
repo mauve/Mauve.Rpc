@@ -30,7 +30,7 @@ public sealed class DistributedTracingTests
                 return respond(200, request.Payloads, [], token);
             }
         };
-        await using var client = new RpcClient(connector);
+        await using var client = new RpcSession(connector);
 
         Message response = await client.Request(
             "/automatic",
@@ -75,7 +75,7 @@ public sealed class DistributedTracingTests
                 return respond(200, [], [], token);
             }
         };
-        await using var client = new RpcClient(connector);
+        await using var client = new RpcSession(connector);
 
         Message response = await client.Request(
             "/explicit", "", invalid, [],
@@ -95,7 +95,7 @@ public sealed class DistributedTracingTests
         await using ITransportConnection connector = await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: lifetime.Token);
         await using ITransportConnection acceptor = await listener.AcceptAsync(lifetime.Token);
         await using var server = new RpcSession(acceptor);
-        await using var client = new RpcClient(connector);
+        await using var client = new RpcSession(connector);
         using var canceled = new CancellationTokenSource();
         canceled.Cancel();
 
@@ -162,7 +162,7 @@ public sealed class DistributedTracingTests
                 return respond(200, request.Payloads, [], token);
             }
         };
-        await using var client = new RpcClient(connector);
+        await using var client = new RpcSession(connector);
 
         Message response = await client.Request(
             "/automatic",
@@ -240,7 +240,7 @@ public sealed class DistributedTracingTests
                     return respond(200, request.Payloads, [], token);
                 }
             };
-            await using var client = new RpcClient(connector);
+            await using var client = new RpcSession(connector);
 
             await client.Request(
                 "/hierarchical-default",
@@ -300,7 +300,7 @@ public sealed class DistributedTracingTests
 
         var clientRequest = new TaskCompletionSource<Message>(TaskCreationOptions.RunContinuationsAsynchronously);
         var clientActivity = new TaskCompletionSource<Activity?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        await using var client = new RpcClient(connector)
+        await using var client = new RpcSession(connector)
         {
             OnRequestFlowAsync = (flow, token) =>
             {
@@ -397,7 +397,7 @@ public sealed class DistributedTracingTests
             }
         };
         var serializer = new CountingSerializer();
-        await using var client = new RpcClient(connector, serializer: serializer);
+        await using var client = new RpcSession(connector, serializer: serializer);
 
         await client.Request("/typed", "", [], 7, [], lifetime.Token);
 
@@ -431,7 +431,7 @@ public sealed class DistributedTracingTests
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var reverseRequest = new TaskCompletionSource<Message>(TaskCreationOptions.RunContinuationsAsynchronously);
-        await using var client = new RpcClient(connector)
+        await using var client = new RpcSession(connector)
         {
             OnRequestFlowAsync = (flow, token) =>
             {
@@ -496,7 +496,7 @@ public sealed class DistributedTracingTests
                 return respond(200, [], [new("X-Response", "unchanged")], token);
             }
         };
-        await using var client = new RpcClient(connector);
+        await using var client = new RpcSession(connector);
 
         Message response = await client.Request(
             "/metadata",

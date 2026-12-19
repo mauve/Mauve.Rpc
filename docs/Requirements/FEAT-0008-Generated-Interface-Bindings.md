@@ -24,6 +24,11 @@ An *exporter* is the peer returning an implementation. An *importer* is the
 peer receiving its reference. Either session peer can have either role. An
 *export* is a session-local route to one implementation through one declared
 RPC interface. A *reference* is the typed result that identifies an export.
+In binding lifetime rules, a session means one physical connection. A reconnecting
+`RpcSession` object can outlive that connection, but its old proxies and exports
+MUST NOT become valid again. Applications rebind local interfaces during
+connection initialization and query fresh remote interfaces. See
+[ADR-008](../Architecture/ADR-008-Session-Establishment-And-Reconnect.md).
 
 ## Requirements
 

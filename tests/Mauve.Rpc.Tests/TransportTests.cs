@@ -11,6 +11,20 @@ namespace Mauve.Rpc.Tests;
 public sealed class TransportTests
 {
     [TestMethod]
+    [TestProperty("Requirement", "FEAT-0004/FEAT-0004-004")]
+    public async Task CloseSignalRetainsObservedEofAndFramingErrorInsteadOfLaterDisposal()
+    {
+        await using var eof = new StreamTransportConnection(new FragmentedStream([]));
+        Assert.IsNull(await eof.ReceiveAsync(TestContext.CancellationToken));
+        await eof.DisposeAsync();
+        Assert.AreEqual(TransportDisconnectReason.PeerClosed, (await eof.Disconnected).Reason);
+        await using var malformed = new StreamTransportConnection(new FragmentedStream([0, 0, 0, 0]));
+        Exception error = await Assert.ThrowsExactlyAsync<FormatException>(() => malformed.ReceiveAsync(TestContext.CancellationToken).AsTask());
+        TransportDisconnect close = await malformed.Disconnected;
+        Assert.AreEqual(TransportDisconnectReason.Failure, close.Reason);
+        Assert.AreSame(error, close.Error);
+    }
+    [TestMethod]
     [TestProperty("Requirement", "FEAT-0004/FEAT-0004-001")]
     public async Task FramingHandlesFragmentationCoalescingAndExactLimit()
     {

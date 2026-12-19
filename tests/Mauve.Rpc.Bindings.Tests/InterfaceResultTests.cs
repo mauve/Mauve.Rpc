@@ -91,8 +91,12 @@ public sealed class InterfaceResultTests
 
     [TestMethod]
     [TestProperty("Requirement", "FEAT-0008/FEAT-0008-007")]
-    public void MalformedReferencesAreRejected()
+    public async Task MalformedReferencesAreRejected()
     {
+        using var timeout = Timeout();
+        await using var pair = await BindingTests.Pair.CreateAsync(timeout.Token);
+        ICounter Read(byte[] bytes) =>
+            RpcGenerated.ReadInterface<ICounter>(new RpcCborReader(bytes), pair.First, new RpcBindingOptions());
         foreach (string target in new[] { "/objects/", "/objects/a/b", "/interfaces/x/1", "/builtin/0/queryinterface", "objects/1", "/objects/a b" })
         {
             Assert.Throws<FormatException>(() => Read(Reference("mauve.tests.counter", 1, Schema(), target)), target);
@@ -121,6 +125,4 @@ public sealed class InterfaceResultTests
         return trailing ? [.. encoded, 0x01] : encoded;
     }
 
-    private static ICounter Read(byte[] bytes) =>
-        RpcGenerated.ReadInterface<ICounter>(new RpcCborReader(bytes), null!, new RpcBindingOptions());
 }
