@@ -4,10 +4,13 @@ using System.Diagnostics;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
+using System.Threading.Channels;
 using Mauve.Rpc;
 using Mauve.Rpc.Cli;
 using Mauve.Rpc.Protocol;
 using Mauve.Rpc.Transport;
+using Mauve.Rpc.Transport.Tcp;
+using Mauve.Rpc.Transport.Unix;
 
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Mauve.Rpc.Cli.Tests")]
 
@@ -15,6 +18,8 @@ namespace Mauve.Rpc.Smoke;
 
 internal static class Program
 {
+    private static ITransportFactory Provider(Uri endpoint) => endpoint.Scheme == "tcp" ?
+        new TcpTransportFactory() : new UnixTransportFactory();
     private static async Task<int> Main(string[] args)
     {
         using var lifetime = new CancellationTokenSource(TimeSpan.FromSeconds(60));
@@ -27,6 +32,8 @@ internal static class Program
 
         await VerifyTypedRequestAsync("tcp://127.0.0.1:0/", lifetime.Token);
         await VerifyLongRunningAsync(lifetime.Token);
+        await VerifyReconnectAsync(lifetime.Token);
+        await VerifyInitializerDisposalAsync(lifetime.Token);
         if (args.Length != 1)
         {
             throw new ArgumentException("Supply the CLI executable path for process verification.");
@@ -55,11 +62,31 @@ internal static class Program
         return 0;
     }
 
+    private static async Task VerifyInitializerDisposalAsync(CancellationToken cancellationToken)
+    {
+        var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var errors = new ConcurrentQueue<Exception>();
+        var factory = new RpcSessionFactory(new TcpTransportFactory())
+        {
+            OnError = errors.Enqueue,
+            OnConnectedAsync = async (session, _) =>
+            {
+                await session.DisposeAsync().AsTask().WaitAsync(cancellationToken);
+                closed.SetResult();
+            }
+        };
+        await using var listener = factory.Listen(new Uri("tcp://127.0.0.1:0/"));
+        await using var connection = await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: cancellationToken);
+        await closed.Task.WaitAsync(cancellationToken);
+        await listener.DisposeAsync();
+        if (!errors.IsEmpty) { throw new AggregateException("Initializer disposal smoke failed.", errors); }
+    }
+
     private static async Task VerifyLongRunningAsync(CancellationToken cancellationToken)
     {
-        await using ITransportListener listener = CliTransport.Listen(new Uri("tcp://127.0.0.1:0/"));
+        await using ITransportListener listener = TcpTransport.Listen(new Uri("tcp://127.0.0.1:0/"));
         var accepted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        await using var server = new RpcServer(listener)
+        await using var server = new RpcSessionListener(listener)
         {
             OnError = error => throw new InvalidOperationException("Long-running smoke session failed.", error),
             OnSessionAsync = (session, _) =>
@@ -81,7 +108,7 @@ internal static class Program
         };
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         Task run = server.RunAsync(stop.Token);
-        await using (var client = new RpcClient(await CliTransport.ConnectAsync(listener.Endpoint, cancellationToken)))
+        await using (var client = await new RpcSessionFactory(new TcpTransportFactory()).ConnectAsync(listener.Endpoint, cancellationToken))
         {
             int notifications = 0;
             RpcRequestFlow flow = await client.StartRequestAsync("/long", "", "", [], default, [],
@@ -97,13 +124,43 @@ internal static class Program
         await run;
     }
 
+    private static async Task VerifyReconnectAsync(CancellationToken cancellationToken)
+    {
+        var peers = Channel.CreateUnbounded<RpcSession>();
+        var listenerFactory = new RpcSessionFactory(new TcpTransportFactory())
+        {
+            OnError = error => throw new InvalidOperationException("Reconnect smoke failed.", error),
+            OnConnectedAsync = (session, _) =>
+            {
+                session.OnRequestFlowAsync = (flow, token) => flow.RespondAsync(200, [], [], token);
+                peers.Writer.TryWrite(session);
+                return Task.CompletedTask;
+            }
+        };
+        await using var listener = listenerFactory.Listen(new Uri("tcp://127.0.0.1:0/"));
+        var connecting = new RpcSessionFactory(new TcpTransportFactory())
+        {
+            Reconnect = new RpcReconnectOptions { InitialDelay = TimeSpan.FromMilliseconds(5), MaxDelay = TimeSpan.FromMilliseconds(10) }
+        };
+        await using var session = await connecting.ConnectAsync(listener.Endpoint, cancellationToken);
+        RpcSession first = await peers.Reader.ReadAsync(cancellationToken);
+        await first.DisposeAsync();
+        await peers.Reader.ReadAsync(cancellationToken);
+        while (session.State != RpcSessionState.Ready)
+        {
+            await Task.Delay(1, cancellationToken);
+        }
+        Message response = await session.Request("/reconnected", "", "", [], default, [], cancellationToken);
+        Require(response.StatusCode == 200 && !session.Completion.IsCompleted, "Reconnect did not recover the same session.");
+    }
+
     private static async Task VerifyTypedRequestAsync(string endpoint, CancellationToken cancellationToken)
     {
         var serializer = new SmokeSerializer();
         var arguments = new SmokeArguments();
         ReadOnlyMemory<byte> bytes = new byte[] { 0xa0 };
-        await using ITransportListener listener = CliTransport.Listen(new Uri(endpoint));
-        await using var server = new RpcServer(listener)
+        await using ITransportListener listener = Provider(new Uri(endpoint)).Listen(new Uri(endpoint), 16 * 1024 * 1024);
+        await using var server = new RpcSessionListener(listener)
         {
             OnError = error => throw new InvalidOperationException("Typed smoke session failed.", error),
             OnSessionAsync = (session, _) =>
@@ -121,9 +178,13 @@ internal static class Program
         };
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         Task run = server.RunAsync(stop.Token);
-        await using (var client = new RpcClient(await CliTransport.ConnectAsync(listener.Endpoint, cancellationToken),
-            serializer: serializer,
-            onRequestFlowAsync: (flow, token) => flow.RespondAsync(200, flow.Request.Payloads, [], token)))
+        var factory = new RpcSessionFactory(new TcpTransportFactory(), new UnixTransportFactory())
+        {
+            Serializer = serializer,
+            ConfigureSession = session => session.OnRequestFlowAsync =
+                (flow, token) => flow.RespondAsync(200, flow.Request.Payloads, [], token)
+        };
+        await using (var client = await factory.ConnectAsync(listener.Endpoint, cancellationToken))
         {
             Message response = await client.Request("/typed", "", "", [], arguments, [], cancellationToken);
             Require(response.Payloads[0].Content.ToArray().AsSpan().SequenceEqual(bytes.Span), "Typed request bytes changed.");
@@ -167,8 +228,8 @@ internal static class Program
         using Activity ambient = new Activity("native-smoke-parent")
             .SetIdFormat(ActivityIdFormat.W3C)
             .Start();
-        await using ITransportListener listener = CliTransport.Listen(new Uri(endpoint));
-        await using ITransportConnection connector = await CliTransport.ConnectAsync(listener.Endpoint, cancellationToken);
+        await using ITransportListener listener = Provider(new Uri(endpoint)).Listen(new Uri(endpoint), 16 * 1024 * 1024);
+        await using ITransportConnection connector = await Provider(listener.Endpoint).ConnectAsync(listener.Endpoint, 16 * 1024 * 1024, cancellationToken);
         await using ITransportConnection acceptor = await listener.AcceptAsync(cancellationToken);
 
         var inbound = new TaskCompletionSource<Activity?>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -184,7 +245,7 @@ internal static class Program
                 return respond(200, request.Payloads, [], token);
             }
         };
-        await using var client = new RpcClient(connector);
+        await using var client = new RpcSession(connector);
 
         Message response = await client.Request(
             "/native-trace",

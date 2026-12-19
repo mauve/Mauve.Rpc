@@ -14,6 +14,7 @@ public static class RpcBindings
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(implementation);
+        session = session.CaptureConnection();
         RpcInterfaceDescriptor<T> descriptor = RpcGenerated.Descriptor<T>();
         var dispatcher = (Dispatcher)session.GetOrCreateDispatcher(() => new Dispatcher(session));
         dispatcher.Add(new Binding<T>(descriptor, implementation));
@@ -28,6 +29,7 @@ public static class RpcBindings
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(options);
         cancellationToken.ThrowIfCancellationRequested();
+        session = session.CaptureConnection();
         RpcInterfaceDescriptor<T> descriptor = RpcGenerated.Descriptor<T>();
         RpcBindingOptions snapshot = options.Snapshot();
         byte[] arguments = EncodeQuery(descriptor.Id, descriptor.Version, descriptor.Schema, null,

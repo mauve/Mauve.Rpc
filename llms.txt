@@ -6,7 +6,7 @@ This file is for AI coding agents. Read the rules below before writing or review
 
 ## Rules for correct usage
 
-- Sessions are bidirectional: after the connection is established there is no client/server distinction at the protocol level. Either peer may send requests, so register handlers on both sides when needed (`RpcSession.OnRequestFlowAsync`, `RpcServer.OnSessionAsync`).
+- Sessions are bidirectional: after establishment there is no client/server distinction at the protocol level. Either peer may send requests. Configure handlers with `RpcSessionFactory.ConfigureSession` and bindings with `OnConnectedAsync`; the latter runs on every connection.
 - The first payload of every message must be `arguments` with content type `cbor`; additional payloads follow it. Responses use the same layout.
 - Use the `Request` overload that accepts `arguments` and other payloads for automatic tracing; use `StartRequestAsync` when you need notifications or an explicit trace parent.
 - Cancellation and progress are protocol features: handle `OnCancelAsync` and pass the caller's `CancellationToken`; do not tear down the connection to cancel one request.

@@ -1,7 +1,7 @@
 # 03 - Request and response
 
-Starts an `RpcServer` on a loopback TCP port, installs a raw request handler,
-and sends two requests with an `RpcClient`: `/hello` returns 200 and a text
+Starts a factory-owned listener on a loopback TCP port, installs a raw request handler,
+and sends two requests with an `RpcSession`: `/hello` returns 200 and a text
 body; an unknown target returns 404.
 
 ```sh

@@ -1,7 +1,6 @@
 using System.Net.Sockets;
 using Mauve.Rpc;
 using Mauve.Rpc.Protocol;
-using Mauve.Rpc.Transport;
 using Mauve.Rpc.Transport.Unix;
 
 if (!Socket.OSSupportsUnixDomainSockets)
@@ -18,27 +17,23 @@ string directory = Directory.CreateTempSubdirectory("mauve-rpc-example-").FullNa
 string path = Path.Combine(directory, "rpc.sock");
 try
 {
-    await using ITransportListener listener = UnixTransport.Listen(new Uri($"unix://{path}"));
-    await using var server = new RpcServer(listener)
+    var factory = new RpcSessionFactory(new UnixTransportFactory())
     {
         OnError = error => Console.Error.WriteLine($"Session failed: {error.Message}"),
-        OnSessionAsync = (session, _) =>
+        ConfigureSession = session =>
         {
             session.OnRequestFlowAsync = (flow, cancellationToken) => flow.RespondAsync(200, [], [], cancellationToken);
-            return Task.CompletedTask;
         }
     };
-    using var stop = CancellationTokenSource.CreateLinkedTokenSource(token);
-    Task serverRun = server.RunAsync(stop.Token);
+    await using var server = factory.Listen(new Uri($"unix://{path}"));
 
-    await using (var client = new RpcClient(await UnixTransport.ConnectAsync(listener.Endpoint, cancellationToken: token)))
+    await using (var client = await factory.ConnectAsync(server.Endpoint, token))
     {
         Message response = await client.Request("/ping", "", [], ReadOnlyMemory<byte>.Empty, [], token);
-        Console.WriteLine($"Status {response.StatusCode} over {listener.Endpoint}");
+        Console.WriteLine($"Status {response.StatusCode} over {server.Endpoint}");
     }
 
-    await stop.CancelAsync();
-    await serverRun;
+    await server.DisposeAsync();
 }
 finally
 {

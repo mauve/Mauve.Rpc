@@ -3,7 +3,7 @@
 A .NET 11 RPC runtime and diagnostic CLI using version 1 message frames.
 
 - `src/Mauve.Rpc.Protocol`: NativeAOT-compatible message reader and writer.
-- `src/Mauve.Rpc`: client, server, sessions, and serializer-neutral request APIs.
+- `src/Mauve.Rpc`: session factories, listeners, and serializer-neutral request APIs.
 - `src/Mauve.Rpc.Bindings`: optional generated C# interface bindings and CBOR codecs.
 - `tools/Mauve.Rpc.Generators`: compile-time proxy, dispatcher and codec generator.
 - `src/Mauve.Rpc.Transport`: shared framed connection and listener interfaces.
@@ -118,9 +118,9 @@ using Mauve.Rpc;
 using Mauve.Rpc.Protocol;
 using Mauve.Rpc.Transport.Tcp;
 
-await using var client = new RpcClient(
-    await TcpTransport.ConnectAsync(new Uri("tcp://127.0.0.1:8080/"),
-        cancellationToken: cancellationToken));
+var factory = new RpcSessionFactory(new TcpTransportFactory());
+await using var client = await factory.ConnectAsync(
+    new Uri("tcp://127.0.0.1:8080/"), cancellationToken);
 Message response = await client.Request(
     target: "/hello", authorization: "", traceParent: "", headers: [],
     arguments: ReadOnlyMemory<byte>.Empty, otherPayloads: [],
@@ -130,7 +130,7 @@ Message response = await client.Request(
 Import `Mauve.Rpc.Protocol` for `Message` and `Payload`. The raw overload accepts
 already-serialized CBOR bytes without decoding them; empty means omitted
 arguments. Use `ReadOnlyMemory<byte>` explicitly to select the raw overload.
-For typed arguments, inject an `IArgumentSerializer` into `RpcClient`, then call
+For typed arguments, configure `RpcSessionFactory.Serializer`, then call
 `Request<T>` with the same headers and payload list. The runtime has no CBOR
 serializer dependency. Null typed arguments omit arguments without requiring a
 serializer; non-null values without one fail before sending.
@@ -144,8 +144,8 @@ exporter and applications configure tracing subscriptions themselves.
 After establishment, connections are **bidirectional**: either peer may request
 or respond, regardless of which side connected or accepted. `RpcSession` owns
 both request overloads, response correlation, inbound dispatch, and disposal.
-`RpcClient` is a thin convenience subclass with the same capabilities;
-`RpcServer` only manages listeners and accepted-session initialization.
+`RpcSessionFactory` establishes sessions; `RpcSessionListener` manages
+listeners and accepted-session initialization.
 You can also construct `RpcSession` directly from any connected transport.
 
 Each peer's outbound flow IDs are unique among its active flows. IDs can be
@@ -154,16 +154,18 @@ requests may use the same flow ID concurrently; pending outbound flows and
 active inbound flows are separate. Requests use message ID zero. Notifications
 and final responses use that same ID. Concurrent flows may finish out of order.
 Non-success statuses remain raw responses, not exceptions. No implicit timeout,
-retry, or reconnect is provided. Canceling a sent request's local wait
+or request retry is provided. Reconnect is opt-in. Canceling a sent request's local wait
 leaves its capacity slot occupied until reply or disconnect. A canceled partial
 write closes the connection and fails outstanding requests.
 
-`RpcServer` owns its listener and accepted connections. Configure `OnError` and
-`OnSessionAsync`, install `session.OnRequestFlowAsync`, then await `RunAsync(token)`.
+`factory.Listen(uri)` or `factory.Listen(transportListener)` returns a running
+`RpcSessionListener` that owns its listener and accepted connections. Configure
+factory `OnError` and `ConfigureSession` before listening, install
+`session.OnRequestFlowAsync`, observe listener `Completion` and dispose to stop.
 The handler receives each request as an `RpcIncomingRequestFlow`, with methods
 to send notifications and its final response. For requests that need no
 notifications, send the final response directly. It must honor cancellation
-and await one final response. The same handler is available on `RpcClient` or
+and await one final response. The same handler is available on any
 a directly constructed `RpcSession`; constructor parameters let you install it
 before any incoming request is dispatched. Without a handler, incoming requests
 receive 501, while outbound requests continue to work.
@@ -173,9 +175,9 @@ session rather than disappearing. Responses automatically preserve request
 ID, target, and trace context but not authorization.
 
 Request handlers can await further requests back to the peer: the receive loop
-keeps processing responses while handlers run. A server's `OnSessionAsync`
+keeps processing responses while handlers run. Factory `OnConnectedAsync`
 callback may also send and await requests, including typed ones using the
-serializer passed to `RpcServer`. Incoming application handlers wait until that
+configured serializer. Incoming application handlers wait until that
 initialization callback finishes, but responses do not.
 
 `RpcOptions` configures message limits and concurrency. Defaults are 16 MiB per
@@ -193,6 +195,43 @@ buffered before sending; received messages retain GC-owned frame memory and
 remain valid after disposal. Keep send buffers unchanged until transmission.
 Observe `RpcSession.Completion`; terminal connection errors also propagate through
 disposal. Clean peer EOF with no pending requests completes normally.
+
+### Establishment and reconnect
+
+Configure an explicit list of TCP, Unix or custom `ITransportFactory` providers.
+URI resolution rejects unsupported or ambiguous registrations. Direct
+`ConnectAsync(transportConnection)` and `Listen(transportListener)` bypass
+resolution and transfer ownership. A reusable `RpcConnector` must return a fresh
+connection for each successful attempt.
+
+`ConnectAsync` starts automatically and waits for the first successful
+initialization. Its cancellation token cancels startup, not the returned
+session. For manual startup, use `CreateSession(uri)`, attach `Disconnected`
+observers, call `Start()` once and await `FirstReady`. Direct `new RpcSession`
+construction still auto-starts. Factory `ConfigureSession` runs once before
+traffic; `OnConnectedAsync(session, connectionToken)` runs on every connection.
+Configuration failures surface through startup readiness and completion; owned
+connections are cleaned up asynchronously without blocking `CreateSession`.
+Both peers must avoid awaiting each other's gated handlers during initialization.
+
+Set `Reconnect = new RpcReconnectOptions()` to enable bounded connection retry:
+five retries, exponential delays from 250 ms capped at 10 s, jitter between half
+and full delay, and budget reset after 30 s continuously Ready. Only transient
+transport failures and peer EOF trigger retries. Accepted or directly supplied
+connections are one-shot. Requests fail immediately while offline; pending calls
+fail on disconnect and are never replayed.
+
+The same `RpcSession` survives reconnect, but its physical connection does not.
+Rebind local interfaces during `OnConnectedAsync` and obtain fresh remote proxies.
+Old proxies, exports and flows remain tied to the old connection and fail locally.
+`Completion` spans all attempts; `Disconnected` reports the reason, error and
+retry decision after each connection's cleanup. Optional transport close signals
+complement receive EOF and send/read failures without another reader.
+
+**Breaking migration:** `RpcClient` and `RpcServer` are removed. Replace them with
+factory connect/listen calls, dispose listeners instead of canceling server runs,
+and regenerate binding consumers. See
+[ADR-008](docs/Architecture/ADR-008-Session-Establishment-And-Reconnect.md).
 
 ### Long-running requests
 
@@ -313,7 +352,7 @@ A method returning `Task<T>`, `ValueTask<T>` or `Task<RpcCall<T, TProgress>>`,
 where `T` is another `[RpcInterface]`, exports the returned implementation on
 the current session and gives the caller a proxy for that instance. No global
 binding or extra query is needed. Interfaces are not supported as arguments,
-progress or DTO members. Exports last until the session ends and are bounded
+progress or DTO members. Exports last until the physical connection ends and are bounded
 by `RpcOptions.MaxInterfaceExports` (default 1024; exhaustion returns status
 503). The runtime never disposes your implementation. See
 [ADR-007](docs/Architecture/ADR-007-Interface-Result-References.md).

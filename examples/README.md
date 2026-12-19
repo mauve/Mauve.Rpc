@@ -7,7 +7,7 @@ Each folder is a small console application that runs in-process on loopback
 | --- | --- |
 | [Message framing](01-MessageFraming/) | Write a frame with `MessageWriter`, read it with `MessageReader` and reject truncated input |
 | [Incremental parsing](02-IncrementalParsing/) | Feed arbitrary chunks to `MessageParser` and observe receiver events |
-| [Request and response](03-RequestResponse/) | `RpcServer`, `RpcClient`, a raw handler and non-success statuses over TCP |
+| [Request and response](03-RequestResponse/) | `RpcSessionFactory`, an owning listener, a raw handler and non-success statuses over TCP |
 | [Bidirectional sessions](04-Bidirectional/) | Both peers handle and send requests with independent flow ID spaces |
 | [Long-running requests](05-LongRunning/) | Ordered notifications, explicit cancellation and a final response |
 | [Generated bindings](06-GeneratedBindings/) | Typed proxies, DTOs, typed progress and remote errors without reflection |

@@ -149,8 +149,8 @@ runtime.
 ### Scope and dependencies
 
 The proposed design puts instrumentation in `RpcSession`, where both peers
-send requests and dispatch inbound calls. `RpcClient` inherits that behavior;
-`RpcServer` creates sessions with the same behavior. The protocol and transport
+send requests and dispatch inbound calls. `RpcSessionFactory` establishes
+sessions and listeners with the same behavior. The protocol and transport
 layers remain tracing-neutral. A separate automatic overload for each of the
 raw and typed request paths avoids changing the meaning of the existing
 explicit-string overloads. Existing callers must adopt an automatic path to get

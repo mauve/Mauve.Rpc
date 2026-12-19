@@ -28,7 +28,7 @@ await using var server = new RpcSession(acceptor, onRequestFlowAsync: (flow, can
     Console.WriteLine($"Handler received traceparent {flow.Request.TraceParent}");
     return flow.RespondAsync(200, [], [], cancellationToken);
 });
-await using var client = new RpcClient(connector);
+await using var client = new RpcSession(connector);
 
 // This overload omits the traceparent argument and propagates the current usable Activity context.
 Message response = await client.Request("/traced", "", [], ReadOnlyMemory<byte>.Empty, [], token);

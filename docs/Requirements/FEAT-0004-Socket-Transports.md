@@ -62,6 +62,22 @@ Applications MUST use directories with appropriate access permissions.
 **Acceptance:** Tests perform a real socket exchange and verify preservation of
 pre-existing and replacement files. Unsupported environments are not passes.
 
+### FEAT-0004-004 - Transport factories and close signals
+
+Transport factories MUST declare URI support without network I/O.
+Runtime URI resolution MUST reject zero or multiple matching registrations.
+Factories MUST create owned connections and listeners with the configured frame
+limit. TCP and Unix factories MUST preserve their endpoint validation rules.
+An optional transport close signal MUST retain its reason and error for later
+observers. It MUST NOT consume frames or require a second reader.
+Stream transports MUST signal observed EOF, fatal I/O or local disposal.
+
+**Security:** Explicit registration avoids dynamic discovery. Invalid endpoints
+and frame limits MUST fail before network acquisition.
+
+**Acceptance:** Factory tests reject unsupported and ambiguous URIs. Framing and
+session tests exercise close reasons, cancellation and initialization shutdown.
+
 ## Design
 
 Shared contracts and framing live in `Mauve.Rpc.Transport`; concrete transports

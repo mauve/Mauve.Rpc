@@ -9,6 +9,12 @@ namespace Mauve.Rpc.Bindings;
 [EditorBrowsable(EditorBrowsableState.Never)]
 public static class RpcGenerated
 {
+    /// <summary>Captures the connection that owns a generated proxy or exported reference.</summary>
+    public static RpcSession CaptureSession(RpcSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        return session.CaptureConnection();
+    }
     private static class Registration<T> where T : class
     {
         internal static RpcInterfaceDescriptor<T>? Descriptor;

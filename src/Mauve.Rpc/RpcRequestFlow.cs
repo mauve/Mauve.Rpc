@@ -18,10 +18,11 @@ public sealed record RpcCancelResult(Message? Response, bool Cancelled);
 /// <summary>An outbound flow and its notifications, cancellation requests, and final response.</summary>
 public sealed class RpcRequestFlow
 {
-    private readonly RpcSession session;
+    private readonly RpcSessionConnection session;
     private readonly Lock sync = new();
     private readonly Dictionary<ushort, TaskCompletionSource<RpcCancelResult>> cancellations = [];
     private readonly TaskCompletionSource<Message> response = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource initialSend = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly Channel<Message>? notifications;
     private readonly Func<Message, CancellationToken, Task>? onNotification;
     private readonly RpcNotificationOverflowPolicy overflow;
@@ -31,7 +32,7 @@ public sealed class RpcRequestFlow
     private bool ended;
     private long dropped;
 
-    internal RpcRequestFlow(RpcSession session, uint flowId, string target, string traceParent,
+    internal RpcRequestFlow(RpcSessionConnection session, uint flowId, string target, string traceParent,
         Func<Message, CancellationToken, Task>? onNotification, int capacity, RpcNotificationOverflowPolicy overflow)
     {
         this.session = session;
@@ -61,10 +62,11 @@ public sealed class RpcRequestFlow
         {
             lock (sync)
             {
-                return Task.WhenAll(delivery ?? Task.CompletedTask, sendTail);
+                return Task.WhenAll(delivery ?? Task.CompletedTask, sendTail, initialSend.Task);
             }
         }
     }
+    internal void CompleteInitialSend() => initialSend.TrySetResult();
     internal bool IsEnded
     {
         get
@@ -251,6 +253,7 @@ public sealed class RpcRequestFlow
         try
         {
             await (delivery ?? Task.CompletedTask).ConfigureAwait(false);
+            await initialSend.Task.ConfigureAwait(false);
         }
         catch (Exception error)
         {

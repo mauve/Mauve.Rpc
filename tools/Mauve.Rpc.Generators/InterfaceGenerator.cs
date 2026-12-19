@@ -650,7 +650,7 @@ public sealed class InterfaceGenerator : IIncrementalGenerator
                 .AppendLine("private readonly global::Mauve.Rpc.RpcSession session;")
                 .AppendLine("private readonly string target;")
                 .AppendLine("private readonly global::Mauve.Rpc.Bindings.RpcBindingOptions options;")
-                .AppendLine("internal Proxy(global::Mauve.Rpc.RpcSession session, string target, global::Mauve.Rpc.Bindings.RpcBindingOptions options) { this.session = session; this.target = target; this.options = options; }");
+                .AppendLine("internal Proxy(global::Mauve.Rpc.RpcSession session, string target, global::Mauve.Rpc.Bindings.RpcBindingOptions options) { this.session = global::Mauve.Rpc.Bindings.RpcGenerated.CaptureSession(session); this.target = target; this.options = options; }");
             foreach (Method method in methods)
             {
                 EmitProxy(output, method);

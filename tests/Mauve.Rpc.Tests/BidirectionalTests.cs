@@ -24,7 +24,7 @@ public sealed class BidirectionalTests
         var options = new RpcOptions { MaxInFlightRequests = 1 };
         var acceptingSerializer = new FixtureSerializer();
         var connectingSerializer = new FixtureSerializer();
-        await using var server = new RpcServer(listener, options, acceptingSerializer)
+        await using var server = new RpcSessionListener(listener, options, acceptingSerializer)
         {
             OnError = errors.Enqueue,
             OnSessionAsync = async (session, token) =>
@@ -36,7 +36,7 @@ public sealed class BidirectionalTests
             }
         };
         Task run = server.RunAsync(lifetime.Token);
-        await using (var client = new RpcClient(await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: lifetime.Token),
+        await using (var client = new RpcSession(await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: lifetime.Token),
             options, connectingSerializer,
             onRequestFlowAsync: async (flow, token) =>
             {
@@ -73,7 +73,7 @@ public sealed class BidirectionalTests
         using var lifetime = Lifetime();
         await using ITransportListener listener = TcpTransport.Listen(new Uri("tcp://127.0.0.1:0/"));
         var errors = new ConcurrentQueue<Exception>();
-        await using var server = new RpcServer(listener)
+        await using var server = new RpcSessionListener(listener)
         {
             OnError = errors.Enqueue,
             OnSessionAsync = (session, _) =>
@@ -94,7 +94,7 @@ public sealed class BidirectionalTests
             }
         };
         Task run = server.RunAsync(lifetime.Token);
-        await using (var client = new RpcClient(await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: lifetime.Token),
+        await using (var client = new RpcSession(await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: lifetime.Token),
             onError: errors.Enqueue))
         {
             client.OnRequestFlowAsync = async (flow, token) =>

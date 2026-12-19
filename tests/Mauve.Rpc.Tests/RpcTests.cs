@@ -17,7 +17,7 @@ public sealed class RpcTests
     {
         using var lifetime = Timeout();
         await using ITransportListener listener = TcpTransport.Listen(new Uri("tcp://127.0.0.1:0/"));
-        await using var server = new RpcServer(listener);
+        await using var server = new RpcSessionListener(listener);
         var firstStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseFirst = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var errors = new ConcurrentQueue<Exception>();
@@ -39,7 +39,7 @@ public sealed class RpcTests
         };
         Task run = server.RunAsync(lifetime.Token);
         Message retained;
-        await using (var client = new RpcClient(await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: lifetime.Token)))
+        await using (var client = new RpcSession(await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: lifetime.Token)))
         {
             Task<Message> first = Request(client, "/first", new byte[] { 1 }, lifetime.Token);
             await firstStarted.Task.WaitAsync(lifetime.Token);
@@ -68,7 +68,7 @@ public sealed class RpcTests
         await using var server = EchoServer(listener);
         Task run = server.RunAsync(lifetime.Token);
         var serializer = new IntegerSerializer();
-        await using (var client = new RpcClient(await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: lifetime.Token), serializer: serializer))
+        await using (var client = new RpcSession(await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: lifetime.Token), serializer: serializer))
         {
             Message typed = await client.Request("/x", "auth", "", [new("X-Example", "value")],
                 7, [new("body", "text/plain", new ReadOnlySequence<byte>(new byte[] { 65 }))], lifetime.Token);
@@ -99,7 +99,7 @@ public sealed class RpcTests
         await using ITransportListener listener = TcpTransport.Listen(new Uri("tcp://127.0.0.1:0/"));
         await using var server = EchoServer(listener);
         Task run = server.RunAsync(lifetime.Token);
-        await using (var client = new RpcClient(await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: lifetime.Token)))
+        await using (var client = new RpcSession(await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: lifetime.Token)))
         {
             Assert.ThrowsExactly<InvalidOperationException>(() =>
                 client.Request("/x", "", "", [], 42, [], lifetime.Token));
@@ -121,7 +121,7 @@ public sealed class RpcTests
         await using ITransportListener listener = TcpTransport.Listen(new Uri("tcp://127.0.0.1:0/"));
         var arrived = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        await using var server = new RpcServer(listener)
+        await using var server = new RpcSessionListener(listener)
         {
             OnError = error => Assert.Fail(error.Message),
             OnSessionAsync = (session, _) =>
@@ -141,7 +141,7 @@ public sealed class RpcTests
             }
         };
         Task run = server.RunAsync(lifetime.Token);
-        await using (var client = new RpcClient(await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: lifetime.Token),
+        await using (var client = new RpcSession(await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: lifetime.Token),
             new RpcOptions { MaxInFlightRequests = 1 }))
         {
             using var cancel = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
@@ -179,7 +179,7 @@ public sealed class RpcTests
         using var lifetime = Timeout();
         await using ITransportListener listener = TcpTransport.Listen(new Uri("tcp://127.0.0.1:0/"));
         var errors = new ConcurrentQueue<Exception>();
-        await using var server = new RpcServer(listener)
+        await using var server = new RpcSessionListener(listener)
         {
             OnError = errors.Enqueue,
             OnSessionAsync = (session, _) =>
@@ -199,7 +199,7 @@ public sealed class RpcTests
             }
         };
         Task run = server.RunAsync(lifetime.Token);
-        await using (var client = new RpcClient(await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: lifetime.Token)))
+        await using (var client = new RpcSession(await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: lifetime.Token)))
         {
             foreach (string target in new[] { "/throw", "/missing", "/invalid" })
             {
@@ -221,7 +221,7 @@ public sealed class RpcTests
         using var lifetime = Timeout();
         await using ITransportListener listener = TcpTransport.Listen(new Uri("tcp://127.0.0.1:0/"));
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        await using var server = new RpcServer(listener)
+        await using var server = new RpcSessionListener(listener)
         {
             OnError = error => Assert.Fail(error.Message),
             OnSessionAsync = (session, _) =>
@@ -235,7 +235,7 @@ public sealed class RpcTests
             }
         };
         Task run = server.RunAsync(lifetime.Token);
-        var client = new RpcClient(await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: lifetime.Token));
+        var client = new RpcSession(await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: lifetime.Token));
         Task<Message> request = Request(client, "/wait", default, lifetime.Token);
         await entered.Task.WaitAsync(lifetime.Token);
         await server.DisposeAsync();
@@ -252,7 +252,7 @@ public sealed class RpcTests
         using var lifetime = Timeout();
         await using ITransportListener listener = TcpTransport.Listen(new Uri("tcp://127.0.0.1:0/"));
         var reported = new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
-        await using var server = new RpcServer(listener)
+        await using var server = new RpcSessionListener(listener)
         {
             OnError = error => reported.TrySetResult(error),
             OnSessionAsync = (session, _) =>
@@ -270,7 +270,7 @@ public sealed class RpcTests
             }
         };
         Task run = server.RunAsync(lifetime.Token);
-        await using (var client = new RpcClient(await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: lifetime.Token)))
+        await using (var client = new RpcSession(await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: lifetime.Token)))
         {
             Assert.AreEqual((ushort)200, (await Request(client, "/twice", default, lifetime.Token)).StatusCode);
             Assert.IsInstanceOfType<InvalidOperationException>(await reported.Task.WaitAsync(lifetime.Token));
@@ -289,7 +289,7 @@ public sealed class RpcTests
         await using ITransportListener listener = TcpTransport.Listen(new Uri("tcp://127.0.0.1:0/"));
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        await using var server = new RpcServer(listener, new RpcOptions { MaxInFlightRequests = 1 })
+        await using var server = new RpcSessionListener(listener, new RpcOptions { MaxInFlightRequests = 1 })
         {
             OnError = error => Assert.Fail(error.Message),
             OnSessionAsync = (session, _) =>
@@ -309,7 +309,7 @@ public sealed class RpcTests
             }
         };
         Task run = server.RunAsync(lifetime.Token);
-        await using (var client = new RpcClient(await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: lifetime.Token)))
+        await using (var client = new RpcSession(await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: lifetime.Token)))
         {
             Task<Message> first = Request(client, "/wait", default, lifetime.Token);
             await entered.Task.WaitAsync(lifetime.Token);
@@ -337,7 +337,7 @@ public sealed class RpcTests
         await using ITransportListener listener = TcpTransport.Listen(new Uri("tcp://127.0.0.1:0/"));
         var initialized = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var reported = new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
-        await using var server = new RpcServer(listener, new RpcOptions { MaxSessions = 1 })
+        await using var server = new RpcSessionListener(listener, new RpcOptions { MaxSessions = 1 })
         {
             OnError = error => reported.TrySetResult(error),
             OnSessionAsync = (session, _) =>
@@ -366,7 +366,7 @@ public sealed class RpcTests
     {
         using var lifetime = Timeout();
         await using ITransportListener listener = TcpTransport.Listen(new Uri("tcp://127.0.0.1:0/"));
-        var client = new RpcClient(await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: lifetime.Token));
+        var client = new RpcSession(await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: lifetime.Token));
         await using ITransportConnection peer = await listener.AcceptAsync(lifetime.Token);
         Task<Message> request = Request(client, "/x", default, lifetime.Token);
         Message received = new MessageReader(new RpcOptions().MessageLimits).Read((await peer.ReceiveAsync(lifetime.Token))!.Value);
@@ -385,7 +385,7 @@ public sealed class RpcTests
     [TestProperty("Requirement", "FEAT-0005/FEAT-0005-003")]
     public async Task SendFailureFaultsCompletionAndDoesNotReturnSuccessfulShutdown()
     {
-        var client = new RpcClient(new SendFailureConnection());
+        var client = new RpcSession(new SendFailureConnection());
         await Assert.ThrowsExactlyAsync<IOException>(() => Request(client, "/x", default, TestContext.CancellationToken));
         await Assert.ThrowsExactlyAsync<IOException>(() => client.Completion);
         await Assert.ThrowsExactlyAsync<IOException>(async () => await client.DisposeAsync());
@@ -396,7 +396,7 @@ public sealed class RpcTests
     public async Task SendFailureFollowedByEofFaultsCompletionAndDisposal()
     {
         var connection = new EofOnCancellationConnection();
-        var client = new RpcClient(connection);
+        var client = new RpcSession(connection);
         IOException requestError = await Assert.ThrowsExactlyAsync<IOException>(() => Request(client, "/x", default, TestContext.CancellationToken));
         IOException completionError = await Assert.ThrowsExactlyAsync<IOException>(() => client.Completion);
         IOException disposalError = await Assert.ThrowsExactlyAsync<IOException>(async () => await client.DisposeAsync());
@@ -443,7 +443,7 @@ public sealed class RpcTests
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
-    private static RpcServer EchoServer(ITransportListener listener) => new(listener)
+    private static RpcSessionListener EchoServer(ITransportListener listener) => new(listener)
     {
         OnError = error => Assert.Fail(error.Message),
         OnSessionAsync = (session, _) =>

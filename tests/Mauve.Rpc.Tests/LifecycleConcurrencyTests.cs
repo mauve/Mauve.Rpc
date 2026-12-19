@@ -23,7 +23,7 @@ public sealed class LifecycleConcurrencyTests
         var cleaned = NewSignal();
         var errors = new ConcurrentQueue<Exception>();
         int count = 0;
-        await using var server = new RpcServer(listener, new RpcOptions { MaxSessions = 1 })
+        await using var server = new RpcSessionListener(listener, new RpcOptions { MaxSessions = 1 })
         {
             OnError = errors.Enqueue,
             OnSessionAsync = async (session, token) =>
@@ -63,7 +63,7 @@ public sealed class LifecycleConcurrencyTests
         // Wait until the session task has actually released its capacity, not just its callback.
         while (true)
         {
-            var next = new RpcClient(await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: timeout.Token));
+            var next = new RpcSession(await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: timeout.Token));
             bool succeeded = false;
             try
             {
@@ -104,7 +104,7 @@ public sealed class LifecycleConcurrencyTests
     {
         using var timeout = Timeout();
         await using ITransportListener listener = TcpTransport.Listen(new Uri("tcp://127.0.0.1:0/"));
-        await using var server = new RpcServer(listener)
+        await using var server = new RpcSessionListener(listener)
         {
             OnError = error => Assert.Fail(error.Message),
             OnSessionAsync = (session, _) =>
@@ -117,7 +117,7 @@ public sealed class LifecycleConcurrencyTests
         var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
         await socket.ConnectAsync(IPAddress.Loopback, listener.Endpoint.Port, timeout.Token);
         var stream = new PausedWriteStream(new NetworkStream(socket, ownsSocket: true));
-        await using (var client = new RpcClient(new StreamTransportConnection(stream), new RpcOptions { MaxInFlightRequests = 2 }))
+        await using (var client = new RpcSession(new StreamTransportConnection(stream), new RpcOptions { MaxInFlightRequests = 2 }))
         {
             Task<Message> first = Request(client, "/first", timeout.Token);
             await stream.Started.Task.WaitAsync(timeout.Token);
@@ -145,7 +145,7 @@ public sealed class LifecycleConcurrencyTests
         await socket.ConnectAsync(IPAddress.Loopback, listener.Endpoint.Port, timeout.Token);
         await using ITransportConnection peer = await listener.AcceptAsync(timeout.Token);
         var stream = new PausedWriteStream(new NetworkStream(socket, ownsSocket: true));
-        var client = new RpcClient(new StreamTransportConnection(stream));
+        var client = new RpcSession(new StreamTransportConnection(stream));
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token);
         Task<Message> request = Request(client, "/started", cancel.Token);
         await stream.Started.Task.WaitAsync(timeout.Token);
@@ -162,7 +162,7 @@ public sealed class LifecycleConcurrencyTests
     {
         using var timeout = Timeout();
         var listener = new DelayedAcceptListener();
-        var server = new RpcServer(listener)
+        var server = new RpcSessionListener(listener)
         {
             OnError = error => Assert.Fail(error.Message),
             OnSessionAsync = (_, _) => Task.CompletedTask

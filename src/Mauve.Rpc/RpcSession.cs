@@ -1,801 +1,546 @@
-using System.Runtime.ExceptionServices;
+using System.Net.Sockets;
 using Mauve.Rpc.Protocol;
 using Mauve.Rpc.Transport;
 
 namespace Mauve.Rpc;
 
-/// <summary>Sends one final response, supplying correlation fields from its request.</summary>
-public delegate Task RpcRespondAsync(ushort statusCode, IReadOnlyList<Payload> payloads,
-    IReadOnlyList<KeyValuePair<string, string>> headers, CancellationToken cancellationToken);
+public delegate ValueTask<ITransportConnection> RpcConnector(CancellationToken cancellationToken);
 
-/// <summary>Handles an incoming request flow.</summary>
-public delegate Task RpcRequestFlowHandlerAsync(RpcIncomingRequestFlow flow, CancellationToken cancellationToken);
-
-/// <summary>Owns a bidirectional connection with concurrent requests in both directions.</summary>
-/// <remarks>
-/// Requests and responses have separate correlation spaces, so both peers may use the same ID.
-/// Returned messages retain owned frame memory after disposal. Keep send buffers unchanged until
-/// transmission completes. A canceled sent request occupies capacity until reply or disconnect.
-/// </remarks>
+/// <summary>A bidirectional relationship. Each connection has isolated flows and interface references.</summary>
 public class RpcSession : IAsyncDisposable
 {
-    private readonly ITransportConnection connection;
+    private static readonly AsyncLocal<InitializationScope?> activeInitialization = new();
     private readonly RpcOptions options;
     private readonly IArgumentSerializer? serializer;
-    private IRpcSessionDispatcher? dispatcher;
-    private readonly CancellationTokenSource lifetime;
-    private readonly CancellationToken sessionToken;
-    private readonly TaskCompletionSource initialized = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly RpcConnector? connector;
+    private readonly ITransportConnection? supplied;
+    private readonly RpcReconnectOptions? reconnect;
+    private readonly Func<RpcSession, CancellationToken, Task>? setup;
+    private readonly CancellationTokenSource lifetime = new();
+    private readonly TaskCompletionSource firstReady = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly Lock sync = new();
-    private readonly Dictionary<uint, RpcRequestFlow> pending = [];
-    private readonly ObjectDisposedException disposalError = new(nameof(RpcSession));
-    private uint nextId = 1;
-    private Exception? terminalError;
-    private Exception? sendFailure;
+    private RpcSessionConnection? current;
+    private bool started;
+    private Task? disposal;
     private Task? stopping;
+    private readonly bool bound;
+    private readonly TimeProvider timeProvider;
+    private int state;
+    private RpcRequestFlowHandlerAsync? onRequest;
+    private Func<Message, Message, RpcRespondAsync, CancellationToken, Task>? onCancel;
+    private Action<Exception>? onError;
+    private volatile bool localStopping;
+    private Exception? configurationError;
+    private bool configuring;
 
+    /// <summary>Takes ownership and starts a one-shot session immediately.</summary>
     public RpcSession(ITransportConnection connection, RpcOptions? options = null,
-        IArgumentSerializer? serializer = null,
-        RpcRequestFlowHandlerAsync? onRequestFlowAsync = null,
+        IArgumentSerializer? serializer = null, RpcRequestFlowHandlerAsync? onRequestFlowAsync = null,
         Action<Exception>? onError = null,
         Func<Message, Message, RpcRespondAsync, CancellationToken, Task>? onCancelAsync = null)
-        : this(connection, options ?? new RpcOptions(), serializer, onError, default,
-            deferStart: false, onRequestFlowAsync, onCancelAsync)
+        : this(connection ?? throw new ArgumentNullException(nameof(connection)), null, options ?? new(), serializer, null, null)
     {
-    }
-
-    internal RpcSession(ITransportConnection connection, RpcOptions options, IArgumentSerializer? serializer,
-        Action<Exception>? onError, CancellationToken cancellationToken, bool deferStart,
-        RpcRequestFlowHandlerAsync? onRequestFlowAsync = null,
-        Func<Message, Message, RpcRespondAsync, CancellationToken, Task>? onCancelAsync = null)
-    {
-        ArgumentNullException.ThrowIfNull(connection);
-        options.Validate();
-        this.connection = connection;
-        this.options = options;
-        this.serializer = serializer;
-        lifetime = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        sessionToken = lifetime.Token;
         OnRequestFlowAsync = onRequestFlowAsync;
-        OnCancelAsync = onCancelAsync;
         OnError = onError;
-        Completion = ReceiveAsync();
-        if (!deferStart)
-        {
-            ActivateHandlers();
-        }
+        OnCancelAsync = onCancelAsync;
+        Start();
     }
 
-    /// <summary>Handles every incoming request, optionally sending notifications before its final response.</summary>
-    public RpcRequestFlowHandlerAsync? OnRequestFlowAsync { get; set; }
+    internal RpcSession(ITransportConnection? connection, RpcConnector? connector, RpcOptions options,
+        IArgumentSerializer? serializer, RpcReconnectOptions? reconnect,
+        Func<RpcSession, CancellationToken, Task>? setup, TimeProvider? timeProvider = null)
+    {
+        this.options = options;
+        options.Validate();
+        this.serializer = serializer;
+        supplied = connection;
+        this.connector = connector;
+        this.reconnect = connector is null ? null : reconnect;
+        this.setup = setup;
+        this.timeProvider = timeProvider ?? TimeProvider.System;
+    }
 
-    /// <summary>Handles cancellation requests for active incoming flows.</summary>
-    /// <remarks>The response delegate is optional and accepts status 201 or 300 through 499.</remarks>
-    public Func<Message, Message, RpcRespondAsync, CancellationToken, Task>? OnCancelAsync { get; set; }
+    private RpcSession(RpcSessionConnection connection)
+    {
+        current = connection;
+        options = connection.Options;
+        bound = true;
+        timeProvider = TimeProvider.System;
+    }
 
-    /// <summary>Reports application handler failures. Without an observer, failures fault the session.</summary>
-    public Action<Exception>? OnError { get; set; }
+    public RpcRequestFlowHandlerAsync? OnRequestFlowAsync
+    {
+        get => onRequest;
+        set
+        {
+            lock (sync)
+            {
+                onRequest = value;
+                if (current is not null)
+                {
+                    current.OnRequestFlowAsync = value;
+                }
+            }
+        }
+    }
+    public Func<Message, Message, RpcRespondAsync, CancellationToken, Task>? OnCancelAsync
+    {
+        get => onCancel;
+        set
+        {
+            lock (sync)
+            {
+                onCancel = value;
+                if (current is not null)
+                {
+                    current.OnCancelAsync = value;
+                }
+            }
+        }
+    }
+    public Action<Exception>? OnError
+    {
+        get => onError;
+        set
+        {
+            lock (sync)
+            {
+                onError = value;
+                if (current is not null)
+                {
+                    current.OnError = value;
+                }
+            }
+        }
+    }
+    public RpcSessionState State => bound ? (Current.LifetimeToken.IsCancellationRequested ?
+        RpcSessionState.Closed : RpcSessionState.Ready) : (RpcSessionState)Volatile.Read(ref state);
+    public Task FirstReady => bound ? Task.CompletedTask : firstReady.Task;
+    /// <summary>Ends after final shutdown and cleanup, not after an intermediate disconnect.</summary>
+    public Task Completion => bound ? Current.Completion : completion.Task;
+    public event Action<RpcSession, RpcDisconnectInfo>? Disconnected;
 
-    /// <summary>Completes on clean idle EOF or shutdown; faults on protocol, I/O, or pending-request disconnect failures.</summary>
-    public Task Completion { get; }
-
-    internal CancellationToken LifetimeToken => sessionToken;
-    internal int MaxPendingCancellations => options.MaxPendingCancellationsPerFlow;
     internal RpcOptions Options => options;
-    internal IRpcSessionDispatcher? Dispatcher => Volatile.Read(ref dispatcher);
+    internal CancellationToken LifetimeToken => Current.LifetimeToken;
+    internal IRpcSessionDispatcher? Dispatcher => Current.Dispatcher;
+    internal IRpcSessionDispatcher GetOrCreateDispatcher(Func<IRpcSessionDispatcher> factory) =>
+        Current.GetOrCreateDispatcher(factory);
 
-    internal IRpcSessionDispatcher GetOrCreateDispatcher(Func<IRpcSessionDispatcher> factory)
+    // A connection-bound view cannot accidentally send on a later connection.
+    internal RpcSession CaptureConnection() => bound ? this : new RpcSession(Current);
+    internal void Configure(Action<RpcSession>? configure)
     {
-        lock (sync)
-        {
-            if (terminalError is not null)
-            {
-                throw new IOException("The RPC connection is closed.", terminalError);
-            }
-
-            if (dispatcher is { } existing)
-            {
-                return existing;
-            }
-
-            IRpcSessionDispatcher created = factory();
-            Volatile.Write(ref dispatcher, created);
-            return created;
-        }
-    }
-
-    internal void ActivateHandlers() => initialized.SetResult();
-
-    /// <summary>Serializes typed arguments using the application-supplied serializer.</summary>
-    public Task<Message> Request<T>(string target, string authorization, string traceParent,
-        IReadOnlyList<KeyValuePair<string, string>> headers, T? arguments, List<Payload> otherPayloads,
-        CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        ReadOnlyMemory<byte> encoded = arguments is null ? default :
-            (serializer ?? throw new InvalidOperationException("Typed arguments require an IArgumentSerializer.")).Serialize(arguments);
-        return Request(target, authorization, traceParent, headers, encoded, otherPayloads, cancellationToken);
-    }
-
-    /// <summary>Serializes typed arguments and automatically propagates W3C trace context.</summary>
-    public Task<Message> Request<T>(string target, string authorization,
-        IReadOnlyList<KeyValuePair<string, string>> headers, T? arguments, List<Payload> otherPayloads,
-        CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        ReadOnlyMemory<byte> encoded = arguments is null ? default :
-            (serializer ?? throw new InvalidOperationException("Typed arguments require an IArgumentSerializer.")).Serialize(arguments);
-        return Request(target, authorization, headers, encoded, otherPayloads, cancellationToken);
-    }
-
-    /// <summary>Sends raw CBOR arguments and automatically propagates W3C trace context.</summary>
-    public async Task<Message> Request(string target, string authorization,
-        IReadOnlyList<KeyValuePair<string, string>> headers, ReadOnlyMemory<byte> arguments, List<Payload> otherPayloads,
-        CancellationToken cancellationToken)
-    {
-        using ActivityScope tracing = ActivityScope.StartClient();
-        string traceParent = tracing.TraceParent;
-        return await Request(target, authorization, traceParent, headers, arguments, otherPayloads,
-            cancellationToken).ConfigureAwait(false);
-    }
-
-    /// <summary>Sends raw CBOR arguments without decoding them; empty means omitted arguments.</summary>
-    /// <remarks>Requests may also be sent during server session initialization.</remarks>
-    public async Task<Message> Request(string target, string authorization, string traceParent,
-        IReadOnlyList<KeyValuePair<string, string>> headers, ReadOnlyMemory<byte> arguments, List<Payload> otherPayloads,
-        CancellationToken cancellationToken)
-    {
-        RpcRequestFlow requestFlow = await StartRequestAsync(target, authorization, traceParent, headers,
-            arguments, otherPayloads, null, RpcNotificationOverflowPolicy.FailFlow, cancellationToken).ConfigureAwait(false);
-        return await requestFlow.Response.WaitAsync(cancellationToken).ConfigureAwait(false);
-    }
-
-    /// <summary>Starts a flow whose notifications are delivered in wire order without blocking the receive loop.</summary>
-    public async Task<RpcRequestFlow> StartRequestAsync(string target, string authorization, string traceParent,
-        IReadOnlyList<KeyValuePair<string, string>> headers, ReadOnlyMemory<byte> arguments, List<Payload> otherPayloads,
-        Func<Message, CancellationToken, Task>? onNotification,
-        RpcNotificationOverflowPolicy overflow = RpcNotificationOverflowPolicy.FailFlow, CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        ArgumentNullException.ThrowIfNull(otherPayloads);
-        if (!Enum.IsDefined(overflow))
-        {
-            throw new ArgumentOutOfRangeException(nameof(overflow));
-        }
-
-        Payload[] payloads = [MessageCodec.Arguments(arguments), .. otherPayloads];
-        uint id;
-        RpcRequestFlow requestFlow;
-        lock (sync)
-        {
-            if (terminalError is not null)
-            {
-                throw new IOException("The RPC connection is closed.", terminalError);
-            }
-
-            if (pending.Count >= options.MaxInFlightRequests)
-            {
-                throw new InvalidOperationException("The RPC in-flight request limit has been reached.");
-            }
-
-            id = nextId;
-            while (pending.ContainsKey(id))
-            {
-                id = id == uint.MaxValue ? 1 : id + 1;
-            }
-
-            nextId = id == uint.MaxValue ? 1 : id + 1;
-            requestFlow = new RpcRequestFlow(this, id, target, traceParent, onNotification,
-                options.NotificationQueueCapacity, overflow);
-            pending.Add(id, requestFlow);
-        }
-
-        ReadOnlyMemory<byte> frame;
+        configuring = true;
         try
         {
-            var header = new MessageWriterHeader(MessageType.Request, id, 0, 0, traceParent,
-                target, authorization, headers, MessageCodec.Descriptors(payloads));
-            frame = await MessageCodec.EncodeAsync(header, payloads, options.MessageLimits, cancellationToken).ConfigureAwait(false);
-        }
-        catch
-        {
-            lock (sync)
-            {
-                pending.Remove(id);
-            }
-
-            requestFlow.Fail(new OperationCanceledException("The request was not sent."));
-            _ = ObserveDeliveryAsync(requestFlow);
-            throw;
-        }
-
-        try
-        {
-            await connection.SendAsync(frame, cancellationToken).ConfigureAwait(false);
-        }
-        catch (TransportSendCanceledException)
-        {
-            lock (sync)
-            {
-                pending.Remove(id);
-            }
-
-            requestFlow.Fail(new OperationCanceledException("The request was not sent."));
-            _ = ObserveDeliveryAsync(requestFlow);
-            throw;
+            configure?.Invoke(this);
         }
         catch (Exception error)
         {
-            lock (sync)
-            {
-                sendFailure ??= error;
-            }
-
-            Fail(error);
-            await StopAsync().ConfigureAwait(false);
-            await connection.DisposeAsync().ConfigureAwait(false);
-            throw;
+            configurationError = error;
         }
-
-        return requestFlow;
+        finally
+        {
+            configuring = false;
+        }
     }
-
-    internal async Task SendCancelAsync(RpcRequestFlow requestFlow, ushort id, ReadOnlyMemory<byte> arguments,
-        IReadOnlyList<Payload> otherPayloads, CancellationToken cancellationToken)
+    internal void Stop()
     {
-        Payload[] payloads = [MessageCodec.Arguments(arguments), .. otherPayloads];
-        var header = new MessageWriterHeader(MessageType.Cancel, requestFlow.FlowId, id, 0,
-            requestFlow.TraceParent, requestFlow.Target, "", [], MessageCodec.Descriptors(payloads));
-        ReadOnlyMemory<byte> frame = await MessageCodec.EncodeAsync(header, payloads, options.MessageLimits, cancellationToken).ConfigureAwait(false);
-        try
+        lock (sync)
         {
-            await connection.SendAsync(frame, cancellationToken).ConfigureAwait(false);
-        }
-        catch (TransportSendCanceledException)
-        {
-            throw;
-        }
-        catch (Exception error)
-        {
-            lock (sync)
+            if (disposal is null && !Completion.IsCompleted)
             {
-                sendFailure ??= error;
+                localStopping = true;
+                lifetime.Cancel();
             }
-
-            Fail(error);
-            await StopAsync().ConfigureAwait(false);
-            await connection.DisposeAsync().ConfigureAwait(false);
-            throw;
         }
     }
 
-    private async Task ReceiveAsync()
+    private RpcSessionConnection Current
     {
-        var handlers = new Dictionary<uint, IncomingFlow>();
-        var overloads = new Dictionary<uint, IncomingFlow>();
-        var retiredHandlers = new List<IncomingFlow>();
-        var retiredOverloads = new List<IncomingFlow>();
+        get
+        {
+            lock (sync)
+            {
+                return current ?? throw new IOException("The RPC session is not connected.");
+            }
+        }
+    }
+
+    public void Start()
+    {
+        lock (sync)
+        {
+            ObjectDisposedException.ThrowIf(disposal is not null, this);
+            if (bound || started || configuring)
+            {
+                throw new InvalidOperationException("The RPC session can be started only once.");
+            }
+
+            lifetime.Token.ThrowIfCancellationRequested();
+            started = true;
+            _ = RunAsync();
+        }
+    }
+
+    private async Task RunAsync()
+    {
+        Exception? failure = null;
         try
         {
-            var reader = new MessageReader(options.MessageLimits);
+            if (configurationError is not null)
+            {
+                if (supplied is not null)
+                {
+                    try
+                    {
+                        await supplied.DisposeAsync().ConfigureAwait(false);
+                    }
+                    catch (Exception closeError)
+                    {
+                        throw RpcSessionConnection.CombineErrors(configurationError, closeError);
+                    }
+                }
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(configurationError).Throw();
+            }
+            int retries = 0;
             while (true)
             {
-                ReadOnlyMemory<byte>? frame = await connection.ReceiveAsync(sessionToken).ConfigureAwait(false);
-                if (frame is null)
+                lifetime.Token.ThrowIfCancellationRequested();
+                Volatile.Write(ref state, (int)RpcSessionState.Connecting);
+                RpcSessionConnection? connection = null;
+                bool retryable = false;
+                long? readyAt = null;
+                Exception? error = null;
+                bool initializationInterrupted = false;
+                try
                 {
-                    RpcRequestFlow[] finishing;
+                    ITransportConnection transport;
+                    try
+                    {
+                        transport = supplied ?? await connector!(lifetime.Token).ConfigureAwait(false);
+                    }
+                    catch (Exception dialError) when (IsTransportError(dialError))
+                    {
+                        retryable = true;
+                        throw;
+                    }
+
+                    connection = new RpcSessionConnection(transport, options, serializer, OnError,
+                        lifetime.Token, OnRequestFlowAsync, OnCancelAsync, timeProvider);
                     lock (sync)
                     {
-                        if (sendFailure is not null)
-                        {
-                            ExceptionDispatchInfo.Capture(sendFailure).Throw();
-                        }
-
-                        if (pending.Values.Any(requestFlow => !requestFlow.IsEnded))
-                        {
-                            throw new EndOfStreamException("The peer closed the connection with outstanding RPC requests.");
-                        }
-
-                        terminalError ??= new EndOfStreamException("The peer closed the RPC connection.");
-                        finishing = [.. pending.Values];
+                        current = connection;
                     }
 
-                    if (finishing.Length != 0)
+                    Volatile.Write(ref state, (int)RpcSessionState.Initializing);
+                    if (setup is not null)
                     {
-                        await StopAsync().ConfigureAwait(false);
-                        await connection.DisposeAsync().ConfigureAwait(false);
+                        await InitializeAsync(connection, setup).ConfigureAwait(false);
                     }
 
-                    foreach (RpcRequestFlow requestFlow in finishing)
-                    {
-                        await ObserveDeliveryAsync(requestFlow).ConfigureAwait(false);
-                    }
-
+                    connection.LifetimeToken.ThrowIfCancellationRequested();
+                    connection.ActivateHandlers();
+                    Volatile.Write(ref state, (int)RpcSessionState.Ready);
+                    readyAt = timeProvider.GetTimestamp();
+                    firstReady.TrySetResult();
+                    await connection.Completion.ConfigureAwait(false);
+                }
+                catch (Exception caught)
+                {
+                    error = caught;
+                    initializationInterrupted = !readyAt.HasValue && caught is OperationCanceledException &&
+                        connection?.LifetimeToken.IsCancellationRequested == true &&
+                        !lifetime.IsCancellationRequested;
+                }
+                finally
+                {
                     lock (sync)
                     {
-                        if (sendFailure is not null)
+                        current = null;
+                    }
+
+                    if (connection is not null)
+                    {
+                        try
                         {
-                            ExceptionDispatchInfo.Capture(sendFailure).Throw();
+                            await connection.DisposeAsync().ConfigureAwait(false);
                         }
+                        catch (Exception closeError)
+                        {
+                            if (error is null || error is OperationCanceledException && connection.Completion.IsFaulted)
+                            {
+                                error = closeError;
+                            }
+                            else if (!ReferenceEquals(error, closeError))
+                            {
+                                error = RpcSessionConnection.CombineErrors(error, closeError);
+                            }
+                        }
+                    }
+                }
+
+                if (connection is not null)
+                {
+                    if (initializationInterrupted && connection.TransportFailed && error is OperationCanceledException)
+                    {
+                        error = connection.TerminalError ?? error;
+                    }
+                    error ??= connection.TerminalError;
+                    // Only errors recorded at transport boundaries can trigger redial.
+                    retryable = connection.TransportFailed && !connection.ApplicationFailed &&
+                        connection.IsTransportFailure(error);
+                }
+
+                bool stopping = localStopping || lifetime.IsCancellationRequested;
+                if (readyAt.HasValue && reconnect is not null && connection?.DisconnectedAt is long disconnectedAt &&
+                    timeProvider.GetElapsedTime(readyAt.Value, disconnectedAt) >= reconnect.ResetAfter)
+                {
+                    retries = 0;
+                }
+
+                bool retry = !stopping && retryable && reconnect is not null && retries < reconnect.MaxRetries;
+                if (connection is not null)
+                {
+                    bool remoteFailure = connection.TerminalError is not (null or ObjectDisposedException or OperationCanceledException);
+                    var reason = stopping && !remoteFailure ? RpcDisconnectReason.LocalStop :
+                        connection.PeerClosed ? RpcDisconnectReason.PeerClosed :
+                        retryable ? RpcDisconnectReason.TransportFailure : RpcDisconnectReason.Failure;
+                    try
+                    {
+                        Disconnected?.Invoke(this, new(reason, error, retries, retry));
+                    }
+                    catch (Exception observerError)
+                    {
+                        failure = observerError;
+                        break;
+                    }
+                }
+
+                bool cleanEof = connection?.PeerClosed == true && connection.Completion.IsCompletedSuccessfully &&
+                    ReferenceEquals(error, connection.TerminalError);
+                if (stopping)
+                {
+                    bool expectedShutdown = connection?.ApplicationFailed != true &&
+                        (cleanEof || error is OperationCanceledException ||
+                            error is ObjectDisposedException && ReferenceEquals(error, connection?.TerminalError));
+                    if (error is not null && !expectedShutdown)
+                    {
+                        failure = error;
+                    }
+                    break;
+                }
+
+                if (!retry)
+                {
+                    if (retryable && reconnect is not null || error is not null && !cleanEof)
+                    {
+                        failure = error ?? new IOException("The RPC connection closed.");
                     }
 
                     break;
                 }
 
-                foreach (uint completed in handlers.Where(pair => pair.Value.Work.IsCompleted && pair.Value.Cancellations.All(task => task.IsCompleted))
-                    .Select(pair => pair.Key).ToArray())
-                {
-                    await handlers[completed].Work.ConfigureAwait(false);
-                    await Task.WhenAll(handlers[completed].Cancellations).ConfigureAwait(false);
-                    handlers.Remove(completed);
-                }
-
-                foreach (IncomingFlow completed in retiredHandlers.Where(flow => flow.Work.IsCompleted &&
-                    flow.Cancellations.All(task => task.IsCompleted)).ToArray())
-                {
-                    await completed.Work.ConfigureAwait(false);
-                    await Task.WhenAll(completed.Cancellations).ConfigureAwait(false);
-                    retiredHandlers.Remove(completed);
-                }
-
-                foreach (uint completed in overloads.Where(pair => pair.Value.Work.IsCompleted).Select(pair => pair.Key).ToArray())
-                {
-                    await overloads[completed].Work.ConfigureAwait(false);
-                    overloads.Remove(completed);
-                }
-
-                foreach (IncomingFlow completed in retiredOverloads.Where(flow => flow.Work.IsCompleted).ToArray())
-                {
-                    await completed.Work.ConfigureAwait(false);
-                    retiredOverloads.Remove(completed);
-                }
-
-                Message message = reader.Read(frame.Value);
-                if (message.MessageType is MessageType.Response or MessageType.Notification or MessageType.CancelResponse)
-                {
-                    ReceiveOutbound(message);
-                    continue;
-                }
-
-                if (message.MessageType == MessageType.Cancel)
-                {
-                    if (message.StatusCode != 0)
-                    {
-                        throw new FormatException("Expected an RPC cancellation request with status zero.");
-                    }
-
-                    if (handlers.TryGetValue(message.FlowId, out IncomingFlow? flow) && !flow.IsFinal &&
-                        message.MessageId > flow.LastCancelId)
-                    {
-                        flow.LastCancelId = message.MessageId;
-                        foreach (Task completed in flow.Cancellations.Where(task => task.IsCompleted).ToArray())
-                        {
-                            await completed.ConfigureAwait(false);
-                            flow.Cancellations.Remove(completed);
-                        }
-
-                        if (flow.Cancellations.Count >= options.MaxPendingCancellationsPerFlow)
-                        {
-                            throw new IOException("The RPC inbound cancellation request limit has been reached.");
-                        }
-
-                        flow.Cancellations.Add(Task.Run(() => RunCancelTrackedAsync(flow, message, sessionToken)));
-                    }
-
-                    continue;
-                }
-
-                if (message.StatusCode != 0)
-                {
-                    throw new FormatException("Expected an RPC request with status zero.");
-                }
-
-                if (message.MessageId != 0)
-                {
-                    continue;
-                }
-
-                if (handlers.TryGetValue(message.FlowId, out IncomingFlow? previous))
-                {
-                    if (!previous.IsFinal)
-                    {
-                        continue;
-                    }
-
-                    handlers.Remove(message.FlowId);
-                    retiredHandlers.Add(previous);
-                }
-                else if (overloads.TryGetValue(message.FlowId, out IncomingFlow? previousOverload))
-                {
-                    if (!previousOverload.IsFinal)
-                    {
-                        continue;
-                    }
-
-                    overloads.Remove(message.FlowId);
-                    retiredOverloads.Add(previousOverload);
-                }
-
-                if (handlers.Count + retiredHandlers.Count >= options.MaxInFlightRequests)
-                {
-                    if (overloads.Count + retiredOverloads.Count >= options.MaxInFlightRequests)
-                    {
-                        throw new IOException("The RPC overload response limit has been reached.");
-                    }
-
-                    var overload = new IncomingFlow(message);
-                    overloads.Add(message.FlowId, overload);
-                    overload.Work = SendOverloadAsync(overload, sessionToken);
-                    continue;
-                }
-
-                var incoming = new IncomingFlow(message);
-                handlers.Add(message.FlowId, incoming);
-                incoming.Work = Task.Run(() => RunHandlerAsync(incoming, sessionToken));
+                Volatile.Write(ref state, (int)RpcSessionState.Reconnecting);
+                await Task.Delay(reconnect!.Delay(++retries), timeProvider, lifetime.Token).ConfigureAwait(false);
             }
+        }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested)
+        {
         }
         catch (Exception error)
         {
-            Fail(error);
-            Exception? outgoingFailure;
-            lock (sync)
-            {
-                outgoingFailure = sendFailure;
-            }
-
-            if (outgoingFailure is not null)
-            {
-                ExceptionDispatchInfo.Capture(outgoingFailure).Throw();
-            }
-
-            if (!sessionToken.IsCancellationRequested)
-            {
-                throw;
-            }
+            failure = error;
         }
         finally
         {
+            Volatile.Write(ref state, (int)(failure is null ? RpcSessionState.Closed : RpcSessionState.Faulted));
+            if (failure is null)
+            {
+                firstReady.TrySetException(new IOException("The RPC session ended before becoming ready."));
+                completion.TrySetResult();
+            }
+            else
+            {
+                firstReady.TrySetException(failure);
+                completion.TrySetException(failure);
+            }
+        }
+    }
+
+    private static bool IsTransportError(Exception error) => error is IOException or SocketException;
+
+    private async Task InitializeAsync(RpcSessionConnection connection, Func<RpcSession, CancellationToken, Task> initialize)
+    {
+        InitializationScope? previous = activeInitialization.Value;
+        var scope = new InitializationScope(this);
+        activeInitialization.Value = scope;
+        try
+        {
+            await initialize(this, connection.LifetimeToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            scope.Complete();
+            activeInitialization.Value = previous;
+        }
+    }
+
+    public Task<Message> Request<T>(string target, string authorization, string traceParent,
+        IReadOnlyList<KeyValuePair<string, string>> headers, T? arguments, List<Payload> otherPayloads,
+        CancellationToken cancellationToken) =>
+        Current.Request(target, authorization, traceParent, headers, arguments, otherPayloads, cancellationToken);
+
+    public Task<Message> Request<T>(string target, string authorization,
+        IReadOnlyList<KeyValuePair<string, string>> headers, T? arguments, List<Payload> otherPayloads,
+        CancellationToken cancellationToken) =>
+        Current.Request(target, authorization, headers, arguments, otherPayloads, cancellationToken);
+
+    public Task<Message> Request(string target, string authorization, string traceParent,
+        IReadOnlyList<KeyValuePair<string, string>> headers, ReadOnlyMemory<byte> arguments,
+        List<Payload> otherPayloads, CancellationToken cancellationToken) =>
+        Current.Request(target, authorization, traceParent, headers, arguments, otherPayloads, cancellationToken);
+
+    public Task<Message> Request(string target, string authorization,
+        IReadOnlyList<KeyValuePair<string, string>> headers, ReadOnlyMemory<byte> arguments,
+        List<Payload> otherPayloads, CancellationToken cancellationToken) =>
+        Current.Request(target, authorization, headers, arguments, otherPayloads, cancellationToken);
+
+    public Task<RpcRequestFlow> StartRequestAsync(string target, string authorization, string traceParent,
+        IReadOnlyList<KeyValuePair<string, string>> headers, ReadOnlyMemory<byte> arguments, List<Payload> otherPayloads,
+        Func<Message, CancellationToken, Task>? onNotification,
+        RpcNotificationOverflowPolicy overflow = RpcNotificationOverflowPolicy.FailFlow, CancellationToken cancellationToken = default) =>
+        Current.StartRequestAsync(target, authorization, traceParent, headers, arguments, otherPayloads,
+            onNotification, overflow, cancellationToken);
+
+    /// <summary>Stops the session and awaits cleanup. Its own initializer stops without joining itself.</summary>
+    public ValueTask DisposeAsync()
+    {
+        lock (sync)
+        {
+            if (bound)
+            {
+                throw new InvalidOperationException("A connection-bound interface view does not own the session.");
+            }
+
+            Task stop = BeginStop();
+            if (activeInitialization.Value is { IsActive: true } scope && ReferenceEquals(scope.Session, this))
+            {
+                return new(stop);
+            }
+            return new(disposal ??= Task.Run(DisposeCoreAsync));
+        }
+    }
+
+    private async Task DisposeCoreAsync()
+    {
+        Exception? failure = null;
+        try
+        {
             try
             {
-                await StopAsync().ConfigureAwait(false);
-                try
-                {
-                    await connection.DisposeAsync().ConfigureAwait(false);
-                }
-                finally
+                await BeginStop().ConfigureAwait(false);
+            }
+            catch (Exception error)
+            {
+                failure = error;
+            }
+            if (!started)
+            {
+                if (supplied is not null)
                 {
                     try
                     {
-                        await Task.WhenAll(handlers.Values.Concat(retiredHandlers)
-                            .SelectMany(flow => flow.Cancellations.Append(flow.Work))
-                            .Concat(overloads.Values.Concat(retiredOverloads).Select(flow => flow.Work))).ConfigureAwait(false);
+                        await supplied.DisposeAsync().ConfigureAwait(false);
                     }
-                    catch (OperationCanceledException) when (sessionToken.IsCancellationRequested)
+                    catch (Exception error)
                     {
-                    }
-                    finally
-                    {
-                        RpcRequestFlow[] remaining;
-                        lock (sync)
-                        {
-                            remaining = [.. pending.Values];
-                        }
-
-                        foreach (RpcRequestFlow requestFlow in remaining)
-                        {
-                            await ObserveDeliveryAsync(requestFlow).ConfigureAwait(false);
-                        }
-
-                        lock (sync)
-                        {
-                            pending.Clear();
-                        }
+                        failure = RpcSessionConnection.CombineErrors(failure, error);
                     }
                 }
-            }
-            finally
-            {
-                lifetime.Dispose();
-            }
-        }
-    }
 
-    private void ReceiveOutbound(Message message)
-    {
-        if (message.MessageType == MessageType.CancelResponse &&
-            message.StatusCode != 201 && message.StatusCode is not (>= 300 and <= 499))
-        {
-            throw new FormatException("Invalid RPC cancellation response status.");
-        }
-
-        if (message.MessageType == MessageType.Notification && message.StatusCode != 0)
-        {
-            throw new FormatException("Expected an RPC notification with status zero.");
-        }
-
-        RpcRequestFlow? requestFlow;
-        lock (sync)
-        {
-            if (!pending.TryGetValue(message.FlowId, out requestFlow))
-            {
-                return;
-            }
-        }
-
-        switch (message.MessageType)
-        {
-            case MessageType.Response when message.MessageId == 0:
-                requestFlow.ReceiveFinal(message);
-                break;
-            case MessageType.Notification when message.MessageId == 0:
-                requestFlow.ReceiveNotification(message);
-                break;
-            case MessageType.CancelResponse:
-                requestFlow.ReceiveCancelResponse(message);
-                break;
-        }
-    }
-
-    internal async Task ReleaseAfterDeliveryAsync(RpcRequestFlow requestFlow)
-    {
-        await ObserveDeliveryAsync(requestFlow).ConfigureAwait(false);
-        lock (sync)
-        {
-            pending.Remove(requestFlow.FlowId);
-        }
-    }
-
-    private static async Task ObserveDeliveryAsync(RpcRequestFlow requestFlow)
-    {
-        try
-        {
-            await requestFlow.Delivery.ConfigureAwait(false);
-        }
-        catch (Exception)
-        {
-            // Delivery errors are exposed through the request flow response.
-        }
-    }
-
-    private async Task RunHandlerAsync(IncomingFlow flow, CancellationToken cancellationToken)
-    {
-        try
-        {
-            using ActivityScope tracing = ActivityScope.StartServer(flow.Request.TraceParent);
-            await initialized.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
-            await HandleAsync(flow, cancellationToken).ConfigureAwait(false);
-        }
-        catch
-        {
-            await connection.DisposeAsync().ConfigureAwait(false);
-            throw;
-        }
-    }
-
-    private async Task SendOverloadAsync(IncomingFlow flow, CancellationToken cancellationToken)
-    {
-        try
-        {
-            using ActivityScope tracing = ActivityScope.StartServer(flow.Request.TraceParent);
-            await SendFlowMessageAsync(flow, MessageType.Response, flow.Request.MessageId, 503, [], [], cancellationToken).ConfigureAwait(false);
-        }
-        catch
-        {
-            await connection.DisposeAsync().ConfigureAwait(false);
-            throw;
-        }
-    }
-
-    private async Task HandleAsync(IncomingFlow flow, CancellationToken cancellationToken)
-    {
-        Message request = flow.Request;
-        RpcRequestFlowHandlerAsync? requestFlowHandler = OnRequestFlowAsync;
-        async Task Respond(ushort status, IReadOnlyList<Payload> payloads,
-            IReadOnlyList<KeyValuePair<string, string>> headers, CancellationToken token)
-        {
-            await SendFlowMessageAsync(flow, MessageType.Response, request.MessageId, status, payloads, headers, token).ConfigureAwait(false);
-        }
-
-        async Task Notify(ushort status, IReadOnlyList<Payload> payloads,
-            IReadOnlyList<KeyValuePair<string, string>> headers, CancellationToken token)
-        {
-            if (status != 0)
-            {
-                throw new ArgumentOutOfRangeException(nameof(status), "A notification status must be zero.");
-            }
-
-            await SendFlowMessageAsync(flow, MessageType.Notification, request.MessageId, status, payloads, headers, token).ConfigureAwait(false);
-        }
-
-        try
-        {
-            var incoming = new RpcIncomingRequestFlow(request, Respond, Notify, () => flow.IsFinal);
-            if (Dispatcher is not { } dispatcher ||
-                !await dispatcher.TryHandleAsync(incoming, cancellationToken).ConfigureAwait(false))
-            {
-                if (requestFlowHandler is null)
+                if (failure is null)
                 {
-                    await Respond(501, [], [], cancellationToken).ConfigureAwait(false);
-                    return;
+                    firstReady.TrySetException(new ObjectDisposedException(nameof(RpcSession)));
+                    completion.TrySetResult();
+                    Volatile.Write(ref state, (int)RpcSessionState.Closed);
                 }
-
-                await requestFlowHandler(incoming, cancellationToken).ConfigureAwait(false);
-            }
-
-            if (!flow.IsFinal)
-            {
-                throw new InvalidOperationException("The request handler returned without responding.");
-            }
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception error)
-        {
-            if (OnError is not { } reportError)
-            {
-                throw new InvalidOperationException("An RPC handler failed without a configured error observer.", error);
-            }
-
-            reportError(error);
-            if (!flow.IsFinal)
-            {
-                await SendFlowMessageAsync(flow, MessageType.Response, request.MessageId, 500, [], [], cancellationToken).ConfigureAwait(false);
-            }
-        }
-    }
-
-    private async Task RunCancelAsync(IncomingFlow flow, Message cancellation, CancellationToken cancellationToken)
-    {
-        await initialized.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
-        if (flow.IsFinal)
-        {
-            return;
-        }
-
-        int responded = 0;
-        async Task Respond(ushort status, IReadOnlyList<Payload> payloads,
-            IReadOnlyList<KeyValuePair<string, string>> headers, CancellationToken token)
-        {
-            if (status != 201 && status is not (>= 300 and <= 499))
-            {
-                throw new ArgumentOutOfRangeException(nameof(status), "A cancellation response status must be 201 or 300 through 499.");
-            }
-
-            if (Interlocked.Exchange(ref responded, 1) != 0)
-            {
-                throw new InvalidOperationException("A cancellation request may receive only one response.");
-            }
-
-            await SendFlowMessageAsync(flow, MessageType.CancelResponse, cancellation.MessageId, status, payloads, headers, token).ConfigureAwait(false);
-        }
-
-        try
-        {
-            if (Dispatcher is { } dispatcher &&
-                await dispatcher.TryCancelAsync(flow.Request, cancellation, Respond, cancellationToken).ConfigureAwait(false))
-            {
-                return;
-            }
-
-            if (OnCancelAsync is { } handler)
-            {
-                await handler(flow.Request, cancellation, Respond, cancellationToken).ConfigureAwait(false);
-            }
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception error)
-        {
-            if (OnError is not { } reportError)
-            {
-                throw new InvalidOperationException("An RPC cancellation handler failed without a configured error observer.", error);
-            }
-
-            reportError(error);
-        }
-    }
-
-    private async Task RunCancelTrackedAsync(IncomingFlow flow, Message cancellation, CancellationToken cancellationToken)
-    {
-        try
-        {
-            using ActivityScope tracing = ActivityScope.StartServer(flow.Request.TraceParent);
-            await RunCancelAsync(flow, cancellation, cancellationToken).ConfigureAwait(false);
-        }
-        catch
-        {
-            await connection.DisposeAsync().ConfigureAwait(false);
-            throw;
-        }
-    }
-
-    private async Task SendFlowMessageAsync(IncomingFlow flow, MessageType type, ushort messageId, ushort status,
-        IReadOnlyList<Payload> payloads, IReadOnlyList<KeyValuePair<string, string>> headers, CancellationToken cancellationToken)
-    {
-        await flow.SendGate.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try
-        {
-            if (flow.IsFinal)
-            {
-                if (type == MessageType.CancelResponse)
+                else
                 {
-                    return;
+                    firstReady.TrySetException(failure);
+                    completion.TrySetException(failure);
+                    Volatile.Write(ref state, (int)RpcSessionState.Faulted);
                 }
-
-                throw new InvalidOperationException("The RPC flow has already sent its final response.");
-            }
-
-            var header = new MessageWriterHeader(type, flow.Request.FlowId, messageId, status, flow.Request.TraceParent,
-                flow.Request.Target, "", headers, MessageCodec.Descriptors(payloads));
-            ReadOnlyMemory<byte> frame = await MessageCodec.EncodeAsync(header, payloads, options.MessageLimits, cancellationToken).ConfigureAwait(false);
-            if (type == MessageType.Response)
-            {
-                flow.MarkFinal();
             }
 
             try
             {
-                await connection.SendAsync(frame, cancellationToken).ConfigureAwait(false);
+                await Completion.ConfigureAwait(false);
             }
-            catch (TransportSendCanceledException) when (type == MessageType.Notification)
+            catch (Exception error)
             {
-                throw;
-            }
-            catch
-            {
-                await connection.DisposeAsync().ConfigureAwait(false);
-                throw;
+                failure = RpcSessionConnection.CombineErrors(failure, error);
             }
         }
         finally
         {
-            flow.SendGate.Release();
+            lifetime.Dispose();
+        }
+        if (failure is not null)
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
         }
     }
 
-    private void Fail(Exception error)
+    private Task BeginStop()
     {
         lock (sync)
         {
-            terminalError ??= error;
-            foreach (RpcRequestFlow response in pending.Values)
+            return stopping ??= Task.Run(StopCoreAsync);
+        }
+    }
+
+    private async Task StopCoreAsync()
+    {
+        localStopping = true;
+        RpcSessionConnection? closing;
+        lock (sync)
+        {
+            closing = current;
+        }
+        Task? closingTask = closing?.StopForDisposalAsync();
+        Exception? failure = null;
+        try
+        {
+            await lifetime.CancelAsync().ConfigureAwait(false);
+        }
+        catch (Exception error)
+        {
+            failure = error;
+        }
+        if (closingTask is not null)
+        {
+            try
             {
-                response.Fail(error);
+                await closingTask.ConfigureAwait(false);
             }
-
+            catch (Exception error)
+            {
+                failure = RpcSessionConnection.CombineErrors(failure, error);
+            }
         }
-    }
-
-    private Task StopAsync()
-    {
-        lock (sync)
+        if (failure is not null)
         {
-            return stopping ??= lifetime.CancelAsync();
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
         }
     }
 
-    public async ValueTask DisposeAsync()
+    private sealed class InitializationScope(RpcSession session)
     {
-        Fail(disposalError);
-        await StopAsync().ConfigureAwait(false);
-        await connection.DisposeAsync().ConfigureAwait(false);
-        await Completion.ConfigureAwait(false);
+        private int active = 1;
+        public RpcSession Session { get; } = session;
+        public bool IsActive => Volatile.Read(ref active) != 0;
+        public void Complete() => Volatile.Write(ref active, 0);
     }
-
-    private sealed class IncomingFlow(Message request)
-    {
-        private int final;
-        internal Message Request { get; } = request;
-        internal SemaphoreSlim SendGate { get; } = new(1, 1);
-        internal Task Work { get; set; } = Task.CompletedTask;
-        internal List<Task> Cancellations { get; } = [];
-        internal ushort LastCancelId { get; set; }
-        internal bool IsFinal => Volatile.Read(ref final) != 0;
-        internal void MarkFinal() => Volatile.Write(ref final, 1);
-    }
-
 }

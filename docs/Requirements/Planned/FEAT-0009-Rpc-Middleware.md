@@ -36,7 +36,7 @@ receives flow or frame events.
 
 An application MUST be able to configure middleware before a session starts
 processing traffic. The same capability MUST apply to `RpcSession`,
-`RpcClient`, and sessions created by `RpcServer`. Server-created sessions MUST
+sessions established by `RpcSessionFactory`, and accepted sessions. Accepted sessions MUST
 use their configured pipeline during session initialization, including
 outbound requests sent by initialization. A session's middleware configuration
 MUST remain fixed for its lifetime. With no middleware configured, existing
