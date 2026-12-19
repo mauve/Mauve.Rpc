@@ -521,6 +521,165 @@ public sealed class SessionFactoryTests
         Assert.AreEqual(1, dials);
         Assert.IsEmpty(errors);
     }
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0005/FEAT-0005-008")]
+    public async Task ConfigurationAndOwnedTransportCleanupFailuresAreBothPublished()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var configurationError = new InvalidOperationException("configuration");
+        var cleanupError = new IOException("transport cleanup");
+        var transport = new ControlledConnection { OnDispose = () => throw cleanupError };
+        var factory = new RpcSessionFactory { ConfigureSession = _ => throw configurationError };
+        var session = factory.CreateSession(transport);
+        session.Start();
+        AggregateException failure = await Assert.ThrowsExactlyAsync<AggregateException>(() => session.FirstReady.WaitAsync(timeout.Token));
+        Assert.HasCount(2, failure.Flatten().InnerExceptions);
+        Assert.Contains(configurationError, failure.Flatten().InnerExceptions);
+        Assert.Contains(cleanupError, failure.Flatten().InnerExceptions);
+        Assert.AreSame(failure, await Assert.ThrowsExactlyAsync<AggregateException>(() => session.Completion));
+        Assert.AreSame(failure, await Assert.ThrowsExactlyAsync<AggregateException>(() => session.DisposeAsync().AsTask()));
+        Assert.AreEqual(RpcSessionState.Faulted, session.State);
+        Assert.AreEqual(0, transport.Reads);
+        Assert.AreEqual(1, transport.Disposals);
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0005/FEAT-0005-008")]
+    public async Task UnstartedDisposalFailureSettlesReadinessAndCompletion()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var cleanupError = new IOException("transport cleanup");
+        var transport = new ControlledConnection { OnDispose = () => throw cleanupError };
+        var session = new RpcSessionFactory().CreateSession(transport);
+        Assert.AreSame(cleanupError, await Assert.ThrowsExactlyAsync<IOException>(() => session.DisposeAsync().AsTask()));
+        Assert.AreSame(cleanupError, await Assert.ThrowsExactlyAsync<IOException>(() => session.FirstReady.WaitAsync(timeout.Token)));
+        Assert.AreSame(cleanupError, await Assert.ThrowsExactlyAsync<IOException>(() => session.Completion.WaitAsync(timeout.Token)));
+        Assert.AreSame(cleanupError, await Assert.ThrowsExactlyAsync<IOException>(() => session.DisposeAsync().AsTask()));
+        Assert.AreEqual(RpcSessionState.Faulted, session.State);
+        Assert.AreEqual(0, transport.Reads);
+        Assert.AreEqual(1, transport.Disposals);
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    [TestProperty("Requirement", "FEAT-0005/FEAT-0005-008")]
+    [TestProperty("Requirement", "FEAT-0005/FEAT-0005-009")]
+    public async Task InitializationCleanupFailureSurvivesLocalDisposalAndIdlePeerEof(bool peerEof)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cleanupError = new InvalidOperationException("initialization cleanup");
+        var transport = new ControlledConnection();
+        int dials = 0;
+        var factory = new RpcSessionFactory
+        {
+            Reconnect = FastRetry(),
+            OnConnectedAsync = async (_, token) =>
+            {
+                entered.SetResult();
+                try { await Task.Delay(Timeout.Infinite, token); }
+                finally { throw cleanupError; }
+            }
+        };
+        var session = factory.CreateSession(_ => { dials++; return ValueTask.FromResult<ITransportConnection>(transport); });
+        session.Start();
+        await entered.Task.WaitAsync(timeout.Token);
+        if (peerEof)
+        {
+            transport.End();
+        }
+        else
+        {
+            Assert.AreSame(cleanupError, await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => session.DisposeAsync().AsTask()));
+        }
+        Assert.AreSame(cleanupError, await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => session.Completion.WaitAsync(timeout.Token)));
+        Assert.AreSame(cleanupError, await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => session.FirstReady));
+        Assert.AreSame(cleanupError, await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => session.DisposeAsync().AsTask()));
+        Assert.AreEqual(RpcSessionState.Faulted, session.State);
+        Assert.AreEqual(1, dials);
+    }
+
+    [TestMethod]
+    [DataRow(0, false)]
+    [DataRow(1, false)]
+    [DataRow(2, false)]
+    [DataRow(1, true)]
+    [TestProperty("Requirement", "FEAT-0005/FEAT-0005-008")]
+    public async Task LocalDisposalPreservesHandlerAndObserverCleanupFailures(int errorMode, bool responded)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var peers = Channel.CreateUnbounded<RpcSession>();
+        var observed = new ConcurrentQueue<Exception>();
+        var accepting = new RpcSessionFactory(new TcpTransportFactory())
+        {
+            OnError = observed.Enqueue,
+            OnConnectedAsync = (session, _) => { peers.Writer.TryWrite(session); return Task.CompletedTask; }
+        };
+        await using var listener = accepting.Listen(new Uri("tcp://127.0.0.1:0/"));
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cleanupError = new InvalidOperationException("handler cleanup");
+        var observerError = new IOException("observer cleanup");
+        Action<Exception>? observer = errorMode == 0 ? null :
+            errorMode == 1 ? observed.Enqueue : _ => throw observerError;
+        var factory = new RpcSessionFactory(new TcpTransportFactory())
+        {
+            OnError = observer,
+            ConfigureSession = session => session.OnRequestFlowAsync = async (incoming, token) =>
+            {
+                if (responded) { await incoming.RespondAsync(200, [], [], token); }
+                entered.SetResult();
+                try { await Task.Delay(Timeout.Infinite, token); }
+                finally { throw cleanupError; }
+            }
+        };
+        var session = await factory.ConnectAsync(listener.Endpoint, timeout.Token);
+        RpcSession peer = await peers.Reader.ReadAsync(timeout.Token);
+        RpcRequestFlow flow = await peer.StartRequestAsync("/work", "", "", [], default, [], null, cancellationToken: timeout.Token);
+        await entered.Task.WaitAsync(timeout.Token);
+        if (responded) { Assert.AreEqual((ushort)200, (await flow.Response.WaitAsync(timeout.Token)).StatusCode); }
+        Exception failure = errorMode == 2 ?
+            await Assert.ThrowsExactlyAsync<IOException>(() => session.DisposeAsync().AsTask()) :
+            await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => session.DisposeAsync().AsTask());
+        Assert.AreSame(errorMode == 2 ? observerError : cleanupError, failure.GetBaseException());
+        Assert.AreSame(failure, await Assert.ThrowsAsync<Exception>(() => session.Completion.WaitAsync(timeout.Token)));
+        if (!responded) { await Assert.ThrowsAsync<IOException>(() => flow.Response); }
+        Assert.AreEqual(RpcSessionState.Faulted, session.State);
+        if (errorMode == 1) { Assert.Contains(cleanupError, observed); }
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0005/FEAT-0005-008")]
+    [TestProperty("Requirement", "FEAT-0005/FEAT-0005-009")]
+    public async Task ThrowingTransportDisposalStillDrainsTheReaderAndPreservesAllFailures()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var disposed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var transportError = new IOException("transport failure");
+        var disposalError = new IOException("transport disposal");
+        var readerError = new InvalidOperationException("reader cleanup");
+        var transport = new DrainingConnection
+        {
+            CleanupError = readerError,
+            OnDispose = () => { disposed.TrySetResult(); throw disposalError; }
+        };
+        var session = await new RpcSessionFactory().ConnectAsync(transport, timeout.Token);
+        transport.Signal.TrySetResult(new(TransportDisconnectReason.Failure, transportError));
+        await disposed.Task.WaitAsync(timeout.Token);
+        await transport.Draining.Task.WaitAsync(timeout.Token);
+        Task disposal = session.DisposeAsync().AsTask();
+        Assert.IsFalse(session.Completion.IsCompleted);
+        Assert.IsFalse(disposal.IsCompleted);
+        transport.Release.SetResult();
+        AggregateException failure = await Assert.ThrowsExactlyAsync<AggregateException>(() => session.Completion.WaitAsync(timeout.Token));
+        Assert.HasCount(3, failure.Flatten().InnerExceptions);
+        Assert.Contains(transportError, failure.Flatten().InnerExceptions);
+        Assert.Contains(disposalError, failure.Flatten().InnerExceptions);
+        Assert.Contains(readerError, failure.Flatten().InnerExceptions);
+        Assert.AreSame(failure, await Assert.ThrowsExactlyAsync<AggregateException>(() => disposal));
+        Assert.AreEqual(RpcSessionState.Faulted, session.State);
+    }
+
     private static async Task WaitReady(RpcSession session, CancellationToken token)
     {
         while (session.State != RpcSessionState.Ready)
@@ -581,6 +740,25 @@ public sealed class SessionFactoryTests
     {
         public TaskCompletionSource<TransportDisconnect> Signal { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public Task<TransportDisconnect> Disconnected => Signal.Task;
+    }
+
+    private sealed class DrainingConnection : ControlledConnection, ITransportDisconnectSource
+    {
+        public required Exception CleanupError { get; init; }
+        public TaskCompletionSource<TransportDisconnect> Signal { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public Task<TransportDisconnect> Disconnected => Signal.Task;
+        public TaskCompletionSource Draining { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public override async ValueTask<ReadOnlyMemory<byte>?> ReceiveAsync(CancellationToken cancellationToken)
+        {
+            try { return await base.ReceiveAsync(cancellationToken); }
+            finally
+            {
+                Draining.TrySetResult();
+                await Release.Task;
+                throw CleanupError;
+            }
+        }
     }
 
     private sealed class SingleListener(ITransportConnection connection) : ITransportListener

@@ -32,6 +32,7 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
     private uint nextId = 1;
     private Exception? terminalError;
     private Exception? sendFailure;
+    private Exception? applicationError;
     private Task? stopping;
     private readonly TimeProvider timeProvider;
     private long? disconnectedAt;
@@ -272,47 +273,66 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
     private async Task MonitorAsync()
     {
         Task receiving = ReceiveAsync();
-        if (connection is ITransportDisconnectSource source &&
-            await Task.WhenAny(receiving, source.Disconnected).ConfigureAwait(false) != receiving)
+        Exception? failure = null;
+        try
         {
-            TransportDisconnect close;
-            try
+            if (connection is ITransportDisconnectSource source &&
+                await Task.WhenAny(receiving, source.Disconnected).ConfigureAwait(false) != receiving)
             {
-                close = await source.Disconnected.ConfigureAwait(false);
-            }
-            catch (Exception error)
-            {
-                ApplicationFailed = true;
-                close = new(TransportDisconnectReason.Failure, error);
-            }
-            if (!receiving.IsCompleted)
-            {
-                if (close.Reason == TransportDisconnectReason.PeerClosed)
+                TransportDisconnect close;
+                try
                 {
-                    Exception? pendingFailure = BeginPeerClose();
-                    close = close with { Error = close.Error ?? pendingFailure };
+                    close = await source.Disconnected.ConfigureAwait(false);
                 }
-                else if (close.Reason == TransportDisconnectReason.Failure && close.Error is null)
+                catch (Exception error)
                 {
-                    close = close with { Error = new IOException("The transport reported a connection failure.") };
+                    ApplicationFailed = true;
+                    close = new(TransportDisconnectReason.Failure, error);
                 }
-                if (close.Error is not null)
+                if (!receiving.IsCompleted)
                 {
-                    lock (sync)
+                    if (close.Reason == TransportDisconnectReason.PeerClosed)
                     {
-                        sendFailure ??= close.Error;
+                        Exception? pendingFailure = BeginPeerClose();
+                        close = close with { Error = close.Error ?? pendingFailure };
+                    }
+                    else if (close.Reason == TransportDisconnectReason.Failure && close.Error is null)
+                    {
+                        close = close with { Error = new IOException("The transport reported a connection failure.") };
+                    }
+                    if (close.Error is not null && !IsExpectedShutdownError(close.Error))
+                    {
+                        lock (sync)
+                        {
+                            sendFailure ??= close.Error;
+                        }
+
+                        RecordTransportFailure(close.Error);
+                        Fail(close.Error);
                     }
 
-                    RecordTransportFailure(close.Error);
-                    Fail(close.Error);
+                    await StopAsync().ConfigureAwait(false);
+                    await connection.DisposeAsync().ConfigureAwait(false);
                 }
-
-                await StopAsync().ConfigureAwait(false);
-                await connection.DisposeAsync().ConfigureAwait(false);
             }
         }
+        catch (Exception error)
+        {
+            failure = error;
+        }
 
-        await receiving.ConfigureAwait(false);
+        try
+        {
+            await receiving.ConfigureAwait(false);
+        }
+        catch (Exception error)
+        {
+            failure = CombineErrors(failure, error);
+        }
+        if (failure is not null)
+        {
+            ExceptionDispatchInfo.Capture(failure).Throw();
+        }
     }
 
     private async Task ReceiveAsync()
@@ -321,6 +341,7 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
         var overloads = new Dictionary<uint, IncomingFlow>();
         var retiredHandlers = new List<IncomingFlow>();
         var retiredOverloads = new List<IncomingFlow>();
+        Exception? failure = null;
         try
         {
             var reader = new MessageReader(options.MessageLimits);
@@ -492,53 +513,61 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
                 outgoingFailure = sendFailure;
             }
 
-            if (outgoingFailure is not null)
+            failure = outgoingFailure;
+            if (!IsExpectedShutdownError(error))
             {
-                ExceptionDispatchInfo.Capture(outgoingFailure).Throw();
-            }
-
-            if (!sessionToken.IsCancellationRequested)
-            {
-                throw;
+                failure = CombineErrors(failure, error);
             }
         }
         finally
         {
             try
             {
-                await StopAsync().ConfigureAwait(false);
+                try
+                {
+                    await StopAsync().ConfigureAwait(false);
+                }
+                catch (Exception error)
+                {
+                    failure = CombineErrors(failure, error);
+                }
                 try
                 {
                     await connection.DisposeAsync().ConfigureAwait(false);
                 }
+                catch (Exception error)
+                {
+                    failure = CombineErrors(failure, error);
+                }
+                try
+                {
+                    await Task.WhenAll(handlers.Values.Concat(retiredHandlers)
+                        .SelectMany(flow => flow.Cancellations.Append(flow.Work))
+                        .Concat(overloads.Values.Concat(retiredOverloads).Select(flow => flow.Work))).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (sessionToken.IsCancellationRequested && !ApplicationFailed)
+                {
+                }
+                catch (Exception error)
+                {
+                    failure = CombineErrors(failure, error is OperationCanceledException ? applicationError ?? error : error);
+                }
                 finally
                 {
-                    try
+                    RpcRequestFlow[] remaining;
+                    lock (sync)
                     {
-                        await Task.WhenAll(handlers.Values.Concat(retiredHandlers)
-                            .SelectMany(flow => flow.Cancellations.Append(flow.Work))
-                            .Concat(overloads.Values.Concat(retiredOverloads).Select(flow => flow.Work))).ConfigureAwait(false);
+                        remaining = [.. pending.Values];
                     }
-                    catch (OperationCanceledException) when (sessionToken.IsCancellationRequested)
+
+                    foreach (RpcRequestFlow requestFlow in remaining)
                     {
+                        await ObserveDeliveryAsync(requestFlow).ConfigureAwait(false);
                     }
-                    finally
+
+                    lock (sync)
                     {
-                        RpcRequestFlow[] remaining;
-                        lock (sync)
-                        {
-                            remaining = [.. pending.Values];
-                        }
-
-                        foreach (RpcRequestFlow requestFlow in remaining)
-                        {
-                            await ObserveDeliveryAsync(requestFlow).ConfigureAwait(false);
-                        }
-
-                        lock (sync)
-                        {
-                            pending.Clear();
-                        }
+                        pending.Clear();
                     }
                 }
             }
@@ -546,6 +575,14 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
             {
                 lifetime.Dispose();
             }
+        }
+        if (failure is null && ApplicationFailed)
+        {
+            failure = applicationError;
+        }
+        if (failure is not null)
+        {
+            ExceptionDispatchInfo.Capture(failure).Throw();
         }
     }
 
@@ -617,7 +654,7 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
         catch (Exception error)
         {
             RecordApplicationFailure(error, cancellationToken);
-            await connection.DisposeAsync().ConfigureAwait(false);
+            await StopAfterFailureAsync(error).ConfigureAwait(false);
             throw;
         }
     }
@@ -689,7 +726,7 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
             }
             if (cancellationToken.IsCancellationRequested)
             {
-                ApplicationFailed = true;
+                RecordApplicationFailure(error, cancellationToken);
             }
             if (OnError is not { } reportError)
             {
@@ -754,7 +791,7 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
             }
             if (cancellationToken.IsCancellationRequested)
             {
-                ApplicationFailed = true;
+                RecordApplicationFailure(error, cancellationToken);
             }
             if (OnError is not { } reportError)
             {
@@ -775,7 +812,7 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
         catch (Exception error)
         {
             RecordApplicationFailure(error, cancellationToken);
-            await connection.DisposeAsync().ConfigureAwait(false);
+            await StopAfterFailureAsync(error).ConfigureAwait(false);
             throw;
         }
     }
@@ -841,6 +878,7 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
             !transportErrors.TryGetValue(error, out _))
         {
             ApplicationFailed = true;
+            Interlocked.CompareExchange(ref applicationError, error, null);
         }
     }
 
@@ -850,9 +888,10 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
         {
             observer(error);
         }
-        catch
+        catch (Exception observerError)
         {
             ApplicationFailed = true;
+            Interlocked.Exchange(ref applicationError, observerError);
             throw;
         }
     }
@@ -905,19 +944,94 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
         }
     }
 
+    private bool IsExpectedShutdownError(Exception error) =>
+        sessionToken.IsCancellationRequested && (error is OperationCanceledException ||
+            error is IOException or System.Net.Sockets.SocketException or ObjectDisposedException &&
+                (ReferenceEquals(terminalError, disposalError) ||
+                    ApplicationFailed && terminalError is not null && !IsTransportFailure(terminalError)));
+
+    private async Task StopAfterFailureAsync(Exception error)
+    {
+        Fail(error);
+        try
+        {
+            await StopForDisposalAsync().ConfigureAwait(false);
+        }
+        catch (Exception closeError)
+        {
+            throw CombineErrors(error, closeError);
+        }
+    }
+
     public async ValueTask DisposeAsync()
     {
-        await StopForDisposalAsync().ConfigureAwait(false);
-        await connection.DisposeAsync().ConfigureAwait(false);
-        await Completion.ConfigureAwait(false);
+        Exception? failure = null;
+        try
+        {
+            await StopForDisposalAsync().ConfigureAwait(false);
+        }
+        catch (Exception error)
+        {
+            failure = error;
+        }
+        try
+        {
+            await Completion.ConfigureAwait(false);
+        }
+        catch (Exception error)
+        {
+            failure = CombineErrors(failure, error);
+        }
+        if (failure is not null)
+        {
+            ExceptionDispatchInfo.Capture(failure).Throw();
+        }
     }
 
     internal async Task StopForDisposalAsync()
     {
         Fail(disposalError);
         Task stopping = StopAsync();
-        await connection.DisposeAsync().ConfigureAwait(false);
-        await stopping.ConfigureAwait(false);
+        Exception? failure = null;
+        try
+        {
+            await connection.DisposeAsync().ConfigureAwait(false);
+        }
+        catch (Exception error)
+        {
+            failure = error;
+        }
+        try
+        {
+            await stopping.ConfigureAwait(false);
+        }
+        catch (Exception error)
+        {
+            failure = CombineErrors(failure, error);
+        }
+        if (failure is not null)
+        {
+            ExceptionDispatchInfo.Capture(failure).Throw();
+        }
+    }
+
+    internal static Exception CombineErrors(Exception? failure, Exception error)
+    {
+        if (failure is null || ReferenceEquals(failure, error))
+        {
+            return error;
+        }
+        if (error is AggregateException combined &&
+            combined.Flatten().InnerExceptions.Any(candidate => ReferenceEquals(candidate, failure)))
+        {
+            return error;
+        }
+        if (failure is AggregateException existing &&
+            existing.Flatten().InnerExceptions.Any(candidate => ReferenceEquals(candidate, error)))
+        {
+            return failure;
+        }
+        return new AggregateException("RPC execution and cleanup both failed.", failure, error);
     }
 
     private sealed class IncomingFlow(Message request)

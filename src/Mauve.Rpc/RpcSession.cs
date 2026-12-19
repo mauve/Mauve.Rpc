@@ -191,7 +191,14 @@ public class RpcSession : IAsyncDisposable
             {
                 if (supplied is not null)
                 {
-                    await supplied.DisposeAsync().ConfigureAwait(false);
+                    try
+                    {
+                        await supplied.DisposeAsync().ConfigureAwait(false);
+                    }
+                    catch (Exception closeError)
+                    {
+                        throw RpcSessionConnection.CombineErrors(configurationError, closeError);
+                    }
                 }
                 System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(configurationError).Throw();
             }
@@ -266,7 +273,7 @@ public class RpcSession : IAsyncDisposable
                             }
                             else if (!ReferenceEquals(error, closeError))
                             {
-                                error = new AggregateException("RPC execution and cleanup both failed.", error, closeError);
+                                error = RpcSessionConnection.CombineErrors(error, closeError);
                             }
                         }
                     }
@@ -300,25 +307,36 @@ public class RpcSession : IAsyncDisposable
                     var reason = stopping && !remoteFailure ? RpcDisconnectReason.LocalStop :
                         connection.PeerClosed ? RpcDisconnectReason.PeerClosed :
                         retryable ? RpcDisconnectReason.TransportFailure : RpcDisconnectReason.Failure;
-                    Disconnected?.Invoke(this, new(reason, error, retries, retry));
+                    try
+                    {
+                        Disconnected?.Invoke(this, new(reason, error, retries, retry));
+                    }
+                    catch (Exception observerError)
+                    {
+                        failure = observerError;
+                        break;
+                    }
                 }
 
+                bool cleanEof = connection?.PeerClosed == true && connection.Completion.IsCompletedSuccessfully &&
+                    ReferenceEquals(error, connection.TerminalError);
                 if (stopping)
                 {
-                    if (connection?.Completion.IsFaulted == true &&
-                        connection.TerminalError is not (null or ObjectDisposedException or OperationCanceledException))
+                    bool expectedShutdown = connection?.ApplicationFailed != true &&
+                        (cleanEof || error is OperationCanceledException ||
+                            error is ObjectDisposedException && ReferenceEquals(error, connection?.TerminalError));
+                    if (error is not null && !expectedShutdown)
                     {
-                        throw error ?? connection.TerminalError;
+                        failure = error;
                     }
                     break;
                 }
 
                 if (!retry)
                 {
-                    if (retryable && reconnect is not null || error is not null &&
-                        !(connection?.PeerClosed == true && connection.Completion.IsCompletedSuccessfully))
+                    if (retryable && reconnect is not null || error is not null && !cleanEof)
                     {
-                        throw error ?? new IOException("The RPC connection closed.");
+                        failure = error ?? new IOException("The RPC connection closed.");
                     }
 
                     break;
@@ -395,37 +413,79 @@ public class RpcSession : IAsyncDisposable
 
     private async Task DisposeCoreAsync()
     {
-        localStopping = true;
-        RpcSessionConnection? closing;
-        lock (sync)
-        {
-            closing = current;
-        }
-        Task? stopping = closing?.StopForDisposalAsync();
-        await lifetime.CancelAsync().ConfigureAwait(false);
-        if (stopping is not null)
-        {
-            await stopping.ConfigureAwait(false);
-        }
-        if (!started)
-        {
-            if (supplied is not null)
-            {
-                await supplied.DisposeAsync().ConfigureAwait(false);
-            }
-
-            firstReady.TrySetException(new ObjectDisposedException(nameof(RpcSession)));
-            completion.TrySetResult();
-            Volatile.Write(ref state, (int)RpcSessionState.Closed);
-        }
-
+        Exception? failure = null;
         try
         {
-            await Completion.ConfigureAwait(false);
+            localStopping = true;
+            RpcSessionConnection? closing;
+            lock (sync)
+            {
+                closing = current;
+            }
+            Task? stopping = closing?.StopForDisposalAsync();
+            try
+            {
+                await lifetime.CancelAsync().ConfigureAwait(false);
+            }
+            catch (Exception error)
+            {
+                failure = error;
+            }
+            if (stopping is not null)
+            {
+                try
+                {
+                    await stopping.ConfigureAwait(false);
+                }
+                catch (Exception error)
+                {
+                    failure = RpcSessionConnection.CombineErrors(failure, error);
+                }
+            }
+            if (!started)
+            {
+                if (supplied is not null)
+                {
+                    try
+                    {
+                        await supplied.DisposeAsync().ConfigureAwait(false);
+                    }
+                    catch (Exception error)
+                    {
+                        failure = RpcSessionConnection.CombineErrors(failure, error);
+                    }
+                }
+
+                if (failure is null)
+                {
+                    firstReady.TrySetException(new ObjectDisposedException(nameof(RpcSession)));
+                    completion.TrySetResult();
+                    Volatile.Write(ref state, (int)RpcSessionState.Closed);
+                }
+                else
+                {
+                    firstReady.TrySetException(failure);
+                    completion.TrySetException(failure);
+                    Volatile.Write(ref state, (int)RpcSessionState.Faulted);
+                }
+            }
+
+            try
+            {
+                await Completion.ConfigureAwait(false);
+            }
+            catch (Exception error)
+            {
+                failure = RpcSessionConnection.CombineErrors(failure, error);
+            }
         }
         finally
         {
             lifetime.Dispose();
+        }
+        if (failure is not null)
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
         }
     }
 }
