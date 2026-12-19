@@ -286,11 +286,9 @@ public class RpcSession : IAsyncDisposable
                         error = connection.TerminalError ?? error;
                     }
                     error ??= connection.TerminalError;
-                    // Initialization/application/protocol failures never trigger redial.
+                    // Only errors recorded at transport boundaries can trigger redial.
                     retryable = connection.TransportFailed && !connection.ApplicationFailed &&
-                        connection.IsTransportFailure(error) &&
-                        (readyAt.HasValue || initializationInterrupted || connection.LifetimeToken.IsCancellationRequested &&
-                            error == connection.TerminalError);
+                        connection.IsTransportFailure(error);
                 }
 
                 bool stopping = localStopping || lifetime.IsCancellationRequested;

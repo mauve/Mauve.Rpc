@@ -76,8 +76,15 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
     internal bool TransportFailed { get; private set; }
     internal bool PeerClosed { get; private set; }
     internal bool ApplicationFailed { get; private set; }
-    internal bool IsTransportFailure(Exception? error) =>
-        error is not null && transportErrors.TryGetValue(error, out _);
+    internal bool IsTransportFailure(Exception? error)
+    {
+        if (error is AggregateException combined)
+        {
+            var causes = combined.Flatten().InnerExceptions;
+            return causes.Count != 0 && causes.All(cause => transportErrors.TryGetValue(cause, out _));
+        }
+        return error is not null && transportErrors.TryGetValue(error, out _);
+    }
     internal long? DisconnectedAt { get { lock (sync) { return disconnectedAt; } } }
     internal int MaxPendingCancellations => options.MaxPendingCancellationsPerFlow;
     internal RpcOptions Options => options;
@@ -720,7 +727,7 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
         }
         catch (Exception error)
         {
-            if (transportErrors.TryGetValue(error, out _))
+            if (IsTransportFailure(error))
             {
                 throw;
             }
@@ -785,7 +792,7 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
         }
         catch (Exception error)
         {
-            if (transportErrors.TryGetValue(error, out _))
+            if (IsTransportFailure(error))
             {
                 throw;
             }
@@ -875,7 +882,7 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
     private void RecordApplicationFailure(Exception error, CancellationToken cancellationToken)
     {
         if (!(error is OperationCanceledException && cancellationToken.IsCancellationRequested) &&
-            !transportErrors.TryGetValue(error, out _))
+            !IsTransportFailure(error))
         {
             ApplicationFailed = true;
             Interlocked.CompareExchange(ref applicationError, error, null);

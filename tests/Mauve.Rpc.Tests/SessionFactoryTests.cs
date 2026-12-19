@@ -710,6 +710,68 @@ public sealed class SessionFactoryTests
         Assert.AreEqual(RpcSessionState.Closed, session.State);
     }
 
+    [TestMethod]
+    [DataRow(true, false)]
+    [DataRow(true, true)]
+    [DataRow(false, false)]
+    [TestProperty("Requirement", "FEAT-0005/FEAT-0005-009")]
+    public async Task ConcurrentSendAndReadFailuresRetryOnlyWhenEveryCauseHasTransportOrigin(bool transportOnly, bool initializing)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var sendError = new IOException("send failure");
+        Exception readError = transportOnly ? new IOException("read failure") : new InvalidOperationException("reader cleanup");
+        var first = new DrainingConnection { WriteError = sendError, CleanupError = readError };
+        var second = new ControlledConnection();
+        var reconnected = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var disconnected = new TaskCompletionSource<RpcDisconnectInfo>(TaskCreationOptions.RunContinuationsAsynchronously);
+        int dials = 0;
+        var factory = new RpcSessionFactory
+        {
+            Reconnect = FastRetry(),
+            OnConnectedAsync = async (session, token) =>
+            {
+                if (dials == 1 && initializing)
+                {
+                    await session.Request("/initialize", "", "", [], default, [], token);
+                }
+                if (dials == 2) { reconnected.SetResult(); }
+            }
+        };
+        var session = factory.CreateSession(_ => ValueTask.FromResult<ITransportConnection>(++dials == 1 ? first : second));
+        session.Disconnected += (_, info) => disconnected.TrySetResult(info);
+        session.Start();
+        if (!initializing)
+        {
+            await session.FirstReady.WaitAsync(timeout.Token);
+            Assert.AreSame(sendError, await Assert.ThrowsExactlyAsync<IOException>(() =>
+                session.Request("/fail", "", "", [], default, [], timeout.Token)));
+        }
+        await first.Draining.Task.WaitAsync(timeout.Token);
+        Assert.IsFalse(session.Completion.IsCompleted);
+        first.Release.SetResult();
+        RpcDisconnectInfo close = await disconnected.Task.WaitAsync(timeout.Token);
+        Assert.AreEqual(transportOnly, close.WillRetry);
+        AggregateException failure = (AggregateException)close.Error!;
+        Assert.HasCount(2, failure.Flatten().InnerExceptions);
+        Assert.Contains(sendError, failure.Flatten().InnerExceptions);
+        Assert.Contains(readError, failure.Flatten().InnerExceptions);
+        if (transportOnly)
+        {
+            await reconnected.Task.WaitAsync(timeout.Token);
+            await session.FirstReady.WaitAsync(timeout.Token);
+            await WaitReady(session, timeout.Token);
+            Assert.IsFalse(session.Completion.IsCompleted);
+            Assert.AreEqual(2, dials);
+            await session.DisposeAsync();
+        }
+        else
+        {
+            Assert.AreSame(failure, await Assert.ThrowsExactlyAsync<AggregateException>(() => session.Completion.WaitAsync(timeout.Token)));
+            Assert.AreSame(failure, await Assert.ThrowsExactlyAsync<AggregateException>(() => session.DisposeAsync().AsTask()));
+            Assert.AreEqual(1, dials);
+        }
+    }
+
     private static async Task WaitReady(RpcSession session, CancellationToken token)
     {
         while (session.State != RpcSessionState.Ready)
@@ -775,10 +837,16 @@ public sealed class SessionFactoryTests
     private sealed class DrainingConnection : ControlledConnection, ITransportDisconnectSource
     {
         public required Exception CleanupError { get; init; }
+        public Exception? WriteError { get; init; }
         public TaskCompletionSource<TransportDisconnect> Signal { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public Task<TransportDisconnect> Disconnected => Signal.Task;
         public TaskCompletionSource Draining { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public override ValueTask SendAsync(ReadOnlyMemory<byte> frame, CancellationToken cancellationToken)
+        {
+            if (WriteError is not null) { throw WriteError; }
+            return base.SendAsync(frame, cancellationToken);
+        }
         public override async ValueTask<ReadOnlyMemory<byte>?> ReceiveAsync(CancellationToken cancellationToken)
         {
             try { return await base.ReceiveAsync(cancellationToken); }
