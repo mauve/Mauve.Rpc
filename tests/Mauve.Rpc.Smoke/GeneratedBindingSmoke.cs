@@ -66,6 +66,21 @@ internal static class GeneratedBindingSmoke
             }
         }
 
+        first.BindInterface<ICounterFactory>(new CounterFactory());
+        second.BindInterface<ICounterFactory>(new CounterFactory());
+        ICounterFactory factory = await second.QueryInterfaceAsync<ICounterFactory>(cancellationToken);
+        ICounter counter = await factory.CreateAsync(10, cancellationToken);
+        Require(await counter.NextAsync(1, cancellationToken) == 11, "Interface result call failed.");
+        Require(await factory.MaybeCreateAsync(false, cancellationToken) is null, "Null interface result failed.");
+        ICounterFactory backward = await first.QueryInterfaceAsync<ICounterFactory>(cancellationToken);
+        ICounter reverseCounter = await backward.CreateAsync(-3, cancellationToken);
+        Require(await reverseCounter.NextAsync(5, cancellationToken) == 2, "Reverse interface result call failed.");
+        await using (RpcCall<ICounter, int> call = await factory.CreateWithProgressAsync(7, cancellationToken))
+        {
+            Require(await (await call.Completion.WaitAsync(cancellationToken)).NextAsync(1, cancellationToken) == 8,
+                "Interface result with progress failed.");
+        }
+
         Require(errors.IsEmpty, "A generated binding handler failed.");
     }
 

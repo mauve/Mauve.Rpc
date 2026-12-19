@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.ComponentModel;
+using System.Runtime.CompilerServices;
 using Mauve.Rpc.Protocol;
 
 namespace Mauve.Rpc.Bindings;
@@ -22,9 +23,18 @@ public static class RpcGenerated
         }
     }
 
-    internal static RpcInterfaceDescriptor<T> Descriptor<T>() where T : class =>
-        Volatile.Read(ref Registration<T>.Descriptor) ??
-        throw new InvalidOperationException("No generated RPC binding was registered. Reference the bindings generator in the contract project.");
+    internal static RpcInterfaceDescriptor<T> Descriptor<T>() where T : class
+    {
+        if (Volatile.Read(ref Registration<T>.Descriptor) is { } registered)
+        {
+            return registered;
+        }
+
+        // The contract assembly's generated registration runs from its module initializer, which can still be pending.
+        RuntimeHelpers.RunModuleConstructor(typeof(T).Module.ModuleHandle);
+        return Volatile.Read(ref Registration<T>.Descriptor) ??
+            throw new InvalidOperationException("No generated RPC binding was registered. Reference the bindings generator in the contract project.");
+    }
 
     public static async Task<TResult> InvokeAsync<TResult>(RpcSession session, string target, RpcBindingOptions options,
         Action<RpcCborWriter> write, Func<RpcCborReader, TResult> read, CancellationToken cancellationToken)
@@ -83,9 +93,27 @@ public static class RpcGenerated
     public static Task RespondVoidAsync(RpcIncomingRequestFlow flow, RpcBindingContext context, CancellationToken cancellationToken) =>
         flow.RespondAsync(200, [MessageCodec.Arguments(Encode(static writer => writer.WriteNull(), context.MaxBytes))], [], context.LifetimeToken);
 
-    public static async Task RunAsync<TResult, TProgress>(RpcIncomingRequestFlow flow, RpcBindingContext context,
+    public static Task RunAsync<TResult, TProgress>(RpcIncomingRequestFlow flow, RpcBindingContext context,
         RpcCall<TResult, TProgress> definition, Action<RpcCborWriter, TResult> writeResult,
-        Action<RpcCborWriter, TProgress> writeProgress, CancellationToken cancellationToken)
+        Action<RpcCborWriter, TProgress> writeProgress, CancellationToken cancellationToken) =>
+        RunCoreAsync(flow, context, definition, writeProgress,
+            result => RespondAsync(flow, context, result, writeResult, cancellationToken));
+
+    public static Task RunInterfaceAsync<TResult, TProgress>(RpcIncomingRequestFlow flow, RpcBindingContext context,
+        RpcCall<TResult, TProgress> definition, Action<RpcCborWriter, TProgress> writeProgress,
+        CancellationToken cancellationToken) where TResult : class =>
+        RunCoreAsync(flow, context, definition, writeProgress,
+            result => RespondInterfaceAsync(flow, context, result, false, cancellationToken));
+
+    public static Task RunNullableInterfaceAsync<TResult, TProgress>(RpcIncomingRequestFlow flow, RpcBindingContext context,
+        RpcCall<TResult?, TProgress> definition, Action<RpcCborWriter, TProgress> writeProgress,
+        CancellationToken cancellationToken) where TResult : class =>
+        RunCoreAsync(flow, context, definition, writeProgress,
+            result => RespondInterfaceAsync(flow, context, result, true, cancellationToken));
+
+    private static async Task RunCoreAsync<TResult, TProgress>(RpcIncomingRequestFlow flow, RpcBindingContext context,
+        RpcCall<TResult, TProgress> definition, Action<RpcCborWriter, TProgress> writeProgress,
+        Func<TResult, Task> respond)
     {
         var operation = new RpcCallContext<TProgress>((value, token) =>
         {
@@ -97,13 +125,65 @@ public static class RpcGenerated
         {
             TResult result = await definition.ExecuteAsync(operation).ConfigureAwait(false);
             operation.Complete();
-            await RespondAsync(flow, context, result, writeResult, cancellationToken).ConfigureAwait(false);
+            await respond(result).ConfigureAwait(false);
         }
         finally
         {
             operation.Complete();
         }
     }
+
+    /// <summary>Exports an implementation on the session and responds with its typed reference.</summary>
+    public static async Task RespondInterfaceAsync<T>(RpcIncomingRequestFlow flow, RpcBindingContext context, T? implementation,
+        bool nullable, CancellationToken cancellationToken) where T : class
+    {
+        if (implementation is null)
+        {
+            if (!nullable)
+            {
+                throw new InvalidOperationException("A non-null RPC interface result was null.");
+            }
+
+            await flow.RespondAsync(200, [MessageCodec.Arguments(Encode(static writer => writer.WriteNull(), context.MaxBytes))], [],
+                context.LifetimeToken).ConfigureAwait(false);
+            return;
+        }
+
+        RpcInterfaceDescriptor<T> descriptor = Descriptor<T>();
+        RpcBindings.Export export = RpcBindings.Reserve(context.Session, descriptor, implementation);
+        byte[] encoded;
+        try
+        {
+            encoded = Encode(writer => RpcBindings.WriteReference(writer, descriptor, export.Target), context.MaxBytes);
+        }
+        catch
+        {
+            export.Remove();
+            throw;
+        }
+
+        try
+        {
+            await flow.RespondAsync(200, [MessageCodec.Arguments(encoded)], [], context.LifetimeToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            // Once the final response may have been written, the peer can hold the reference.
+            if (!flow.ResponseStarted)
+            {
+                export.Remove();
+            }
+
+            throw;
+        }
+    }
+
+    public static T ReadInterface<T>(RpcCborReader reader, RpcSession session, RpcBindingOptions options) where T : class =>
+        RpcBindings.ReadReference<T>(reader, session, options, false) ??
+        throw new FormatException("A non-null RPC interface result was null.");
+
+    public static T? ReadNullableInterface<T>(RpcCborReader reader, RpcSession session, RpcBindingOptions options) where T : class =>
+        RpcBindings.ReadReference<T>(reader, session, options, true);
 
     internal static byte[] Encode(Action<RpcCborWriter> write, int maxBytes)
     {

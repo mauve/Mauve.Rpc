@@ -384,9 +384,26 @@ public sealed class GeneratorTests
         Assert.IsEmpty(result[1]);
     }
 
-    private static GeneratorDriverRunResult Generate(string source, out Compilation output, params MetadataReference[] additionalReferences)
+    private static MetadataReference Reference(string source, bool generate)
     {
-        var parse = new CSharpParseOptions(LanguageVersion.Preview);
+        Compilation compilation;
+        if (generate)
+        {
+            Generate(source, out compilation);
+        }
+        else
+        {
+            compilation = CreateCompilation(source, new CSharpParseOptions(LanguageVersion.Preview));
+        }
+
+        var stream = new MemoryStream();
+        Assert.IsTrue(compilation.Emit(stream).Success);
+        stream.Position = 0;
+        return MetadataReference.CreateFromStream(stream);
+    }
+
+    private static CSharpCompilation CreateCompilation(string source, CSharpParseOptions parse, params MetadataReference[] additionalReferences)
+    {
         string[] trusted = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator);
         var references = trusted.Append(typeof(RpcInterfaceAttribute).Assembly.Location)
             .Append(typeof(RpcSession).Assembly.Location)
@@ -394,9 +411,15 @@ public sealed class GeneratorTests
             .Distinct(StringComparer.Ordinal)
             .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path))
             .Concat(additionalReferences);
-        CSharpCompilation compilation = CSharpCompilation.Create("Contract_" + Guid.NewGuid().ToString("N"),
+        return CSharpCompilation.Create("Contract_" + Guid.NewGuid().ToString("N"),
             [CSharpSyntaxTree.ParseText(source, parse)], references,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
+    }
+
+    private static GeneratorDriverRunResult Generate(string source, out Compilation output, params MetadataReference[] additionalReferences)
+    {
+        var parse = new CSharpParseOptions(LanguageVersion.Preview);
+        CSharpCompilation compilation = CreateCompilation(source, parse, additionalReferences);
         GeneratorDriver driver = CSharpGeneratorDriver.Create([new InterfaceGenerator().AsSourceGenerator()], parseOptions: parse);
         driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out output, out _);
         return driver.GetRunResult();
@@ -435,6 +458,88 @@ public sealed class GeneratorTests
     {
         Diagnostic[] errors = [.. compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error)];
         Assert.IsEmpty(errors, string.Join(Environment.NewLine, errors.Select(e => e.ToString())));
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-006")]
+    public void InterfaceResultsGenerateReferencesAndAreOnlyValidAsResults()
+    {
+        const string Counter = "[RpcInterface(\"counter\", 1)] public interface ICounter { Task A(); } ";
+        string source = Preamble + Counter + """
+            [RpcInterface("factory", 1)] public interface IFactory {
+                Task<ICounter> A();
+                ValueTask<ICounter?> B();
+                Task<RpcCall<ICounter, int>> C();
+            }
+            """;
+        GeneratorDriverRunResult run = Generate(source, out Compilation output);
+        AssertCompiles(output);
+        string factory = run.GeneratedTrees.Select(t => t.ToString()).Single(t => t.Contains("\"factory\"", StringComparison.Ordinal));
+        StringAssert.Contains(factory, "ReadInterface<global::ICounter>");
+        StringAssert.Contains(factory, "ReadNullableInterface<global::ICounter>");
+        StringAssert.Contains(factory, "RespondInterfaceAsync");
+        StringAssert.Contains(factory, "RunInterfaceAsync");
+
+        string[] invalid =
+        [
+            Counter + "[RpcInterface(\"x\", 1)] public interface IApi { Task A(ICounter value); }",
+            Counter + "[RpcInterface(\"x\", 1)] public interface IApi { Task<RpcCall<int, ICounter>> A(); }",
+            Counter + "[RpcDataContract] public class Dto { [RpcMember(1)] public ICounter? Item { get; set; } } [RpcInterface(\"x\", 1)] public interface IApi { Task<Dto> A(); }",
+            Counter + "[RpcInterface(\"x\", 1)] public interface IApi { Task<List<ICounter>> A(); }",
+            "public interface IPlain { Task A(); } [RpcInterface(\"x\", 1)] public interface IApi { Task<IPlain> A(); }",
+            "[RpcInterface(\"gen\", 1)] public interface IGeneric<T> { Task A(); } [RpcInterface(\"x\", 1)] public interface IApi { Task<IGeneric<int>> A(); }"
+        ];
+        foreach (string bad in invalid)
+        {
+            Assert.IsTrue(Generate(Preamble + bad, out _).Diagnostics.Any(d => d.Id == "RPCGEN001"), bad);
+        }
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-006")]
+    public void NullableLongRunningInterfaceResultsCompileWithoutWarnings()
+    {
+        string source = Preamble + """
+            [RpcInterface("counter", 1)] public interface ICounter { Task A(); }
+            [RpcInterface("factory", 1)] public interface IFactory {
+                Task<RpcCall<ICounter?, int>> A();
+                Task<RpcCall<ICounter, int>> B();
+            }
+            """;
+        Generate(source, out Compilation output);
+        Diagnostic[] problems = [.. output.GetDiagnostics(TestContext.CancellationToken)
+            .Where(d => d.Severity >= DiagnosticSeverity.Warning)];
+        Assert.IsEmpty(problems, string.Join(Environment.NewLine, problems.Select(d => d.ToString())));
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-006")]
+    public void InterfaceResultsFromAssembliesWithoutGeneratedMetadataAreRejected()
+    {
+        const string Counter = Preamble + "namespace Ext; [RpcInterface(\"counter\", 1)] public interface ICounter { Task A(); }";
+        const string Factory = Preamble + "[RpcInterface(\"factory\", 1)] public interface IFactory { Task<Ext.ICounter> A(); }";
+        GeneratorDriverRunResult missing = Generate(Factory, out _, Reference(Counter, generate: false));
+        Assert.IsTrue(missing.Diagnostics.Any(d => d.Id == "RPCGEN001"));
+        Assert.IsEmpty(missing.GeneratedTrees);
+        Generate(Factory, out Compilation output, Reference(Counter, generate: true));
+        AssertCompiles(output);
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0008/FEAT-0008-006")]
+    public void InterfaceResultIdentityAndNullabilityChangeTheFingerprint()
+    {
+        const string Template = Preamble + """
+            [RpcInterface("counter", 1)] public interface ICounter { Task A(); }
+            [RpcInterface("counter", 2)] public interface ICounter2 { Task A(); }
+            [RpcInterface("factory", 1)] public interface IFactory { Task<ICounter> A(); }
+            """;
+        string Hash(string source) => Regex.Match(Generate(source, out _).GeneratedTrees.Select(t => t.ToString())
+            .Single(t => t.Contains("\"factory\"", StringComparison.Ordinal)), "\"([0-9a-f]{64})\"").Groups[1].Value;
+        string baseline = Hash(Template);
+        Assert.AreNotEqual(baseline, Hash(Template.Replace("Task<ICounter> A", "Task<ICounter?> A", StringComparison.Ordinal)));
+        Assert.AreNotEqual(baseline, Hash(Template.Replace("Task<ICounter> A", "Task<ICounter2> A", StringComparison.Ordinal)));
+        Assert.AreNotEqual(baseline, Hash(Template.Replace("Task<ICounter> A", "Task<int> A", StringComparison.Ordinal)));
     }
 
     private static string Fingerprint(GeneratorDriverRunResult result)

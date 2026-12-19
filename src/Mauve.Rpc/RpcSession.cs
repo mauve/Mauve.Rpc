@@ -609,7 +609,7 @@ public class RpcSession : IAsyncDisposable
 
         try
         {
-            var incoming = new RpcIncomingRequestFlow(request, Respond, Notify);
+            var incoming = new RpcIncomingRequestFlow(request, Respond, Notify, () => flow.IsFinal);
             if (Dispatcher is not { } dispatcher ||
                 !await dispatcher.TryHandleAsync(incoming, cancellationToken).ConfigureAwait(false))
             {

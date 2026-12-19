@@ -307,6 +307,17 @@ to the configured payload byte budget. No reflection serializer is used.
 The [binding design](docs/Architecture/ADR-005-Generated-Interface-Bindings.md)
 describes buffering and compatibility tradeoffs.
 
+### Interface-valued results
+
+A method returning `Task<T>`, `ValueTask<T>` or `Task<RpcCall<T, TProgress>>`,
+where `T` is another `[RpcInterface]`, exports the returned implementation on
+the current session and gives the caller a proxy for that instance. No global
+binding or extra query is needed. Interfaces are not supported as arguments,
+progress or DTO members. Exports last until the session ends and are bounded
+by `RpcOptions.MaxInterfaceExports` (default 1024; exhaustion returns status
+503). The runtime never disposes your implementation. See
+[ADR-007](docs/Architecture/ADR-007-Interface-Result-References.md).
+
 ### Typed long-running calls
 
 ```csharp

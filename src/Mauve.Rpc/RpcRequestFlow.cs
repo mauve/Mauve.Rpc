@@ -294,12 +294,19 @@ public sealed class RpcRequestFlow
 /// <summary>Methods available to the receiver of an incoming request.</summary>
 public sealed class RpcIncomingRequestFlow
 {
-    internal RpcIncomingRequestFlow(Message request, RpcRespondAsync respond, RpcRespondAsync notify)
+    private readonly Func<bool>? responseStarted;
+
+    internal RpcIncomingRequestFlow(Message request, RpcRespondAsync respond, RpcRespondAsync notify,
+        Func<bool>? responseStarted = null)
     {
         Request = request;
         RespondAsync = respond;
         NotifyAsync = notify;
+        this.responseStarted = responseStarted;
     }
+
+    /// <summary>True once the final response may have been written to the transport.</summary>
+    internal bool ResponseStarted => responseStarted?.Invoke() ?? true;
 
     public Message Request { get; }
     public RpcRespondAsync RespondAsync { get; }

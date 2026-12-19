@@ -11,6 +11,9 @@ public sealed record RpcOptions
     public int MaxPendingCancellationsPerFlow { get; init; } = 64;
     public int NotificationQueueCapacity { get; init; } = 64;
 
+    /// <summary>Maximum interface-valued result exports this peer creates on one session.</summary>
+    public int MaxInterfaceExports { get; init; } = 1024;
+
     internal void Validate()
     {
         ArgumentNullException.ThrowIfNull(MessageLimits);
@@ -26,6 +29,7 @@ public sealed record RpcOptions
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxSessions);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxPendingCancellationsPerFlow);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(NotificationQueueCapacity);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxInterfaceExports);
     }
 }
 

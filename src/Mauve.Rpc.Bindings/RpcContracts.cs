@@ -92,6 +92,7 @@ public sealed class RpcBindingContext : IDisposable
 
     internal RpcBindingContext(RpcSession session, CancellationToken cancellationToken)
     {
+        Session = session;
         MaxBytes = session.Options.MessageLimits.MaxPayloadBytes;
         LifetimeToken = cancellationToken;
         cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -99,6 +100,7 @@ public sealed class RpcBindingContext : IDisposable
     }
 
     public CancellationToken CancellationToken => token;
+    internal RpcSession Session { get; }
     internal int MaxBytes { get; }
     internal CancellationToken LifetimeToken { get; }
     public RpcCborReader ReadArguments(Message request) => RpcGenerated.Read(request, MaxBytes);
