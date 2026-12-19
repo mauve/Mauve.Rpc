@@ -680,6 +680,36 @@ public sealed class SessionFactoryTests
         Assert.AreEqual(RpcSessionState.Faulted, session.State);
     }
 
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0005/FEAT-0005-003")]
+    [TestProperty("Requirement", "FEAT-0005/FEAT-0005-008")]
+    public async Task IdlePeerEofSuppressesOnlyTheLateTransportWriteAbortedByCleanup()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var disposed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var transport = new LateSendFailureConnection { OnDispose = () => disposed.TrySetResult() };
+        var factory = new RpcSessionFactory
+        {
+            ConfigureSession = session => session.OnRequestFlowAsync = (flow, token) =>
+                flow.NotifyAsync(0, [], [], token)
+        };
+        var session = await factory.ConnectAsync(transport, timeout.Token);
+        var header = new MessageWriterHeader(MessageType.Request, 1, 0, 0, "", "/work", "", [], []);
+        using var frame = new MemoryStream();
+        var writer = new MessageWriter(frame, new RpcOptions().MessageLimits);
+        await writer.WriteHeaderAsync(header, timeout.Token);
+        writer.Complete();
+        transport.Frames.Writer.TryWrite(frame.ToArray());
+        await transport.Sending.Task.WaitAsync(timeout.Token);
+        transport.End();
+        await disposed.Task.WaitAsync(timeout.Token);
+        Assert.IsFalse(session.Completion.IsCompleted);
+        transport.Release.SetResult();
+        await session.Completion.WaitAsync(timeout.Token);
+        await session.DisposeAsync();
+        Assert.AreEqual(RpcSessionState.Closed, session.State);
+    }
+
     private static async Task WaitReady(RpcSession session, CancellationToken token)
     {
         while (session.State != RpcSessionState.Ready)
@@ -718,7 +748,7 @@ public sealed class SessionFactoryTests
             }
             return null;
         }
-        public ValueTask SendAsync(ReadOnlyMemory<byte> frame, CancellationToken cancellationToken)
+        public virtual ValueTask SendAsync(ReadOnlyMemory<byte> frame, CancellationToken cancellationToken)
         {
             Sends++;
             if (FailSend) { throw new IOException("send"); }
@@ -758,6 +788,18 @@ public sealed class SessionFactoryTests
                 await Release.Task;
                 throw CleanupError;
             }
+        }
+    }
+
+    private sealed class LateSendFailureConnection : ControlledConnection
+    {
+        public TaskCompletionSource Sending { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public override async ValueTask SendAsync(ReadOnlyMemory<byte> frame, CancellationToken cancellationToken)
+        {
+            Sending.SetResult();
+            await Release.Task;
+            throw new IOException("Write aborted by peer-close cleanup.");
         }
     }
 

@@ -545,7 +545,7 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
                         .SelectMany(flow => flow.Cancellations.Append(flow.Work))
                         .Concat(overloads.Values.Concat(retiredOverloads).Select(flow => flow.Work))).ConfigureAwait(false);
                 }
-                catch (OperationCanceledException) when (sessionToken.IsCancellationRequested && !ApplicationFailed)
+                catch (Exception error) when (IsExpectedShutdownError(error) && !ApplicationFailed)
                 {
                 }
                 catch (Exception error)
@@ -948,7 +948,9 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
         sessionToken.IsCancellationRequested && (error is OperationCanceledException ||
             error is IOException or System.Net.Sockets.SocketException or ObjectDisposedException &&
                 (ReferenceEquals(terminalError, disposalError) ||
-                    ApplicationFailed && terminalError is not null && !IsTransportFailure(terminalError)));
+                    ApplicationFailed && terminalError is not null && !IsTransportFailure(terminalError) ||
+                    PeerClosed && terminalError is EndOfStreamException &&
+                        !ReferenceEquals(error, terminalError) && IsTransportFailure(error)));
 
     private async Task StopAfterFailureAsync(Exception error)
     {
