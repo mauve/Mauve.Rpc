@@ -32,6 +32,7 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
     private uint nextId = 1;
     private Exception? terminalError;
     private Exception? sendFailure;
+    private Exception? signaledFailure;
     private Exception? applicationError;
     private Task? stopping;
     private readonly TimeProvider timeProvider;
@@ -291,7 +292,8 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
         try
         {
             if (connection is ITransportDisconnectSource source &&
-                await Task.WhenAny(receiving, source.Disconnected).ConfigureAwait(false) != receiving)
+                (await Task.WhenAny(receiving, source.Disconnected).ConfigureAwait(false) != receiving ||
+                    source.Disconnected.IsCompleted))
             {
                 TransportDisconnect close;
                 try
@@ -301,7 +303,18 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
                 catch (Exception error)
                 {
                     ApplicationFailed = true;
+                    Interlocked.CompareExchange(ref applicationError, error, null);
+                    failure = error;
                     close = new(TransportDisconnectReason.Failure, error);
+                }
+                if (close.Reason == TransportDisconnectReason.Failure)
+                {
+                    Exception? signaled = RecordSignaledFailure(close.Error);
+                    if (signaled is not null)
+                    {
+                        failure = CombineErrors(failure, signaled);
+                        close = close with { Error = signaled };
+                    }
                 }
                 if (!receiving.IsCompleted)
                 {
@@ -332,7 +345,7 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
         }
         catch (Exception error)
         {
-            failure = error;
+            failure = CombineErrors(failure, error);
         }
 
         try
@@ -903,6 +916,14 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
 
     private void RecordTransportFailure(Exception error)
     {
+        if (error is AggregateException combined)
+        {
+            foreach (Exception cause in combined.Flatten().InnerExceptions)
+            {
+                RecordTransportFailure(cause);
+            }
+            return;
+        }
         if (error is IOException or System.Net.Sockets.SocketException or ObjectDisposedException)
         {
             TransportFailed = true;
@@ -946,8 +967,13 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
     private Exception? BeginPeerClose()
     {
         TransportFailed = true;
-        PeerClosed = true;
         MarkDisconnected();
+        if (connection is ITransportDisconnectSource source && source.Disconnected.IsCompletedSuccessfully &&
+            source.Disconnected.Result is { Reason: TransportDisconnectReason.Failure } close)
+        {
+            return RecordSignaledFailure(close.Error);
+        }
+        PeerClosed = true;
         lock (sync)
         {
             if (sendFailure is not null)
@@ -960,6 +986,26 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
             transportErrors.GetValue(terminalError, static value => value);
             return unfinished ? terminalError : null;
         }
+    }
+
+    private Exception? RecordSignaledFailure(Exception? error)
+    {
+        lock (sync)
+        {
+            error = signaledFailure ??= error ?? new IOException("The transport reported a connection failure.");
+        }
+        if (error is OperationCanceledException && IsExpectedShutdownError(error) &&
+            !(PeerClosed && terminalError is EndOfStreamException))
+        {
+            return null;
+        }
+        RecordTransportFailure(error);
+        lock (sync)
+        {
+            sendFailure ??= error;
+        }
+        Fail(error);
+        return error;
     }
 
     private void Fail(Exception error)
@@ -983,13 +1029,20 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
         }
     }
 
-    private bool IsExpectedShutdownError(Exception error) =>
-        sessionToken.IsCancellationRequested && (error is OperationCanceledException ||
+    private bool IsExpectedShutdownError(Exception error)
+    {
+        if (error is AggregateException combined)
+        {
+            var causes = combined.Flatten().InnerExceptions;
+            return causes.Count != 0 && causes.All(IsExpectedShutdownError);
+        }
+        return sessionToken.IsCancellationRequested && (error is OperationCanceledException ||
             error is IOException or System.Net.Sockets.SocketException or ObjectDisposedException &&
                 (ReferenceEquals(terminalError, disposalError) ||
                     ApplicationFailed && terminalError is not null && !IsTransportFailure(terminalError) ||
                     PeerClosed && terminalError is EndOfStreamException &&
                         !ReferenceEquals(error, terminalError) && IsTransportFailure(error)));
+    }
 
     private async Task StopAfterFailureAsync(Exception error)
     {
@@ -1071,6 +1124,21 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
             existing.Flatten().InnerExceptions.Any(candidate => ReferenceEquals(candidate, error)))
         {
             return failure;
+        }
+        if (failure is AggregateException prior && error is AggregateException next)
+        {
+            var previous = prior.Flatten().InnerExceptions;
+            var additional = next.Flatten().InnerExceptions;
+            if (additional.All(cause => previous.Any(candidate => ReferenceEquals(candidate, cause))))
+            {
+                return failure;
+            }
+            if (previous.All(cause => additional.Any(candidate => ReferenceEquals(candidate, cause))))
+            {
+                return error;
+            }
+            return new AggregateException("RPC execution and cleanup both failed.",
+                previous.Concat(additional).Distinct<Exception>(ReferenceEqualityComparer.Instance));
         }
         return new AggregateException("RPC execution and cleanup both failed.", failure, error);
     }

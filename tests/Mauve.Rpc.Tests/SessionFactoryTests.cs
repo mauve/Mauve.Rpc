@@ -1,4 +1,6 @@
+using System.Buffers.Binary;
 using System.Collections.Concurrent;
+using System.Reflection;
 using System.Threading.Channels;
 using Mauve.Rpc.Protocol;
 using Mauve.Rpc.Transport;
@@ -720,16 +722,21 @@ public sealed class SessionFactoryTests
     }
 
     [TestMethod]
-    [DataRow(false)]
-    [DataRow(true)]
+    [DataRow(0)]
+    [DataRow(1)]
+    [DataRow(2)]
     [TestProperty("Requirement", "FEAT-0005/FEAT-0005-003")]
     [TestProperty("Requirement", "FEAT-0005/FEAT-0005-008")]
-    public async Task IdlePeerEofSuppressesOnlyTheLateTransportWriteAbortedByCleanup(bool disposedFailure)
+    public async Task IdlePeerEofSuppressesOnlyTheLateTransportWriteAbortedByCleanup(int failureMode)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var disposed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        Exception sendError = disposedFailure ? new ObjectDisposedException("transport") :
-            new IOException("Write aborted by peer-close cleanup.");
+        Exception sendError = failureMode switch
+        {
+            1 => new ObjectDisposedException("transport"),
+            2 => new AggregateException(new IOException("late write"), new ObjectDisposedException("transport")),
+            _ => new IOException("Write aborted by peer-close cleanup.")
+        };
         var transport = new LateSendFailureConnection(sendError) { OnDispose = () => disposed.TrySetResult() };
         var factory = new RpcSessionFactory
         {
@@ -746,6 +753,113 @@ public sealed class SessionFactoryTests
         await session.Completion.WaitAsync(timeout.Token);
         await session.DisposeAsync();
         Assert.AreEqual(RpcSessionState.Closed, session.State);
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    [TestProperty("Requirement", "FEAT-0005/FEAT-0005-009")]
+    public async Task SignaledAggregatesRetryOnlyWhenEveryCauseHasTransportOrigin(bool transportOnly)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var failure = new AggregateException(new IOException("send"),
+            transportOnly ? new IOException("read") : new InvalidOperationException("transport cleanup"));
+        var first = new SignalingConnection();
+        var second = new ControlledConnection();
+        var disconnected = new TaskCompletionSource<RpcDisconnectInfo>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var reconnected = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        int dials = 0;
+        var factory = new RpcSessionFactory
+        {
+            Reconnect = FastRetry(),
+            OnConnectedAsync = (_, _) => { if (dials == 2) { reconnected.SetResult(); } return Task.CompletedTask; }
+        };
+        var session = factory.CreateSession(_ => ValueTask.FromResult<ITransportConnection>(++dials == 1 ? first : second));
+        session.Disconnected += (_, info) => disconnected.TrySetResult(info);
+        session.Start();
+        await session.FirstReady.WaitAsync(timeout.Token);
+        first.Signal.SetResult(new(TransportDisconnectReason.Failure, failure));
+        RpcDisconnectInfo close = await disconnected.Task.WaitAsync(timeout.Token);
+        Assert.AreSame(failure, close.Error);
+        Assert.AreEqual(transportOnly, close.WillRetry);
+        if (transportOnly)
+        {
+            await reconnected.Task.WaitAsync(timeout.Token);
+            await WaitReady(session, timeout.Token);
+            Assert.AreEqual(2, dials);
+            await session.DisposeAsync();
+        }
+        else
+        {
+            Assert.AreSame(failure, await Assert.ThrowsExactlyAsync<AggregateException>(() => session.Completion.WaitAsync(timeout.Token)));
+            Assert.AreSame(failure, await Assert.ThrowsExactlyAsync<AggregateException>(() => session.DisposeAsync().AsTask()));
+            Assert.AreEqual(1, dials);
+        }
+    }
+
+    [TestMethod]
+    [DataRow(false, false)]
+    [DataRow(true, false)]
+    [DataRow(false, true)]
+    [DataRow(true, true)]
+    [TestProperty("Requirement", "FEAT-0005/FEAT-0005-008")]
+    public async Task StreamWriteFailurePrecedingCleanupEofSurvivesDelayedSignalMonitoring(bool notification, bool peerClosesFirst)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using var frame = new MemoryStream();
+        var writer = new MessageWriter(frame, new RpcOptions().MessageLimits);
+        await writer.WriteHeaderAsync(new(MessageType.Request, 1, 0, 0, "", "/work", "", [], []), timeout.Token);
+        writer.Complete();
+        byte[] input = new byte[checked((int)frame.Length + 4)];
+        BinaryPrimitives.WriteUInt32LittleEndian(input, checked((uint)frame.Length));
+        frame.ToArray().CopyTo(input, 4);
+        var writeError = new IOException("original stream write failure");
+        var transport = new StreamTransportConnection(new FailingWriteInlineEofStream(input, writeError, peerClosesFirst));
+        var allowWrite = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var factory = new RpcSessionFactory
+        {
+            ConfigureSession = session => session.OnRequestFlowAsync = async (incoming, token) =>
+            {
+                await allowWrite.Task.WaitAsync(timeout.Token);
+                object connection = typeof(RpcSession).GetField("current", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
+                var gate = (Lock)connection.GetType().GetField("sync", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(connection)!;
+                Task send;
+                // Let inline cleanup EOF and write-error recording precede the queued signal monitor.
+                lock (gate)
+                {
+                    send = notification ? incoming.NotifyAsync(0, [], [], token) : incoming.RespondAsync(200, [], [], token);
+                }
+                await send;
+            }
+        };
+        RpcSession session = factory.CreateSession(transport);
+        session.Start();
+        try
+        {
+            await session.FirstReady.WaitAsync(timeout.Token);
+            allowWrite.SetResult();
+            if (peerClosesFirst)
+            {
+                await session.Completion.WaitAsync(timeout.Token);
+                Assert.AreEqual(TransportDisconnectReason.PeerClosed, (await transport.Disconnected).Reason);
+            }
+            else
+            {
+                Assert.AreSame(writeError, await Assert.ThrowsExactlyAsync<IOException>(() => session.Completion.WaitAsync(timeout.Token)));
+                Assert.AreSame(writeError, (await transport.Disconnected).Error);
+            }
+        }
+        finally
+        {
+            if (session.Completion.IsFaulted)
+            {
+                Assert.AreSame(writeError, await Assert.ThrowsExactlyAsync<IOException>(() => session.DisposeAsync().AsTask()));
+            }
+            else
+            {
+                await session.DisposeAsync();
+            }
+        }
     }
 
     [TestMethod]
@@ -1102,6 +1216,40 @@ public sealed class SessionFactoryTests
                 throw CleanupError;
             }
         }
+    }
+
+    private sealed class FailingWriteInlineEofStream(byte[] input, Exception error, bool peerClosesFirst) : Stream
+    {
+        private readonly TaskCompletionSource<int> eof = new();
+        private int offset;
+        public override bool CanRead => true;
+        public override bool CanWrite => true;
+        public override bool CanSeek => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            if (offset == input.Length) { return new(eof.Task); }
+            int count = Math.Min(buffer.Length, input.Length - offset);
+            input.AsMemory(offset, count).CopyTo(buffer);
+            offset += count;
+            return ValueTask.FromResult(count);
+        }
+        public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            if (peerClosesFirst) { eof.TrySetResult(0); }
+            return ValueTask.FromException(error);
+        }
+        public override ValueTask DisposeAsync()
+        {
+            eof.TrySetResult(0);
+            return ValueTask.CompletedTask;
+        }
+        public override void Flush() { }
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
     }
 
     private sealed class LateSendFailureConnection(Exception error) : ControlledConnection
