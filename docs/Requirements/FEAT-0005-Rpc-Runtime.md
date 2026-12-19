@@ -191,14 +191,17 @@ Offline requests MUST fail without buffering. A factory listener MUST start
 accepting immediately and own its accepted sessions. It MUST expose its actual
 endpoint and final completion. Configuration MUST precede traffic. Connection
 initialization MUST permit reverse requests while inbound dispatch waits.
-Shutdown MUST cancel initialization and await cleanup.
+Shutdown MUST cancel initialization. Session completion and disposal initiated
+outside initialization MUST await cleanup. Disposal initiated by an active
+initializer MUST stop its connection without joining that initializer.
 Disconnect notifications MUST report one reason per connection after cleanup.
 
 **Security:** Limits and mandatory listener error reporting remain in force.
 Setup and observer failures MUST remain visible.
 
 **Acceptance:** Tests cover explicit startup, duplicate start, bidirectional
-initialization, failed configuration, ownership and disconnect during setup.
+initialization, failed configuration, ownership, disconnect during setup and
+initializers disposing their own sessions without blocking external cleanup.
 
 ### FEAT-0005-009 - Connection retry and isolation
 
@@ -211,7 +214,9 @@ NOT trigger retries. Requests and cancellation messages MUST NOT be replayed.
 Each connection MUST own independent correlation, dispatch, tokens and bindings.
 Pending flows MUST fail on disconnect. Old proxies and exported references MUST
 NOT become valid on a later connection. Completion MUST span all retry attempts
-and await final cleanup. Exhaustion MUST expose the last failure.
+and await final cleanup. Disconnect MUST cancel outstanding writes.
+Retry MUST await their completion and transport disposal.
+Exhaustion MUST expose the last failure.
 
 **Security:** Retry is not authenticated peer continuity or wire-level resumption.
 Applications MUST reinitialize bindings and obtain fresh remote proxies.

@@ -25,6 +25,11 @@ runs again after reconnect, allowing local bindings to be rebuilt without
 configuring upcoming middleware separately for every session. Middleware
 implementation remains [planned](../Requirements/Planned/FEAT-0009-Rpc-Middleware.md).
 
+Disposal from the session's active initializer stops its connection without
+joining that same callback. Session completion and external disposal still wait
+for initialization cleanup. The callback scope expires when initialization
+returns, so detached work cannot keep the early-return behavior.
+
 Generated proxies capture a connection-bound view. Exports and flow callbacks
 also retain that connection, not the newest engine. Old references fail locally
 after disconnect, even if targets or flow IDs repeat. Applications must query
@@ -49,3 +54,6 @@ every application `IOException` as a transient transport failure.
 Per-connection state adds bounded lifecycle allocations, but does not introduce
 extra payload copies or reflection-based provider lookup. Cleanup must finish
 before another attempt; cancellation-ignoring application handlers can delay it.
+Initial writes belong to their flow's delivery lifetime and use the connection
+cancellation token as well as caller cancellation. Concurrent transport disposal
+callers await one cleanup outcome, even when the close signal is published early.

@@ -9,6 +9,7 @@ public delegate ValueTask<ITransportConnection> RpcConnector(CancellationToken c
 /// <summary>A bidirectional relationship. Each connection has isolated flows and interface references.</summary>
 public class RpcSession : IAsyncDisposable
 {
+    private static readonly AsyncLocal<InitializationScope?> activeInitialization = new();
     private readonly RpcOptions options;
     private readonly IArgumentSerializer? serializer;
     private readonly RpcConnector? connector;
@@ -22,6 +23,7 @@ public class RpcSession : IAsyncDisposable
     private RpcSessionConnection? current;
     private bool started;
     private Task? disposal;
+    private Task? stopping;
     private readonly bool bound;
     private readonly TimeProvider timeProvider;
     private int state;
@@ -235,7 +237,7 @@ public class RpcSession : IAsyncDisposable
                     Volatile.Write(ref state, (int)RpcSessionState.Initializing);
                     if (setup is not null)
                     {
-                        await setup(this, connection.LifetimeToken).ConfigureAwait(false);
+                        await InitializeAsync(connection, setup).ConfigureAwait(false);
                     }
 
                     connection.LifetimeToken.ThrowIfCancellationRequested();
@@ -369,6 +371,22 @@ public class RpcSession : IAsyncDisposable
 
     private static bool IsTransportError(Exception error) => error is IOException or SocketException;
 
+    private async Task InitializeAsync(RpcSessionConnection connection, Func<RpcSession, CancellationToken, Task> initialize)
+    {
+        InitializationScope? previous = activeInitialization.Value;
+        var scope = new InitializationScope(this);
+        activeInitialization.Value = scope;
+        try
+        {
+            await initialize(this, connection.LifetimeToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            scope.Complete();
+            activeInitialization.Value = previous;
+        }
+    }
+
     public Task<Message> Request<T>(string target, string authorization, string traceParent,
         IReadOnlyList<KeyValuePair<string, string>> headers, T? arguments, List<Payload> otherPayloads,
         CancellationToken cancellationToken) =>
@@ -396,6 +414,7 @@ public class RpcSession : IAsyncDisposable
         Current.StartRequestAsync(target, authorization, traceParent, headers, arguments, otherPayloads,
             onNotification, overflow, cancellationToken);
 
+    /// <summary>Stops the session and awaits cleanup. Its own initializer stops without joining itself.</summary>
     public ValueTask DisposeAsync()
     {
         lock (sync)
@@ -405,6 +424,11 @@ public class RpcSession : IAsyncDisposable
                 throw new InvalidOperationException("A connection-bound interface view does not own the session.");
             }
 
+            Task stop = BeginStop();
+            if (activeInitialization.Value is { IsActive: true } scope && ReferenceEquals(scope.Session, this))
+            {
+                return new(stop);
+            }
             return new(disposal ??= Task.Run(DisposeCoreAsync));
         }
     }
@@ -414,31 +438,13 @@ public class RpcSession : IAsyncDisposable
         Exception? failure = null;
         try
         {
-            localStopping = true;
-            RpcSessionConnection? closing;
-            lock (sync)
-            {
-                closing = current;
-            }
-            Task? stopping = closing?.StopForDisposalAsync();
             try
             {
-                await lifetime.CancelAsync().ConfigureAwait(false);
+                await BeginStop().ConfigureAwait(false);
             }
             catch (Exception error)
             {
                 failure = error;
-            }
-            if (stopping is not null)
-            {
-                try
-                {
-                    await stopping.ConfigureAwait(false);
-                }
-                catch (Exception error)
-                {
-                    failure = RpcSessionConnection.CombineErrors(failure, error);
-                }
             }
             if (!started)
             {
@@ -485,5 +491,56 @@ public class RpcSession : IAsyncDisposable
         {
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
         }
+    }
+
+    private Task BeginStop()
+    {
+        lock (sync)
+        {
+            return stopping ??= Task.Run(StopCoreAsync);
+        }
+    }
+
+    private async Task StopCoreAsync()
+    {
+        localStopping = true;
+        RpcSessionConnection? closing;
+        lock (sync)
+        {
+            closing = current;
+        }
+        Task? closingTask = closing?.StopForDisposalAsync();
+        Exception? failure = null;
+        try
+        {
+            await lifetime.CancelAsync().ConfigureAwait(false);
+        }
+        catch (Exception error)
+        {
+            failure = error;
+        }
+        if (closingTask is not null)
+        {
+            try
+            {
+                await closingTask.ConfigureAwait(false);
+            }
+            catch (Exception error)
+            {
+                failure = RpcSessionConnection.CombineErrors(failure, error);
+            }
+        }
+        if (failure is not null)
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+        }
+    }
+
+    private sealed class InitializationScope(RpcSession session)
+    {
+        private int active = 1;
+        public RpcSession Session { get; } = session;
+        public bool IsActive => Volatile.Read(ref active) != 0;
+        public void Complete() => Volatile.Write(ref active, 0);
     }
 }

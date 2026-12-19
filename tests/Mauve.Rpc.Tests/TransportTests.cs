@@ -155,6 +155,53 @@ public sealed class TransportTests
             await connection.SendAsync(new byte[] { 2 }, TestContext.CancellationToken));
     }
 
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    [TestProperty("Requirement", "FEAT-0004/FEAT-0004-001")]
+    [TestProperty("Requirement", "FEAT-0004/FEAT-0004-004")]
+    public async Task ConcurrentDisposalCallersAwaitTheSameDelayedCleanupOutcome(bool failure)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var error = new IOException("stream disposal");
+        using var stream = new DelayedDisposalStream(failure ? error : null);
+        var transport = new StreamTransportConnection(stream);
+        Task first = transport.DisposeAsync().AsTask();
+        await stream.Entered.Task.WaitAsync(timeout.Token);
+        Assert.AreEqual(TransportDisconnectReason.Disposed, (await transport.Disconnected.WaitAsync(timeout.Token)).Reason);
+        Task second = transport.DisposeAsync().AsTask();
+        Assert.IsFalse(first.IsCompleted);
+        Assert.IsFalse(second.IsCompleted);
+        stream.Release.SetResult();
+        if (failure)
+        {
+            Assert.AreSame(error, await Assert.ThrowsExactlyAsync<IOException>(() => first));
+            Assert.AreSame(error, await Assert.ThrowsExactlyAsync<IOException>(() => second));
+            Assert.AreSame(error, await Assert.ThrowsExactlyAsync<IOException>(() => transport.DisposeAsync().AsTask()));
+        }
+        else
+        {
+            await Task.WhenAll(first, second).WaitAsync(timeout.Token);
+            await transport.DisposeAsync();
+        }
+        Assert.AreEqual(1, stream.Disposals);
+    }
+
+    private sealed class DelayedDisposalStream(Exception? error) : MemoryStream
+    {
+        public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public int Disposals { get; private set; }
+        public override async ValueTask DisposeAsync()
+        {
+            Disposals++;
+            Entered.TrySetResult();
+            await Release.Task;
+            if (error is not null) { throw error; }
+            await base.DisposeAsync();
+        }
+    }
+
     private sealed class FragmentedStream(byte[] input, bool failWrite = false) : Stream
     {
         private int position;

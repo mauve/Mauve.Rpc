@@ -681,6 +681,43 @@ public sealed class SessionFactoryTests
     }
 
     [TestMethod]
+    [TestProperty("Requirement", "FEAT-0005/FEAT-0005-009")]
+    public async Task EofCancelsAndDrainsPausedCancellationWritesBeforeReconnect()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var first = new PausedSendConnection(cooperative: true, blockedWrite: 2);
+        var second = new ControlledConnection();
+        var clock = new DelayClock();
+        int dials = 0;
+        var factory = new RpcSessionFactory
+        {
+            TimeProvider = clock,
+            Reconnect = new RpcReconnectOptions
+            {
+                InitialDelay = TimeSpan.FromMilliseconds(100),
+                MaxDelay = TimeSpan.FromMilliseconds(100)
+            }
+        };
+        var session = await factory.ConnectAsync(_ =>
+            ValueTask.FromResult<ITransportConnection>(++dials == 1 ? first : second), timeout.Token);
+        RpcRequestFlow flow = await session.StartRequestAsync("/blocked", "", "", [], default, [], null,
+            cancellationToken: CancellationToken.None);
+        Task<RpcCancelResult> cancellation = flow.CancelAsync(default, [], CancellationToken.None);
+        await first.Sending.Task.WaitAsync(timeout.Token);
+        first.End();
+        await first.Canceled.Task.WaitAsync(timeout.Token);
+        await Assert.ThrowsExactlyAsync<EndOfStreamException>(() => cancellation.WaitAsync(timeout.Token));
+        await Assert.ThrowsExactlyAsync<EndOfStreamException>(() => flow.Response.WaitAsync(timeout.Token));
+        Assert.IsFalse(clock.Timers.Reader.TryRead(out _));
+        Assert.AreEqual(1, dials);
+        first.Release.SetResult();
+        (await clock.Timers.Reader.ReadAsync(timeout.Token)).Fire();
+        await WaitReady(session, timeout.Token);
+        Assert.AreEqual(2, dials);
+        await session.DisposeAsync();
+    }
+
+    [TestMethod]
     [TestProperty("Requirement", "FEAT-0005/FEAT-0005-003")]
     [TestProperty("Requirement", "FEAT-0005/FEAT-0005-008")]
     public async Task IdlePeerEofSuppressesOnlyTheLateTransportWriteAbortedByCleanup()
@@ -812,6 +849,159 @@ public sealed class SessionFactoryTests
         Assert.AreEqual(RpcSessionState.Faulted, session.State);
     }
 
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    [TestProperty("Requirement", "FEAT-0005/FEAT-0005-008")]
+    public async Task AcceptedInitializerCanDisposeItselfWhileExternalDisposalStillAwaitsCleanup(bool externalFirst)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var captured = new TaskCompletionSource<RpcSession>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var selfDisposal = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var selfReturned = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var errors = new ConcurrentQueue<Exception>();
+        var factory = new RpcSessionFactory(new TcpTransportFactory())
+        {
+            OnError = errors.Enqueue,
+            OnConnectedAsync = async (session, _) =>
+            {
+                captured.SetResult(session);
+                await selfDisposal.Task.WaitAsync(timeout.Token);
+                await session.DisposeAsync().AsTask().WaitAsync(timeout.Token);
+                selfReturned.SetResult();
+                await release.Task.WaitAsync(timeout.Token);
+            }
+        };
+        await using var listener = factory.Listen(new Uri("tcp://127.0.0.1:0/"));
+        await using var connection = await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: timeout.Token);
+        RpcSession accepted = await captured.Task.WaitAsync(timeout.Token);
+        Task? external = externalFirst ? accepted.DisposeAsync().AsTask() : null;
+        selfDisposal.SetResult();
+        await selfReturned.Task.WaitAsync(timeout.Token);
+        external ??= accepted.DisposeAsync().AsTask();
+        Assert.IsFalse(external.IsCompleted);
+        Assert.IsFalse(accepted.Completion.IsCompleted);
+        release.SetResult();
+        await external.WaitAsync(timeout.Token);
+        await accepted.Completion.WaitAsync(timeout.Token);
+        await Assert.ThrowsAsync<IOException>(() => accepted.FirstReady);
+        await listener.DisposeAsync();
+        Assert.AreEqual(RpcSessionState.Closed, accepted.State);
+        Assert.IsEmpty(errors);
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0005/FEAT-0005-008")]
+    public async Task DetachedInitializerWorkDoesNotRetainTheCallbackDisposalShortcut()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var trigger = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cleanup = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task? detached = null;
+        var transport = new ControlledConnection();
+        var factory = new RpcSessionFactory
+        {
+            OnConnectedAsync = (session, _) =>
+            {
+                detached = Task.Run(async () =>
+                {
+                    await trigger.Task.WaitAsync(timeout.Token);
+                    await session.DisposeAsync().AsTask().WaitAsync(timeout.Token);
+                }, timeout.Token);
+                return Task.CompletedTask;
+            },
+            ConfigureSession = session => session.OnRequestFlowAsync = async (_, token) =>
+            {
+                entered.SetResult();
+                try { await Task.Delay(Timeout.Infinite, token); }
+                finally { cleanup.SetResult(); await release.Task.WaitAsync(timeout.Token); }
+            }
+        };
+        var session = await factory.ConnectAsync(transport, timeout.Token);
+        await EnqueueRequestAsync(transport, 1, timeout.Token);
+        await entered.Task.WaitAsync(timeout.Token);
+        trigger.SetResult();
+        await cleanup.Task.WaitAsync(timeout.Token);
+        Assert.IsFalse(detached!.IsCompleted);
+        release.SetResult();
+        await detached.WaitAsync(timeout.Token);
+        Assert.IsTrue(session.Completion.IsCompletedSuccessfully);
+        await session.DisposeAsync();
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    [TestProperty("Requirement", "FEAT-0005/FEAT-0005-009")]
+    public async Task DisconnectCancelsInitialSendsWithoutCallerCancellationAndWaitsForTheirCleanup(bool cooperative)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var first = new PausedSendConnection(cooperative);
+        var second = new ControlledConnection();
+        var connected = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var clock = new DelayClock();
+        int dials = 0;
+        var factory = new RpcSessionFactory
+        {
+            TimeProvider = clock,
+            Reconnect = new RpcReconnectOptions
+            {
+                InitialDelay = TimeSpan.FromMilliseconds(100),
+                MaxDelay = TimeSpan.FromMilliseconds(100)
+            },
+            OnConnectedAsync = (_, _) => { if (dials == 2) { connected.SetResult(); } return Task.CompletedTask; }
+        };
+        var session = await factory.ConnectAsync(_ =>
+            ValueTask.FromResult<ITransportConnection>(++dials == 1 ? first : second), timeout.Token);
+        Task<Message> request = session.Request("/blocked", "", "", [], default, [], CancellationToken.None);
+        await first.Sending.Task.WaitAsync(timeout.Token);
+        first.Signal.SetResult(new(TransportDisconnectReason.Failure, new IOException("disconnected")));
+        await first.Canceled.Task.WaitAsync(timeout.Token);
+        Assert.IsFalse(request.IsCompleted);
+        Assert.IsFalse(clock.Timers.Reader.TryRead(out _));
+        Assert.AreEqual(1, dials);
+        first.Release.SetResult();
+        if (cooperative)
+        {
+            await Assert.ThrowsAsync<OperationCanceledException>(() => request);
+        }
+        else
+        {
+            await Assert.ThrowsExactlyAsync<IOException>(() => request);
+        }
+        (await clock.Timers.Reader.ReadAsync(timeout.Token)).Fire();
+        await connected.Task.WaitAsync(timeout.Token);
+        await WaitReady(session, timeout.Token);
+        Assert.AreEqual(2, dials);
+        await session.DisposeAsync();
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0005/FEAT-0005-003")]
+    public async Task UnsentInitialCallerCancellationReleasesCapacityWithoutDisconnecting()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using var cancellation = new CancellationTokenSource();
+        var transport = new PausedSendConnection(cooperative: true, unsent: true);
+        var factory = new RpcSessionFactory { Options = new RpcOptions { MaxInFlightRequests = 1 } };
+        var session = await factory.ConnectAsync(transport, timeout.Token);
+        Task<Message> request = session.Request("/unsent", "", "", [], default, [], cancellation.Token);
+        await transport.Sending.Task.WaitAsync(timeout.Token);
+        cancellation.Cancel();
+        await transport.Canceled.Task.WaitAsync(timeout.Token);
+        transport.Release.SetResult();
+        TransportSendCanceledException canceled = await Assert.ThrowsExactlyAsync<TransportSendCanceledException>(() => request);
+        Assert.AreEqual(cancellation.Token, canceled.CancellationToken);
+        Assert.AreEqual(RpcSessionState.Ready, session.State);
+        Assert.IsFalse(session.Completion.IsCompleted);
+        RpcRequestFlow fresh = await session.StartRequestAsync("/fresh", "", "", [], default, [], null, cancellationToken: timeout.Token);
+        await session.DisposeAsync();
+        await Assert.ThrowsExactlyAsync<ObjectDisposedException>(() => fresh.Response);
+    }
+
     private static async Task EnqueueRequestAsync(ControlledConnection transport, uint id, CancellationToken token)
     {
         using var frame = new MemoryStream();
@@ -934,6 +1124,39 @@ public sealed class SessionFactoryTests
         {
             await base.DisposeAsync();
             await EofObserved.Task;
+        }
+    }
+
+    private sealed class PausedSendConnection(bool cooperative, bool unsent = false, int blockedWrite = 1) : ControlledConnection, ITransportDisconnectSource
+    {
+        private int writes;
+        public TaskCompletionSource<TransportDisconnect> Signal { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public Task<TransportDisconnect> Disconnected => Signal.Task;
+        public TaskCompletionSource Sending { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Canceled { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public override async ValueTask SendAsync(ReadOnlyMemory<byte> frame, CancellationToken cancellationToken)
+        {
+            if (Interlocked.Increment(ref writes) != blockedWrite)
+            {
+                await base.SendAsync(frame, cancellationToken);
+                return;
+            }
+            using CancellationTokenRegistration registration = cancellationToken.Register(() => Canceled.TrySetResult());
+            Sending.SetResult();
+            try
+            {
+                if (cooperative) { await Task.Delay(Timeout.Infinite, cancellationToken); }
+                else { await Release.Task; }
+            }
+            catch (OperationCanceledException error) when (unsent)
+            {
+                throw new TransportSendCanceledException(error, cancellationToken);
+            }
+            finally
+            {
+                await Release.Task;
+            }
         }
     }
 

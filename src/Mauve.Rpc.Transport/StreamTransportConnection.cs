@@ -12,7 +12,9 @@ public sealed class StreamTransportConnection : ITransportConnection, ITransport
     private readonly Stream stream;
     private readonly int maxFrameBytes;
     private readonly SemaphoreSlim writeGate = new(1, 1);
+    private readonly Lock disposalSync = new();
     private int disposed;
+    private Task? disposal;
     private readonly TaskCompletionSource<TransportDisconnect> disconnected = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     public Task<TransportDisconnect> Disconnected => disconnected.Task;
@@ -126,12 +128,38 @@ public sealed class StreamTransportConnection : ITransportConnection, ITransport
         }
     }
 
-    public async ValueTask DisposeAsync()
+    public ValueTask DisposeAsync()
     {
-        if (Interlocked.Exchange(ref disposed, 1) == 0)
+        TaskCompletionSource? owner = null;
+        Task completion;
+        lock (disposalSync)
         {
-            disconnected.TrySetResult(new(TransportDisconnectReason.Disposed));
+            if (disposal is null)
+            {
+                owner = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                disposal = owner.Task;
+                Volatile.Write(ref disposed, 1);
+                disconnected.TrySetResult(new(TransportDisconnectReason.Disposed));
+            }
+            completion = disposal;
+        }
+        if (owner is not null)
+        {
+            _ = DisposeStreamAsync(owner);
+        }
+        return new(completion);
+    }
+
+    private async Task DisposeStreamAsync(TaskCompletionSource completion)
+    {
+        try
+        {
             await stream.DisposeAsync().ConfigureAwait(false);
+            completion.TrySetResult();
+        }
+        catch (Exception error)
+        {
+            completion.TrySetException(error);
         }
     }
 }

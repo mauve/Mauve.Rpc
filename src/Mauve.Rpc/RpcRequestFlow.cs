@@ -22,6 +22,7 @@ public sealed class RpcRequestFlow
     private readonly Lock sync = new();
     private readonly Dictionary<ushort, TaskCompletionSource<RpcCancelResult>> cancellations = [];
     private readonly TaskCompletionSource<Message> response = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource initialSend = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly Channel<Message>? notifications;
     private readonly Func<Message, CancellationToken, Task>? onNotification;
     private readonly RpcNotificationOverflowPolicy overflow;
@@ -61,10 +62,11 @@ public sealed class RpcRequestFlow
         {
             lock (sync)
             {
-                return Task.WhenAll(delivery ?? Task.CompletedTask, sendTail);
+                return Task.WhenAll(delivery ?? Task.CompletedTask, sendTail, initialSend.Task);
             }
         }
     }
+    internal void CompleteInitialSend() => initialSend.TrySetResult();
     internal bool IsEnded
     {
         get
@@ -251,6 +253,7 @@ public sealed class RpcRequestFlow
         try
         {
             await (delivery ?? Task.CompletedTask).ConfigureAwait(false);
+            await initialSend.Task.ConfigureAwait(false);
         }
         catch (Exception error)
         {

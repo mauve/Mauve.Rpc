@@ -33,6 +33,7 @@ internal static class Program
         await VerifyTypedRequestAsync("tcp://127.0.0.1:0/", lifetime.Token);
         await VerifyLongRunningAsync(lifetime.Token);
         await VerifyReconnectAsync(lifetime.Token);
+        await VerifyInitializerDisposalAsync(lifetime.Token);
         if (args.Length != 1)
         {
             throw new ArgumentException("Supply the CLI executable path for process verification.");
@@ -59,6 +60,26 @@ internal static class Program
 
         Console.WriteLine("Passed: bidirectional typed requests, automatic tracing with sampled parentage, long-running flow, and real CLI exchanges.");
         return 0;
+    }
+
+    private static async Task VerifyInitializerDisposalAsync(CancellationToken cancellationToken)
+    {
+        var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var errors = new ConcurrentQueue<Exception>();
+        var factory = new RpcSessionFactory(new TcpTransportFactory())
+        {
+            OnError = errors.Enqueue,
+            OnConnectedAsync = async (session, _) =>
+            {
+                await session.DisposeAsync().AsTask().WaitAsync(cancellationToken);
+                closed.SetResult();
+            }
+        };
+        await using var listener = factory.Listen(new Uri("tcp://127.0.0.1:0/"));
+        await using var connection = await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: cancellationToken);
+        await closed.Task.WaitAsync(cancellationToken);
+        await listener.DisposeAsync();
+        if (!errors.IsEmpty) { throw new AggregateException("Initializer disposal smoke failed.", errors); }
     }
 
     private static async Task VerifyLongRunningAsync(CancellationToken cancellationToken)

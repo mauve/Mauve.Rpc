@@ -196,64 +196,83 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
             pending.Add(id, requestFlow);
         }
 
-        ReadOnlyMemory<byte> frame;
+        using CancellationTokenSource? linked = LinkSendCancellation(cancellationToken);
+        CancellationToken sendToken = linked?.Token ?? sessionToken;
         try
         {
-            var header = new MessageWriterHeader(MessageType.Request, id, 0, 0, traceParent,
-                target, authorization, headers, MessageCodec.Descriptors(payloads));
-            frame = await MessageCodec.EncodeAsync(header, payloads, options.MessageLimits, cancellationToken).ConfigureAwait(false);
-        }
-        catch
-        {
-            lock (sync)
+            ReadOnlyMemory<byte> frame;
+            try
             {
-                pending.Remove(id);
+                var header = new MessageWriterHeader(MessageType.Request, id, 0, 0, traceParent,
+                    target, authorization, headers, MessageCodec.Descriptors(payloads));
+                frame = await MessageCodec.EncodeAsync(header, payloads, options.MessageLimits, sendToken).ConfigureAwait(false);
+            }
+            catch
+            {
+                lock (sync)
+                {
+                    pending.Remove(id);
+                }
+
+                requestFlow.Fail(new OperationCanceledException("The request was not sent."));
+                _ = ObserveDeliveryAsync(requestFlow);
+                throw;
             }
 
-            requestFlow.Fail(new OperationCanceledException("The request was not sent."));
-            _ = ObserveDeliveryAsync(requestFlow);
-            throw;
-        }
-
-        try
-        {
-            await connection.SendAsync(frame, cancellationToken).ConfigureAwait(false);
-        }
-        catch (TransportSendCanceledException)
-        {
-            lock (sync)
+            try
             {
-                pending.Remove(id);
+                await connection.SendAsync(frame, sendToken).ConfigureAwait(false);
+            }
+            catch (TransportSendCanceledException error)
+            {
+                lock (sync)
+                {
+                    pending.Remove(id);
+                }
+
+                requestFlow.Fail(new OperationCanceledException("The request was not sent."));
+                _ = ObserveDeliveryAsync(requestFlow);
+                if (cancellationToken.IsCancellationRequested && error.CancellationToken != cancellationToken)
+                {
+                    throw new TransportSendCanceledException(error, cancellationToken);
+                }
+                throw;
+            }
+            catch (Exception error)
+            {
+                RecordSendFailure(error);
+                await StopAsync().ConfigureAwait(false);
+                await connection.DisposeAsync().ConfigureAwait(false);
+                throw;
             }
 
-            requestFlow.Fail(new OperationCanceledException("The request was not sent."));
-            _ = ObserveDeliveryAsync(requestFlow);
-            throw;
+            return requestFlow;
         }
-        catch (Exception error)
+        finally
         {
-            RecordSendFailure(error);
-            await StopAsync().ConfigureAwait(false);
-            await connection.DisposeAsync().ConfigureAwait(false);
-            throw;
+            requestFlow.CompleteInitialSend();
         }
-
-        return requestFlow;
     }
 
     internal async Task SendCancelAsync(RpcRequestFlow requestFlow, ushort id, ReadOnlyMemory<byte> arguments,
         IReadOnlyList<Payload> otherPayloads, CancellationToken cancellationToken)
     {
+        using CancellationTokenSource? linked = LinkSendCancellation(cancellationToken);
+        CancellationToken sendToken = linked?.Token ?? sessionToken;
         Payload[] payloads = [MessageCodec.Arguments(arguments), .. otherPayloads];
         var header = new MessageWriterHeader(MessageType.Cancel, requestFlow.FlowId, id, 0,
             requestFlow.TraceParent, requestFlow.Target, "", [], MessageCodec.Descriptors(payloads));
-        ReadOnlyMemory<byte> frame = await MessageCodec.EncodeAsync(header, payloads, options.MessageLimits, cancellationToken).ConfigureAwait(false);
+        ReadOnlyMemory<byte> frame = await MessageCodec.EncodeAsync(header, payloads, options.MessageLimits, sendToken).ConfigureAwait(false);
         try
         {
-            await connection.SendAsync(frame, cancellationToken).ConfigureAwait(false);
+            await connection.SendAsync(frame, sendToken).ConfigureAwait(false);
         }
-        catch (TransportSendCanceledException)
+        catch (TransportSendCanceledException error)
         {
+            if (cancellationToken.IsCancellationRequested && error.CancellationToken != cancellationToken)
+            {
+                throw new TransportSendCanceledException(error, cancellationToken);
+            }
             throw;
         }
         catch (Exception error)
@@ -815,7 +834,9 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
     private async Task SendFlowMessageAsync(IncomingFlow flow, MessageType type, ushort messageId, ushort status,
         IReadOnlyList<Payload> payloads, IReadOnlyList<KeyValuePair<string, string>> headers, CancellationToken cancellationToken)
     {
-        await flow.SendGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        using CancellationTokenSource? linked = LinkSendCancellation(cancellationToken);
+        CancellationToken sendToken = linked?.Token ?? sessionToken;
+        await flow.SendGate.WaitAsync(sendToken).ConfigureAwait(false);
         try
         {
             if (flow.IsFinal)
@@ -830,7 +851,7 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
 
             var header = new MessageWriterHeader(type, flow.Request.FlowId, messageId, status, flow.Request.TraceParent,
                 flow.Request.Target, "", headers, MessageCodec.Descriptors(payloads));
-            ReadOnlyMemory<byte> frame = await MessageCodec.EncodeAsync(header, payloads, options.MessageLimits, cancellationToken).ConfigureAwait(false);
+            ReadOnlyMemory<byte> frame = await MessageCodec.EncodeAsync(header, payloads, options.MessageLimits, sendToken).ConfigureAwait(false);
             if (type == MessageType.Response)
             {
                 flow.MarkFinal();
@@ -838,10 +859,14 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
 
             try
             {
-                await connection.SendAsync(frame, cancellationToken).ConfigureAwait(false);
+                await connection.SendAsync(frame, sendToken).ConfigureAwait(false);
             }
-            catch (TransportSendCanceledException) when (type == MessageType.Notification)
+            catch (TransportSendCanceledException error) when (type == MessageType.Notification)
             {
+                if (cancellationToken.IsCancellationRequested && error.CancellationToken != cancellationToken)
+                {
+                    throw new TransportSendCanceledException(error, cancellationToken);
+                }
                 throw;
             }
             catch (Exception error)
@@ -856,6 +881,10 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
             flow.SendGate.Release();
         }
     }
+
+    private CancellationTokenSource? LinkSendCancellation(CancellationToken cancellationToken) =>
+        cancellationToken.CanBeCanceled && cancellationToken != sessionToken ?
+            CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, sessionToken) : null;
 
     private void RecordSendFailure(Exception error)
     {
