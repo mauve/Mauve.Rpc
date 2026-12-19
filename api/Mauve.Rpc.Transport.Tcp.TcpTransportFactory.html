@@ -2,11 +2,11 @@
 <html>
   <head>
     <meta charset="utf-8">
-      <title>Class RpcServer | Mauve.Rpc </title>
+      <title>Class TcpTransportFactory | Mauve.Rpc </title>
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      <meta name="title" content="Class RpcServer | Mauve.Rpc ">
+      <meta name="title" content="Class TcpTransportFactory | Mauve.Rpc ">
       
-      <meta name="description" content="Owns a listener and its accepted sessions. Run once and await shutdown.">
+      
       <link rel="icon" href="../favicon.ico">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
@@ -43,7 +43,7 @@
         document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
       </script>
 
-  <link rel="canonical" href="https://mauve.github.io/Mauve.Rpc/main/api/Mauve.Rpc.RpcServer.html">
+  <link rel="canonical" href="https://mauve.github.io/Mauve.Rpc/main/api/Mauve.Rpc.Transport.Tcp.TcpTransportFactory.html">
 </head>
 
   <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
@@ -91,26 +91,25 @@
           <nav id="breadcrumb"></nav>
         </div>
 
-        <article data-uid="Mauve.Rpc.RpcServer">
+        <article data-uid="Mauve.Rpc.Transport.Tcp.TcpTransportFactory">
 
 
 
-  <h1 id="Mauve_Rpc_RpcServer" data-uid="Mauve.Rpc.RpcServer" class="text-break">
-    <span dir="auto">Class RpcServer</span>
+  <h1 id="Mauve_Rpc_Transport_Tcp_TcpTransportFactory" data-uid="Mauve.Rpc.Transport.Tcp.TcpTransportFactory" class="text-break">
+    <span dir="auto">Class TcpTransportFactory</span>
   
   </h1>
 
   <div class="facts text-secondary">
-    <dl><dt>Namespace</dt><dd><span class="xref">Mauve</span>.<a class="xref" href="Mauve.Rpc.html">Rpc</a></dd></dl>
-  <dl><dt>Assembly</dt><dd>Mauve.Rpc.dll</dd></dl>
+    <dl><dt>Namespace</dt><dd><span class="xref">Mauve</span>.<a class="xref" href="Mauve.Rpc.html">Rpc</a>.<a class="xref" href="Mauve.Rpc.Transport.html">Transport</a>.<a class="xref" href="Mauve.Rpc.Transport.Tcp.html">Tcp</a></dd></dl>
+  <dl><dt>Assembly</dt><dd>Mauve.Rpc.Transport.Tcp.dll</dd></dl>
   </div>
 
-  <div class="markdown summary"><p>Owns a listener and its accepted sessions. Run once and await shutdown.</p>
-</div>
+  <div class="markdown summary"></div>
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public sealed class RpcServer : IAsyncDisposable</code></pre>
+    <pre><code class="lang-csharp hljs">public sealed class TcpTransportFactory : ITransportFactory</code></pre>
   </div>
 
 
@@ -120,14 +119,14 @@
     <dt>Inheritance</dt>
     <dd>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></div>
-      <div><span class="xref">RpcServer</span></div>
+      <div><span class="xref">TcpTransportFactory</span></div>
     </dd>
   </dl>
 
   <dl class="typelist implements">
     <dt>Implements</dt>
     <dd>
-      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.iasyncdisposable">IAsyncDisposable</a></div>
+      <div><a class="xref" href="Mauve.Rpc.Transport.ITransportFactory.html">ITransportFactory</a></div>
     </dd>
   </dl>
 
@@ -164,10 +163,10 @@
 </h2>
 
 
-  <a id="Mauve_Rpc_RpcServer__ctor_" data-uid="Mauve.Rpc.RpcServer.#ctor*" data-overload></a>
+  <a id="Mauve_Rpc_Transport_Tcp_TcpTransportFactory__ctor_" data-uid="Mauve.Rpc.Transport.Tcp.TcpTransportFactory.#ctor*" data-overload></a>
 
-  <h3 id="Mauve_Rpc_RpcServer__ctor_Mauve_Rpc_Transport_ITransportListener_Mauve_Rpc_RpcOptions_Mauve_Rpc_IArgumentSerializer_" data-uid="Mauve.Rpc.RpcServer.#ctor(Mauve.Rpc.Transport.ITransportListener,Mauve.Rpc.RpcOptions,Mauve.Rpc.IArgumentSerializer)">
-    <span dir="auto">RpcServer(ITransportListener, RpcOptions?, IArgumentSerializer?)</span>
+  <h3 id="Mauve_Rpc_Transport_Tcp_TcpTransportFactory__ctor" data-uid="Mauve.Rpc.Transport.Tcp.TcpTransportFactory.#ctor">
+    <span dir="auto">TcpTransportFactory()</span>
   
   </h3>
 
@@ -175,92 +174,13 @@
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public RpcServer(ITransportListener listener, RpcOptions? options = null, IArgumentSerializer? serializer = null)</code></pre>
-  </div>
-
-  <h4 class="section">Parameters</h4>
-  <dl class="parameters">
-    <dt><code>listener</code> <a class="xref" href="Mauve.Rpc.Transport.ITransportListener.html">ITransportListener</a></dt>
-    <dd></dd>
-    <dt><code>options</code> <a class="xref" href="Mauve.Rpc.RpcOptions.html">RpcOptions</a></dt>
-    <dd></dd>
-    <dt><code>serializer</code> <a class="xref" href="Mauve.Rpc.IArgumentSerializer.html">IArgumentSerializer</a></dt>
-    <dd></dd>
-  </dl>
-
-
-
-
-
-
-
-
-
-
-
-
-  <h2 class="section" id="properties">Properties
-</h2>
-
-
-  <a id="Mauve_Rpc_RpcServer_OnError_" data-uid="Mauve.Rpc.RpcServer.OnError*" data-overload></a>
-
-  <h3 id="Mauve_Rpc_RpcServer_OnError" data-uid="Mauve.Rpc.RpcServer.OnError">
-    <span dir="auto">OnError</span>
-  
-  </h3>
-
-  <div class="markdown level1 summary"><p>Required observer for safe reporting of handler and session failures.</p>
-</div>
-  <div class="markdown level1 conceptual"></div>
-
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public Action&lt;Exception&gt;? OnError { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">public TcpTransportFactory()</code></pre>
   </div>
 
 
 
 
 
-  <h4 class="section">Property Value</h4>
-  <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.action-1">Action</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.exception">Exception</a>&gt;</dt>
-    <dd></dd>
-  </dl>
-
-
-
-
-  <h4 class="section" id="Mauve_Rpc_RpcServer_OnError_remarks">Remarks</h4>
-  <div class="markdown level1 remarks"><p>Throwing from this observer faults server execution rather than discarding errors.</p>
-</div>
-
-
-
-
-  <a id="Mauve_Rpc_RpcServer_OnSessionAsync_" data-uid="Mauve.Rpc.RpcServer.OnSessionAsync*" data-overload></a>
-
-  <h3 id="Mauve_Rpc_RpcServer_OnSessionAsync" data-uid="Mauve.Rpc.RpcServer.OnSessionAsync">
-    <span dir="auto">OnSessionAsync</span>
-  
-  </h3>
-
-  <div class="markdown level1 summary"></div>
-  <div class="markdown level1 conceptual"></div>
-
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public Func&lt;RpcSession, CancellationToken, Task&gt;? OnSessionAsync { get; set; }</code></pre>
-  </div>
-
-
-
-
-
-  <h4 class="section">Property Value</h4>
-  <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.func-3">Func</a>&lt;<a class="xref" href="Mauve.Rpc.RpcSession.html">RpcSession</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task">Task</a>&gt;</dt>
-    <dd></dd>
-  </dl>
 
 
 
@@ -273,10 +193,10 @@
 </h2>
 
 
-  <a id="Mauve_Rpc_RpcServer_DisposeAsync_" data-uid="Mauve.Rpc.RpcServer.DisposeAsync*" data-overload></a>
+  <a id="Mauve_Rpc_Transport_Tcp_TcpTransportFactory_ConnectAsync_" data-uid="Mauve.Rpc.Transport.Tcp.TcpTransportFactory.ConnectAsync*" data-overload></a>
 
-  <h3 id="Mauve_Rpc_RpcServer_DisposeAsync" data-uid="Mauve.Rpc.RpcServer.DisposeAsync">
-    <span dir="auto">DisposeAsync()</span>
+  <h3 id="Mauve_Rpc_Transport_Tcp_TcpTransportFactory_ConnectAsync_System_Uri_System_Int32_System_Threading_CancellationToken_" data-uid="Mauve.Rpc.Transport.Tcp.TcpTransportFactory.ConnectAsync(System.Uri,System.Int32,System.Threading.CancellationToken)">
+    <span dir="auto">ConnectAsync(Uri, int, CancellationToken)</span>
   
   </h3>
 
@@ -284,49 +204,96 @@
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public ValueTask DisposeAsync()</code></pre>
-  </div>
-
-
-  <h4 class="section">Returns</h4>
-  <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask">ValueTask</a></dt>
-    <dd></dd>
-  </dl>
-
-
-
-
-
-
-
-
-
-
-
-  <a id="Mauve_Rpc_RpcServer_RunAsync_" data-uid="Mauve.Rpc.RpcServer.RunAsync*" data-overload></a>
-
-  <h3 id="Mauve_Rpc_RpcServer_RunAsync_System_Threading_CancellationToken_" data-uid="Mauve.Rpc.RpcServer.RunAsync(System.Threading.CancellationToken)">
-    <span dir="auto">RunAsync(CancellationToken)</span>
-  
-  </h3>
-
-  <div class="markdown level1 summary"></div>
-  <div class="markdown level1 conceptual"></div>
-
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public Task RunAsync(CancellationToken cancellationToken = default)</code></pre>
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;ITransportConnection&gt; ConnectAsync(Uri endpoint, int maxFrameBytes, CancellationToken cancellationToken)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
   <dl class="parameters">
+    <dt><code>endpoint</code> <span class="xref">Uri</span></dt>
+    <dd></dd>
+    <dt><code>maxFrameBytes</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
     <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
     <dd></dd>
   </dl>
 
   <h4 class="section">Returns</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task">Task</a></dt>
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="Mauve.Rpc.Transport.ITransportConnection.html">ITransportConnection</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Mauve_Rpc_Transport_Tcp_TcpTransportFactory_Listen_" data-uid="Mauve.Rpc.Transport.Tcp.TcpTransportFactory.Listen*" data-overload></a>
+
+  <h3 id="Mauve_Rpc_Transport_Tcp_TcpTransportFactory_Listen_System_Uri_System_Int32_" data-uid="Mauve.Rpc.Transport.Tcp.TcpTransportFactory.Listen(System.Uri,System.Int32)">
+    <span dir="auto">Listen(Uri, int)</span>
+  
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ITransportListener Listen(Uri endpoint, int maxFrameBytes)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>endpoint</code> <span class="xref">Uri</span></dt>
+    <dd></dd>
+    <dt><code>maxFrameBytes</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Mauve.Rpc.Transport.ITransportListener.html">ITransportListener</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Mauve_Rpc_Transport_Tcp_TcpTransportFactory_SupportsUri_" data-uid="Mauve.Rpc.Transport.Tcp.TcpTransportFactory.SupportsUri*" data-overload></a>
+
+  <h3 id="Mauve_Rpc_Transport_Tcp_TcpTransportFactory_SupportsUri_System_Uri_" data-uid="Mauve.Rpc.Transport.Tcp.TcpTransportFactory.SupportsUri(System.Uri)">
+    <span dir="auto">SupportsUri(Uri)</span>
+  
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool SupportsUri(Uri endpoint)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>endpoint</code> <span class="xref">Uri</span></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
     <dd></dd>
   </dl>
 

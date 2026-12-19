@@ -513,17 +513,45 @@
     },
     {
       "type": "ManagedReference",
-      "source_relative_path": "api/Mauve.Rpc.RpcClient.yml",
+      "source_relative_path": "api/Mauve.Rpc.RpcConnector.yml",
       "output": {
         ".html": {
-          "relative_path": "api/Mauve.Rpc.RpcClient.html"
+          "relative_path": "api/Mauve.Rpc.RpcConnector.html"
         }
       },
       "version": "",
       "Uid": null,
       "IsMRef": true,
-      "Title": "Mauve.Rpc.RpcClient",
-      "Summary": "<p sourcefile=\"api/Mauve.Rpc.RpcClient.yml\" sourcestartlinenumber=\"1\">A convenience name for a locally established, fully bidirectional session.</p>\n"
+      "Title": "Mauve.Rpc.RpcConnector",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.RpcDisconnectInfo.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.RpcDisconnectInfo.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.RpcDisconnectInfo",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.RpcDisconnectReason.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.RpcDisconnectReason.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.RpcDisconnectReason",
+      "Summary": null
     },
     {
       "type": "ManagedReference",
@@ -569,6 +597,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.RpcReconnectOptions.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.RpcReconnectOptions.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.RpcReconnectOptions",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.RpcReconnectOptions.yml\" sourcestartlinenumber=\"1\">Retries connections, never RPC requests. Null disables reconnect.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Mauve.Rpc.RpcRequestFlow.yml",
       "output": {
         ".html": {
@@ -611,20 +653,6 @@
     },
     {
       "type": "ManagedReference",
-      "source_relative_path": "api/Mauve.Rpc.RpcServer.yml",
-      "output": {
-        ".html": {
-          "relative_path": "api/Mauve.Rpc.RpcServer.html"
-        }
-      },
-      "version": "",
-      "Uid": null,
-      "IsMRef": true,
-      "Title": "Mauve.Rpc.RpcServer",
-      "Summary": "<p sourcefile=\"api/Mauve.Rpc.RpcServer.yml\" sourcestartlinenumber=\"1\">Owns a listener and its accepted sessions. Run once and await shutdown.</p>\n"
-    },
-    {
-      "type": "ManagedReference",
       "source_relative_path": "api/Mauve.Rpc.RpcSession.yml",
       "output": {
         ".html": {
@@ -635,7 +663,49 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Mauve.Rpc.RpcSession",
-      "Summary": "<p sourcefile=\"api/Mauve.Rpc.RpcSession.yml\" sourcestartlinenumber=\"1\">Owns a bidirectional connection with concurrent requests in both directions.</p>\n"
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.RpcSession.yml\" sourcestartlinenumber=\"1\">A bidirectional relationship. Each connection has isolated flows and interface references.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.RpcSessionFactory.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.RpcSessionFactory.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.RpcSessionFactory",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.RpcSessionFactory.yml\" sourcestartlinenumber=\"1\">Explicit transport registration and defaults shared by established and accepted sessions.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.RpcSessionListener.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.RpcSessionListener.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.RpcSessionListener",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.RpcSessionListener.yml\" sourcestartlinenumber=\"1\">Owns a listener and its accepted sessions. Run once and await shutdown.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.RpcSessionState.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.RpcSessionState.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.RpcSessionState",
+      "Summary": null
     },
     {
       "type": "ManagedReference",
@@ -650,6 +720,34 @@
       "IsMRef": true,
       "Title": "Mauve.Rpc.Transport.ITransportConnection",
       "Summary": "<p sourcefile=\"api/Mauve.Rpc.Transport.ITransportConnection.yml\" sourcestartlinenumber=\"1\">A reliable, ordered duplex framed connection with one reader and serialized writers.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Transport.ITransportDisconnectSource.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Transport.ITransportDisconnectSource.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Transport.ITransportDisconnectSource",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.Transport.ITransportDisconnectSource.yml\" sourcestartlinenumber=\"1\">Optional sticky close signal. Does not consume frames or require another reader.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Transport.ITransportFactory.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Transport.ITransportFactory.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Transport.ITransportFactory",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.Transport.ITransportFactory.yml\" sourcestartlinenumber=\"1\">Creates owned connections and listeners for explicitly supported URI schemes.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -695,6 +793,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Transport.Tcp.TcpTransportFactory.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Transport.Tcp.TcpTransportFactory.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Transport.Tcp.TcpTransportFactory",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Mauve.Rpc.Transport.Tcp.yml",
       "output": {
         ".html": {
@@ -705,6 +817,34 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Mauve.Rpc.Transport.Tcp",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Transport.TransportDisconnect.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Transport.TransportDisconnect.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Transport.TransportDisconnect",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Transport.TransportDisconnectReason.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Transport.TransportDisconnectReason.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Transport.TransportDisconnectReason",
       "Summary": null
     },
     {
@@ -748,6 +888,20 @@
       "IsMRef": true,
       "Title": "Mauve.Rpc.Transport.Unix.UnixTransport",
       "Summary": "<p sourcefile=\"api/Mauve.Rpc.Transport.Unix.UnixTransport.yml\" sourcestartlinenumber=\"1\">Raw Unix-domain sockets; filesystem permissions control access.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Transport.Unix.UnixTransportFactory.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Transport.Unix.UnixTransportFactory.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Transport.Unix.UnixTransportFactory",
+      "Summary": null
     },
     {
       "type": "ManagedReference",

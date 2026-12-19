@@ -2507,30 +2507,270 @@ references:
   fullName.vb: Mauve.Rpc.RpcCancelResult.<>
   nameWithType: RpcCancelResult.operator !=
   nameWithType.vb: RpcCancelResult.<>
-- uid: Mauve.Rpc.RpcClient
-  name: RpcClient
-  href: api/Mauve.Rpc.RpcClient.html
-  commentId: T:Mauve.Rpc.RpcClient
-  fullName: Mauve.Rpc.RpcClient
-  nameWithType: RpcClient
-- uid: Mauve.Rpc.RpcClient.#ctor(Mauve.Rpc.Transport.ITransportConnection,Mauve.Rpc.RpcOptions,Mauve.Rpc.IArgumentSerializer,Mauve.Rpc.RpcRequestFlowHandlerAsync,System.Action{System.Exception},System.Func{Mauve.Rpc.Protocol.Message,Mauve.Rpc.Protocol.Message,Mauve.Rpc.RpcRespondAsync,System.Threading.CancellationToken,System.Threading.Tasks.Task})
-  name: RpcClient(ITransportConnection, RpcOptions?, IArgumentSerializer?, RpcRequestFlowHandlerAsync?, Action<Exception>?, Func<Message, Message, RpcRespondAsync, CancellationToken, Task>?)
-  href: api/Mauve.Rpc.RpcClient.html#Mauve_Rpc_RpcClient__ctor_Mauve_Rpc_Transport_ITransportConnection_Mauve_Rpc_RpcOptions_Mauve_Rpc_IArgumentSerializer_Mauve_Rpc_RpcRequestFlowHandlerAsync_System_Action_System_Exception__System_Func_Mauve_Rpc_Protocol_Message_Mauve_Rpc_Protocol_Message_Mauve_Rpc_RpcRespondAsync_System_Threading_CancellationToken_System_Threading_Tasks_Task__
-  commentId: M:Mauve.Rpc.RpcClient.#ctor(Mauve.Rpc.Transport.ITransportConnection,Mauve.Rpc.RpcOptions,Mauve.Rpc.IArgumentSerializer,Mauve.Rpc.RpcRequestFlowHandlerAsync,System.Action{System.Exception},System.Func{Mauve.Rpc.Protocol.Message,Mauve.Rpc.Protocol.Message,Mauve.Rpc.RpcRespondAsync,System.Threading.CancellationToken,System.Threading.Tasks.Task})
-  name.vb: New(ITransportConnection, RpcOptions, IArgumentSerializer, RpcRequestFlowHandlerAsync, Action(Of Exception), Func(Of Message, Message, RpcRespondAsync, CancellationToken, Task))
-  fullName: Mauve.Rpc.RpcClient.RpcClient(Mauve.Rpc.Transport.ITransportConnection, Mauve.Rpc.RpcOptions?, Mauve.Rpc.IArgumentSerializer?, Mauve.Rpc.RpcRequestFlowHandlerAsync?, System.Action<System.Exception>?, System.Func<Mauve.Rpc.Protocol.Message, Mauve.Rpc.Protocol.Message, Mauve.Rpc.RpcRespondAsync, System.Threading.CancellationToken, System.Threading.Tasks.Task>?)
-  fullName.vb: Mauve.Rpc.RpcClient.New(Mauve.Rpc.Transport.ITransportConnection, Mauve.Rpc.RpcOptions, Mauve.Rpc.IArgumentSerializer, Mauve.Rpc.RpcRequestFlowHandlerAsync, System.Action(Of System.Exception), System.Func(Of Mauve.Rpc.Protocol.Message, Mauve.Rpc.Protocol.Message, Mauve.Rpc.RpcRespondAsync, System.Threading.CancellationToken, System.Threading.Tasks.Task))
-  nameWithType: RpcClient.RpcClient(ITransportConnection, RpcOptions?, IArgumentSerializer?, RpcRequestFlowHandlerAsync?, Action<Exception>?, Func<Message, Message, RpcRespondAsync, CancellationToken, Task>?)
-  nameWithType.vb: RpcClient.New(ITransportConnection, RpcOptions, IArgumentSerializer, RpcRequestFlowHandlerAsync, Action(Of Exception), Func(Of Message, Message, RpcRespondAsync, CancellationToken, Task))
-- uid: Mauve.Rpc.RpcClient.#ctor*
-  name: RpcClient
-  href: api/Mauve.Rpc.RpcClient.html#Mauve_Rpc_RpcClient__ctor_
-  commentId: Overload:Mauve.Rpc.RpcClient.#ctor
+- uid: Mauve.Rpc.RpcConnector
+  name: RpcConnector
+  href: api/Mauve.Rpc.RpcConnector.html
+  commentId: T:Mauve.Rpc.RpcConnector
+  fullName: Mauve.Rpc.RpcConnector
+  nameWithType: RpcConnector
+- uid: Mauve.Rpc.RpcConnector.#ctor(System.Object,System.IntPtr)
+  name: RpcConnector(object, nint)
+  href: api/Mauve.Rpc.RpcConnector.html#Mauve_Rpc_RpcConnector__ctor_System_Object_System_IntPtr_
+  commentId: M:Mauve.Rpc.RpcConnector.#ctor(System.Object,System.IntPtr)
+  name.vb: New(Object, IntPtr)
+  fullName: Mauve.Rpc.RpcConnector.RpcConnector(object, nint)
+  fullName.vb: Mauve.Rpc.RpcConnector.New(Object, System.IntPtr)
+  nameWithType: RpcConnector.RpcConnector(object, nint)
+  nameWithType.vb: RpcConnector.New(Object, IntPtr)
+- uid: Mauve.Rpc.RpcConnector.#ctor*
+  name: RpcConnector
+  href: api/Mauve.Rpc.RpcConnector.html#Mauve_Rpc_RpcConnector__ctor_
+  commentId: Overload:Mauve.Rpc.RpcConnector.#ctor
   name.vb: New
-  fullName: Mauve.Rpc.RpcClient.RpcClient
-  fullName.vb: Mauve.Rpc.RpcClient.New
-  nameWithType: RpcClient.RpcClient
-  nameWithType.vb: RpcClient.New
+  fullName: Mauve.Rpc.RpcConnector.RpcConnector
+  fullName.vb: Mauve.Rpc.RpcConnector.New
+  nameWithType: RpcConnector.RpcConnector
+  nameWithType.vb: RpcConnector.New
+- uid: Mauve.Rpc.RpcConnector.BeginInvoke(System.Threading.CancellationToken,System.AsyncCallback,System.Object)
+  name: BeginInvoke(CancellationToken, AsyncCallback, object)
+  href: api/Mauve.Rpc.RpcConnector.html#Mauve_Rpc_RpcConnector_BeginInvoke_System_Threading_CancellationToken_System_AsyncCallback_System_Object_
+  commentId: M:Mauve.Rpc.RpcConnector.BeginInvoke(System.Threading.CancellationToken,System.AsyncCallback,System.Object)
+  name.vb: BeginInvoke(CancellationToken, AsyncCallback, Object)
+  fullName: Mauve.Rpc.RpcConnector.BeginInvoke(System.Threading.CancellationToken, System.AsyncCallback, object)
+  fullName.vb: Mauve.Rpc.RpcConnector.BeginInvoke(System.Threading.CancellationToken, System.AsyncCallback, Object)
+  nameWithType: RpcConnector.BeginInvoke(CancellationToken, AsyncCallback, object)
+  nameWithType.vb: RpcConnector.BeginInvoke(CancellationToken, AsyncCallback, Object)
+- uid: Mauve.Rpc.RpcConnector.BeginInvoke*
+  name: BeginInvoke
+  href: api/Mauve.Rpc.RpcConnector.html#Mauve_Rpc_RpcConnector_BeginInvoke_
+  commentId: Overload:Mauve.Rpc.RpcConnector.BeginInvoke
+  fullName: Mauve.Rpc.RpcConnector.BeginInvoke
+  nameWithType: RpcConnector.BeginInvoke
+- uid: Mauve.Rpc.RpcConnector.EndInvoke(System.IAsyncResult)
+  name: EndInvoke(IAsyncResult)
+  href: api/Mauve.Rpc.RpcConnector.html#Mauve_Rpc_RpcConnector_EndInvoke_System_IAsyncResult_
+  commentId: M:Mauve.Rpc.RpcConnector.EndInvoke(System.IAsyncResult)
+  fullName: Mauve.Rpc.RpcConnector.EndInvoke(System.IAsyncResult)
+  nameWithType: RpcConnector.EndInvoke(IAsyncResult)
+- uid: Mauve.Rpc.RpcConnector.EndInvoke*
+  name: EndInvoke
+  href: api/Mauve.Rpc.RpcConnector.html#Mauve_Rpc_RpcConnector_EndInvoke_
+  commentId: Overload:Mauve.Rpc.RpcConnector.EndInvoke
+  fullName: Mauve.Rpc.RpcConnector.EndInvoke
+  nameWithType: RpcConnector.EndInvoke
+- uid: Mauve.Rpc.RpcConnector.Invoke(System.Threading.CancellationToken)
+  name: Invoke(CancellationToken)
+  href: api/Mauve.Rpc.RpcConnector.html#Mauve_Rpc_RpcConnector_Invoke_System_Threading_CancellationToken_
+  commentId: M:Mauve.Rpc.RpcConnector.Invoke(System.Threading.CancellationToken)
+  fullName: Mauve.Rpc.RpcConnector.Invoke(System.Threading.CancellationToken)
+  nameWithType: RpcConnector.Invoke(CancellationToken)
+- uid: Mauve.Rpc.RpcConnector.Invoke*
+  name: Invoke
+  href: api/Mauve.Rpc.RpcConnector.html#Mauve_Rpc_RpcConnector_Invoke_
+  commentId: Overload:Mauve.Rpc.RpcConnector.Invoke
+  fullName: Mauve.Rpc.RpcConnector.Invoke
+  nameWithType: RpcConnector.Invoke
+- uid: Mauve.Rpc.RpcDisconnectInfo
+  name: RpcDisconnectInfo
+  href: api/Mauve.Rpc.RpcDisconnectInfo.html
+  commentId: T:Mauve.Rpc.RpcDisconnectInfo
+  fullName: Mauve.Rpc.RpcDisconnectInfo
+  nameWithType: RpcDisconnectInfo
+- uid: Mauve.Rpc.RpcDisconnectInfo.#ctor(Mauve.Rpc.RpcDisconnectReason,System.Exception,System.Int32,System.Boolean)
+  name: RpcDisconnectInfo(RpcDisconnectReason, Exception?, int, bool)
+  href: api/Mauve.Rpc.RpcDisconnectInfo.html#Mauve_Rpc_RpcDisconnectInfo__ctor_Mauve_Rpc_RpcDisconnectReason_System_Exception_System_Int32_System_Boolean_
+  commentId: M:Mauve.Rpc.RpcDisconnectInfo.#ctor(Mauve.Rpc.RpcDisconnectReason,System.Exception,System.Int32,System.Boolean)
+  name.vb: New(RpcDisconnectReason, Exception, Integer, Boolean)
+  fullName: Mauve.Rpc.RpcDisconnectInfo.RpcDisconnectInfo(Mauve.Rpc.RpcDisconnectReason, System.Exception?, int, bool)
+  fullName.vb: Mauve.Rpc.RpcDisconnectInfo.New(Mauve.Rpc.RpcDisconnectReason, System.Exception, Integer, Boolean)
+  nameWithType: RpcDisconnectInfo.RpcDisconnectInfo(RpcDisconnectReason, Exception?, int, bool)
+  nameWithType.vb: RpcDisconnectInfo.New(RpcDisconnectReason, Exception, Integer, Boolean)
+- uid: Mauve.Rpc.RpcDisconnectInfo.#ctor*
+  name: RpcDisconnectInfo
+  href: api/Mauve.Rpc.RpcDisconnectInfo.html#Mauve_Rpc_RpcDisconnectInfo__ctor_
+  commentId: Overload:Mauve.Rpc.RpcDisconnectInfo.#ctor
+  name.vb: New
+  fullName: Mauve.Rpc.RpcDisconnectInfo.RpcDisconnectInfo
+  fullName.vb: Mauve.Rpc.RpcDisconnectInfo.New
+  nameWithType: RpcDisconnectInfo.RpcDisconnectInfo
+  nameWithType.vb: RpcDisconnectInfo.New
+- uid: Mauve.Rpc.RpcDisconnectInfo.Deconstruct(Mauve.Rpc.RpcDisconnectReason@,System.Exception@,System.Int32@,System.Boolean@)
+  name: Deconstruct(out RpcDisconnectReason, out Exception?, out int, out bool)
+  href: api/Mauve.Rpc.RpcDisconnectInfo.html#Mauve_Rpc_RpcDisconnectInfo_Deconstruct_Mauve_Rpc_RpcDisconnectReason__System_Exception__System_Int32__System_Boolean__
+  commentId: M:Mauve.Rpc.RpcDisconnectInfo.Deconstruct(Mauve.Rpc.RpcDisconnectReason@,System.Exception@,System.Int32@,System.Boolean@)
+  name.vb: Deconstruct(RpcDisconnectReason, Exception, Integer, Boolean)
+  fullName: Mauve.Rpc.RpcDisconnectInfo.Deconstruct(out Mauve.Rpc.RpcDisconnectReason, out System.Exception?, out int, out bool)
+  fullName.vb: Mauve.Rpc.RpcDisconnectInfo.Deconstruct(Mauve.Rpc.RpcDisconnectReason, System.Exception, Integer, Boolean)
+  nameWithType: RpcDisconnectInfo.Deconstruct(out RpcDisconnectReason, out Exception?, out int, out bool)
+  nameWithType.vb: RpcDisconnectInfo.Deconstruct(RpcDisconnectReason, Exception, Integer, Boolean)
+- uid: Mauve.Rpc.RpcDisconnectInfo.Deconstruct*
+  name: Deconstruct
+  href: api/Mauve.Rpc.RpcDisconnectInfo.html#Mauve_Rpc_RpcDisconnectInfo_Deconstruct_
+  commentId: Overload:Mauve.Rpc.RpcDisconnectInfo.Deconstruct
+  fullName: Mauve.Rpc.RpcDisconnectInfo.Deconstruct
+  nameWithType: RpcDisconnectInfo.Deconstruct
+- uid: Mauve.Rpc.RpcDisconnectInfo.Equals(Mauve.Rpc.RpcDisconnectInfo)
+  name: Equals(RpcDisconnectInfo?)
+  href: api/Mauve.Rpc.RpcDisconnectInfo.html#Mauve_Rpc_RpcDisconnectInfo_Equals_Mauve_Rpc_RpcDisconnectInfo_
+  commentId: M:Mauve.Rpc.RpcDisconnectInfo.Equals(Mauve.Rpc.RpcDisconnectInfo)
+  name.vb: Equals(RpcDisconnectInfo)
+  fullName: Mauve.Rpc.RpcDisconnectInfo.Equals(Mauve.Rpc.RpcDisconnectInfo?)
+  fullName.vb: Mauve.Rpc.RpcDisconnectInfo.Equals(Mauve.Rpc.RpcDisconnectInfo)
+  nameWithType: RpcDisconnectInfo.Equals(RpcDisconnectInfo?)
+  nameWithType.vb: RpcDisconnectInfo.Equals(RpcDisconnectInfo)
+- uid: Mauve.Rpc.RpcDisconnectInfo.Equals(System.Object)
+  name: Equals(object?)
+  href: api/Mauve.Rpc.RpcDisconnectInfo.html#Mauve_Rpc_RpcDisconnectInfo_Equals_System_Object_
+  commentId: M:Mauve.Rpc.RpcDisconnectInfo.Equals(System.Object)
+  name.vb: Equals(Object)
+  fullName: Mauve.Rpc.RpcDisconnectInfo.Equals(object?)
+  fullName.vb: Mauve.Rpc.RpcDisconnectInfo.Equals(Object)
+  nameWithType: RpcDisconnectInfo.Equals(object?)
+  nameWithType.vb: RpcDisconnectInfo.Equals(Object)
+- uid: Mauve.Rpc.RpcDisconnectInfo.Equals*
+  name: Equals
+  href: api/Mauve.Rpc.RpcDisconnectInfo.html#Mauve_Rpc_RpcDisconnectInfo_Equals_
+  commentId: Overload:Mauve.Rpc.RpcDisconnectInfo.Equals
+  fullName: Mauve.Rpc.RpcDisconnectInfo.Equals
+  nameWithType: RpcDisconnectInfo.Equals
+- uid: Mauve.Rpc.RpcDisconnectInfo.Error
+  name: Error
+  href: api/Mauve.Rpc.RpcDisconnectInfo.html#Mauve_Rpc_RpcDisconnectInfo_Error
+  commentId: P:Mauve.Rpc.RpcDisconnectInfo.Error
+  fullName: Mauve.Rpc.RpcDisconnectInfo.Error
+  nameWithType: RpcDisconnectInfo.Error
+- uid: Mauve.Rpc.RpcDisconnectInfo.Error*
+  name: Error
+  href: api/Mauve.Rpc.RpcDisconnectInfo.html#Mauve_Rpc_RpcDisconnectInfo_Error_
+  commentId: Overload:Mauve.Rpc.RpcDisconnectInfo.Error
+  fullName: Mauve.Rpc.RpcDisconnectInfo.Error
+  nameWithType: RpcDisconnectInfo.Error
+- uid: Mauve.Rpc.RpcDisconnectInfo.GetHashCode
+  name: GetHashCode()
+  href: api/Mauve.Rpc.RpcDisconnectInfo.html#Mauve_Rpc_RpcDisconnectInfo_GetHashCode
+  commentId: M:Mauve.Rpc.RpcDisconnectInfo.GetHashCode
+  fullName: Mauve.Rpc.RpcDisconnectInfo.GetHashCode()
+  nameWithType: RpcDisconnectInfo.GetHashCode()
+- uid: Mauve.Rpc.RpcDisconnectInfo.GetHashCode*
+  name: GetHashCode
+  href: api/Mauve.Rpc.RpcDisconnectInfo.html#Mauve_Rpc_RpcDisconnectInfo_GetHashCode_
+  commentId: Overload:Mauve.Rpc.RpcDisconnectInfo.GetHashCode
+  fullName: Mauve.Rpc.RpcDisconnectInfo.GetHashCode
+  nameWithType: RpcDisconnectInfo.GetHashCode
+- uid: Mauve.Rpc.RpcDisconnectInfo.Reason
+  name: Reason
+  href: api/Mauve.Rpc.RpcDisconnectInfo.html#Mauve_Rpc_RpcDisconnectInfo_Reason
+  commentId: P:Mauve.Rpc.RpcDisconnectInfo.Reason
+  fullName: Mauve.Rpc.RpcDisconnectInfo.Reason
+  nameWithType: RpcDisconnectInfo.Reason
+- uid: Mauve.Rpc.RpcDisconnectInfo.Reason*
+  name: Reason
+  href: api/Mauve.Rpc.RpcDisconnectInfo.html#Mauve_Rpc_RpcDisconnectInfo_Reason_
+  commentId: Overload:Mauve.Rpc.RpcDisconnectInfo.Reason
+  fullName: Mauve.Rpc.RpcDisconnectInfo.Reason
+  nameWithType: RpcDisconnectInfo.Reason
+- uid: Mauve.Rpc.RpcDisconnectInfo.RetryAttempt
+  name: RetryAttempt
+  href: api/Mauve.Rpc.RpcDisconnectInfo.html#Mauve_Rpc_RpcDisconnectInfo_RetryAttempt
+  commentId: P:Mauve.Rpc.RpcDisconnectInfo.RetryAttempt
+  fullName: Mauve.Rpc.RpcDisconnectInfo.RetryAttempt
+  nameWithType: RpcDisconnectInfo.RetryAttempt
+- uid: Mauve.Rpc.RpcDisconnectInfo.RetryAttempt*
+  name: RetryAttempt
+  href: api/Mauve.Rpc.RpcDisconnectInfo.html#Mauve_Rpc_RpcDisconnectInfo_RetryAttempt_
+  commentId: Overload:Mauve.Rpc.RpcDisconnectInfo.RetryAttempt
+  fullName: Mauve.Rpc.RpcDisconnectInfo.RetryAttempt
+  nameWithType: RpcDisconnectInfo.RetryAttempt
+- uid: Mauve.Rpc.RpcDisconnectInfo.ToString
+  name: ToString()
+  href: api/Mauve.Rpc.RpcDisconnectInfo.html#Mauve_Rpc_RpcDisconnectInfo_ToString
+  commentId: M:Mauve.Rpc.RpcDisconnectInfo.ToString
+  fullName: Mauve.Rpc.RpcDisconnectInfo.ToString()
+  nameWithType: RpcDisconnectInfo.ToString()
+- uid: Mauve.Rpc.RpcDisconnectInfo.ToString*
+  name: ToString
+  href: api/Mauve.Rpc.RpcDisconnectInfo.html#Mauve_Rpc_RpcDisconnectInfo_ToString_
+  commentId: Overload:Mauve.Rpc.RpcDisconnectInfo.ToString
+  fullName: Mauve.Rpc.RpcDisconnectInfo.ToString
+  nameWithType: RpcDisconnectInfo.ToString
+- uid: Mauve.Rpc.RpcDisconnectInfo.WillRetry
+  name: WillRetry
+  href: api/Mauve.Rpc.RpcDisconnectInfo.html#Mauve_Rpc_RpcDisconnectInfo_WillRetry
+  commentId: P:Mauve.Rpc.RpcDisconnectInfo.WillRetry
+  fullName: Mauve.Rpc.RpcDisconnectInfo.WillRetry
+  nameWithType: RpcDisconnectInfo.WillRetry
+- uid: Mauve.Rpc.RpcDisconnectInfo.WillRetry*
+  name: WillRetry
+  href: api/Mauve.Rpc.RpcDisconnectInfo.html#Mauve_Rpc_RpcDisconnectInfo_WillRetry_
+  commentId: Overload:Mauve.Rpc.RpcDisconnectInfo.WillRetry
+  fullName: Mauve.Rpc.RpcDisconnectInfo.WillRetry
+  nameWithType: RpcDisconnectInfo.WillRetry
+- uid: Mauve.Rpc.RpcDisconnectInfo.op_Equality(Mauve.Rpc.RpcDisconnectInfo,Mauve.Rpc.RpcDisconnectInfo)
+  name: operator ==(RpcDisconnectInfo?, RpcDisconnectInfo?)
+  href: api/Mauve.Rpc.RpcDisconnectInfo.html#Mauve_Rpc_RpcDisconnectInfo_op_Equality_Mauve_Rpc_RpcDisconnectInfo_Mauve_Rpc_RpcDisconnectInfo_
+  commentId: M:Mauve.Rpc.RpcDisconnectInfo.op_Equality(Mauve.Rpc.RpcDisconnectInfo,Mauve.Rpc.RpcDisconnectInfo)
+  name.vb: =(RpcDisconnectInfo, RpcDisconnectInfo)
+  fullName: Mauve.Rpc.RpcDisconnectInfo.operator ==(Mauve.Rpc.RpcDisconnectInfo?, Mauve.Rpc.RpcDisconnectInfo?)
+  fullName.vb: Mauve.Rpc.RpcDisconnectInfo.=(Mauve.Rpc.RpcDisconnectInfo, Mauve.Rpc.RpcDisconnectInfo)
+  nameWithType: RpcDisconnectInfo.operator ==(RpcDisconnectInfo?, RpcDisconnectInfo?)
+  nameWithType.vb: RpcDisconnectInfo.=(RpcDisconnectInfo, RpcDisconnectInfo)
+- uid: Mauve.Rpc.RpcDisconnectInfo.op_Equality*
+  name: operator ==
+  href: api/Mauve.Rpc.RpcDisconnectInfo.html#Mauve_Rpc_RpcDisconnectInfo_op_Equality_
+  commentId: Overload:Mauve.Rpc.RpcDisconnectInfo.op_Equality
+  name.vb: =
+  fullName: Mauve.Rpc.RpcDisconnectInfo.operator ==
+  fullName.vb: Mauve.Rpc.RpcDisconnectInfo.=
+  nameWithType: RpcDisconnectInfo.operator ==
+  nameWithType.vb: RpcDisconnectInfo.=
+- uid: Mauve.Rpc.RpcDisconnectInfo.op_Inequality(Mauve.Rpc.RpcDisconnectInfo,Mauve.Rpc.RpcDisconnectInfo)
+  name: operator !=(RpcDisconnectInfo?, RpcDisconnectInfo?)
+  href: api/Mauve.Rpc.RpcDisconnectInfo.html#Mauve_Rpc_RpcDisconnectInfo_op_Inequality_Mauve_Rpc_RpcDisconnectInfo_Mauve_Rpc_RpcDisconnectInfo_
+  commentId: M:Mauve.Rpc.RpcDisconnectInfo.op_Inequality(Mauve.Rpc.RpcDisconnectInfo,Mauve.Rpc.RpcDisconnectInfo)
+  name.vb: <>(RpcDisconnectInfo, RpcDisconnectInfo)
+  fullName: Mauve.Rpc.RpcDisconnectInfo.operator !=(Mauve.Rpc.RpcDisconnectInfo?, Mauve.Rpc.RpcDisconnectInfo?)
+  fullName.vb: Mauve.Rpc.RpcDisconnectInfo.<>(Mauve.Rpc.RpcDisconnectInfo, Mauve.Rpc.RpcDisconnectInfo)
+  nameWithType: RpcDisconnectInfo.operator !=(RpcDisconnectInfo?, RpcDisconnectInfo?)
+  nameWithType.vb: RpcDisconnectInfo.<>(RpcDisconnectInfo, RpcDisconnectInfo)
+- uid: Mauve.Rpc.RpcDisconnectInfo.op_Inequality*
+  name: operator !=
+  href: api/Mauve.Rpc.RpcDisconnectInfo.html#Mauve_Rpc_RpcDisconnectInfo_op_Inequality_
+  commentId: Overload:Mauve.Rpc.RpcDisconnectInfo.op_Inequality
+  name.vb: <>
+  fullName: Mauve.Rpc.RpcDisconnectInfo.operator !=
+  fullName.vb: Mauve.Rpc.RpcDisconnectInfo.<>
+  nameWithType: RpcDisconnectInfo.operator !=
+  nameWithType.vb: RpcDisconnectInfo.<>
+- uid: Mauve.Rpc.RpcDisconnectReason
+  name: RpcDisconnectReason
+  href: api/Mauve.Rpc.RpcDisconnectReason.html
+  commentId: T:Mauve.Rpc.RpcDisconnectReason
+  fullName: Mauve.Rpc.RpcDisconnectReason
+  nameWithType: RpcDisconnectReason
+- uid: Mauve.Rpc.RpcDisconnectReason.Failure
+  name: Failure
+  href: api/Mauve.Rpc.RpcDisconnectReason.html#Mauve_Rpc_RpcDisconnectReason_Failure
+  commentId: F:Mauve.Rpc.RpcDisconnectReason.Failure
+  fullName: Mauve.Rpc.RpcDisconnectReason.Failure
+  nameWithType: RpcDisconnectReason.Failure
+- uid: Mauve.Rpc.RpcDisconnectReason.LocalStop
+  name: LocalStop
+  href: api/Mauve.Rpc.RpcDisconnectReason.html#Mauve_Rpc_RpcDisconnectReason_LocalStop
+  commentId: F:Mauve.Rpc.RpcDisconnectReason.LocalStop
+  fullName: Mauve.Rpc.RpcDisconnectReason.LocalStop
+  nameWithType: RpcDisconnectReason.LocalStop
+- uid: Mauve.Rpc.RpcDisconnectReason.PeerClosed
+  name: PeerClosed
+  href: api/Mauve.Rpc.RpcDisconnectReason.html#Mauve_Rpc_RpcDisconnectReason_PeerClosed
+  commentId: F:Mauve.Rpc.RpcDisconnectReason.PeerClosed
+  fullName: Mauve.Rpc.RpcDisconnectReason.PeerClosed
+  nameWithType: RpcDisconnectReason.PeerClosed
+- uid: Mauve.Rpc.RpcDisconnectReason.TransportFailure
+  name: TransportFailure
+  href: api/Mauve.Rpc.RpcDisconnectReason.html#Mauve_Rpc_RpcDisconnectReason_TransportFailure
+  commentId: F:Mauve.Rpc.RpcDisconnectReason.TransportFailure
+  fullName: Mauve.Rpc.RpcDisconnectReason.TransportFailure
+  nameWithType: RpcDisconnectReason.TransportFailure
 - uid: Mauve.Rpc.RpcIncomingRequestFlow
   name: RpcIncomingRequestFlow
   href: api/Mauve.Rpc.RpcIncomingRequestFlow.html
@@ -2771,6 +3011,162 @@ references:
   fullName.vb: Mauve.Rpc.RpcOptions.<>
   nameWithType: RpcOptions.operator !=
   nameWithType.vb: RpcOptions.<>
+- uid: Mauve.Rpc.RpcReconnectOptions
+  name: RpcReconnectOptions
+  href: api/Mauve.Rpc.RpcReconnectOptions.html
+  commentId: T:Mauve.Rpc.RpcReconnectOptions
+  fullName: Mauve.Rpc.RpcReconnectOptions
+  nameWithType: RpcReconnectOptions
+- uid: Mauve.Rpc.RpcReconnectOptions.#ctor
+  name: RpcReconnectOptions()
+  href: api/Mauve.Rpc.RpcReconnectOptions.html#Mauve_Rpc_RpcReconnectOptions__ctor
+  commentId: M:Mauve.Rpc.RpcReconnectOptions.#ctor
+  name.vb: New()
+  fullName: Mauve.Rpc.RpcReconnectOptions.RpcReconnectOptions()
+  fullName.vb: Mauve.Rpc.RpcReconnectOptions.New()
+  nameWithType: RpcReconnectOptions.RpcReconnectOptions()
+  nameWithType.vb: RpcReconnectOptions.New()
+- uid: Mauve.Rpc.RpcReconnectOptions.#ctor*
+  name: RpcReconnectOptions
+  href: api/Mauve.Rpc.RpcReconnectOptions.html#Mauve_Rpc_RpcReconnectOptions__ctor_
+  commentId: Overload:Mauve.Rpc.RpcReconnectOptions.#ctor
+  name.vb: New
+  fullName: Mauve.Rpc.RpcReconnectOptions.RpcReconnectOptions
+  fullName.vb: Mauve.Rpc.RpcReconnectOptions.New
+  nameWithType: RpcReconnectOptions.RpcReconnectOptions
+  nameWithType.vb: RpcReconnectOptions.New
+- uid: Mauve.Rpc.RpcReconnectOptions.Equals(Mauve.Rpc.RpcReconnectOptions)
+  name: Equals(RpcReconnectOptions?)
+  href: api/Mauve.Rpc.RpcReconnectOptions.html#Mauve_Rpc_RpcReconnectOptions_Equals_Mauve_Rpc_RpcReconnectOptions_
+  commentId: M:Mauve.Rpc.RpcReconnectOptions.Equals(Mauve.Rpc.RpcReconnectOptions)
+  name.vb: Equals(RpcReconnectOptions)
+  fullName: Mauve.Rpc.RpcReconnectOptions.Equals(Mauve.Rpc.RpcReconnectOptions?)
+  fullName.vb: Mauve.Rpc.RpcReconnectOptions.Equals(Mauve.Rpc.RpcReconnectOptions)
+  nameWithType: RpcReconnectOptions.Equals(RpcReconnectOptions?)
+  nameWithType.vb: RpcReconnectOptions.Equals(RpcReconnectOptions)
+- uid: Mauve.Rpc.RpcReconnectOptions.Equals(System.Object)
+  name: Equals(object?)
+  href: api/Mauve.Rpc.RpcReconnectOptions.html#Mauve_Rpc_RpcReconnectOptions_Equals_System_Object_
+  commentId: M:Mauve.Rpc.RpcReconnectOptions.Equals(System.Object)
+  name.vb: Equals(Object)
+  fullName: Mauve.Rpc.RpcReconnectOptions.Equals(object?)
+  fullName.vb: Mauve.Rpc.RpcReconnectOptions.Equals(Object)
+  nameWithType: RpcReconnectOptions.Equals(object?)
+  nameWithType.vb: RpcReconnectOptions.Equals(Object)
+- uid: Mauve.Rpc.RpcReconnectOptions.Equals*
+  name: Equals
+  href: api/Mauve.Rpc.RpcReconnectOptions.html#Mauve_Rpc_RpcReconnectOptions_Equals_
+  commentId: Overload:Mauve.Rpc.RpcReconnectOptions.Equals
+  fullName: Mauve.Rpc.RpcReconnectOptions.Equals
+  nameWithType: RpcReconnectOptions.Equals
+- uid: Mauve.Rpc.RpcReconnectOptions.GetHashCode
+  name: GetHashCode()
+  href: api/Mauve.Rpc.RpcReconnectOptions.html#Mauve_Rpc_RpcReconnectOptions_GetHashCode
+  commentId: M:Mauve.Rpc.RpcReconnectOptions.GetHashCode
+  fullName: Mauve.Rpc.RpcReconnectOptions.GetHashCode()
+  nameWithType: RpcReconnectOptions.GetHashCode()
+- uid: Mauve.Rpc.RpcReconnectOptions.GetHashCode*
+  name: GetHashCode
+  href: api/Mauve.Rpc.RpcReconnectOptions.html#Mauve_Rpc_RpcReconnectOptions_GetHashCode_
+  commentId: Overload:Mauve.Rpc.RpcReconnectOptions.GetHashCode
+  fullName: Mauve.Rpc.RpcReconnectOptions.GetHashCode
+  nameWithType: RpcReconnectOptions.GetHashCode
+- uid: Mauve.Rpc.RpcReconnectOptions.InitialDelay
+  name: InitialDelay
+  href: api/Mauve.Rpc.RpcReconnectOptions.html#Mauve_Rpc_RpcReconnectOptions_InitialDelay
+  commentId: P:Mauve.Rpc.RpcReconnectOptions.InitialDelay
+  fullName: Mauve.Rpc.RpcReconnectOptions.InitialDelay
+  nameWithType: RpcReconnectOptions.InitialDelay
+- uid: Mauve.Rpc.RpcReconnectOptions.InitialDelay*
+  name: InitialDelay
+  href: api/Mauve.Rpc.RpcReconnectOptions.html#Mauve_Rpc_RpcReconnectOptions_InitialDelay_
+  commentId: Overload:Mauve.Rpc.RpcReconnectOptions.InitialDelay
+  fullName: Mauve.Rpc.RpcReconnectOptions.InitialDelay
+  nameWithType: RpcReconnectOptions.InitialDelay
+- uid: Mauve.Rpc.RpcReconnectOptions.MaxDelay
+  name: MaxDelay
+  href: api/Mauve.Rpc.RpcReconnectOptions.html#Mauve_Rpc_RpcReconnectOptions_MaxDelay
+  commentId: P:Mauve.Rpc.RpcReconnectOptions.MaxDelay
+  fullName: Mauve.Rpc.RpcReconnectOptions.MaxDelay
+  nameWithType: RpcReconnectOptions.MaxDelay
+- uid: Mauve.Rpc.RpcReconnectOptions.MaxDelay*
+  name: MaxDelay
+  href: api/Mauve.Rpc.RpcReconnectOptions.html#Mauve_Rpc_RpcReconnectOptions_MaxDelay_
+  commentId: Overload:Mauve.Rpc.RpcReconnectOptions.MaxDelay
+  fullName: Mauve.Rpc.RpcReconnectOptions.MaxDelay
+  nameWithType: RpcReconnectOptions.MaxDelay
+- uid: Mauve.Rpc.RpcReconnectOptions.MaxRetries
+  name: MaxRetries
+  href: api/Mauve.Rpc.RpcReconnectOptions.html#Mauve_Rpc_RpcReconnectOptions_MaxRetries
+  commentId: P:Mauve.Rpc.RpcReconnectOptions.MaxRetries
+  fullName: Mauve.Rpc.RpcReconnectOptions.MaxRetries
+  nameWithType: RpcReconnectOptions.MaxRetries
+- uid: Mauve.Rpc.RpcReconnectOptions.MaxRetries*
+  name: MaxRetries
+  href: api/Mauve.Rpc.RpcReconnectOptions.html#Mauve_Rpc_RpcReconnectOptions_MaxRetries_
+  commentId: Overload:Mauve.Rpc.RpcReconnectOptions.MaxRetries
+  fullName: Mauve.Rpc.RpcReconnectOptions.MaxRetries
+  nameWithType: RpcReconnectOptions.MaxRetries
+- uid: Mauve.Rpc.RpcReconnectOptions.ResetAfter
+  name: ResetAfter
+  href: api/Mauve.Rpc.RpcReconnectOptions.html#Mauve_Rpc_RpcReconnectOptions_ResetAfter
+  commentId: P:Mauve.Rpc.RpcReconnectOptions.ResetAfter
+  fullName: Mauve.Rpc.RpcReconnectOptions.ResetAfter
+  nameWithType: RpcReconnectOptions.ResetAfter
+- uid: Mauve.Rpc.RpcReconnectOptions.ResetAfter*
+  name: ResetAfter
+  href: api/Mauve.Rpc.RpcReconnectOptions.html#Mauve_Rpc_RpcReconnectOptions_ResetAfter_
+  commentId: Overload:Mauve.Rpc.RpcReconnectOptions.ResetAfter
+  fullName: Mauve.Rpc.RpcReconnectOptions.ResetAfter
+  nameWithType: RpcReconnectOptions.ResetAfter
+- uid: Mauve.Rpc.RpcReconnectOptions.ToString
+  name: ToString()
+  href: api/Mauve.Rpc.RpcReconnectOptions.html#Mauve_Rpc_RpcReconnectOptions_ToString
+  commentId: M:Mauve.Rpc.RpcReconnectOptions.ToString
+  fullName: Mauve.Rpc.RpcReconnectOptions.ToString()
+  nameWithType: RpcReconnectOptions.ToString()
+- uid: Mauve.Rpc.RpcReconnectOptions.ToString*
+  name: ToString
+  href: api/Mauve.Rpc.RpcReconnectOptions.html#Mauve_Rpc_RpcReconnectOptions_ToString_
+  commentId: Overload:Mauve.Rpc.RpcReconnectOptions.ToString
+  fullName: Mauve.Rpc.RpcReconnectOptions.ToString
+  nameWithType: RpcReconnectOptions.ToString
+- uid: Mauve.Rpc.RpcReconnectOptions.op_Equality(Mauve.Rpc.RpcReconnectOptions,Mauve.Rpc.RpcReconnectOptions)
+  name: operator ==(RpcReconnectOptions?, RpcReconnectOptions?)
+  href: api/Mauve.Rpc.RpcReconnectOptions.html#Mauve_Rpc_RpcReconnectOptions_op_Equality_Mauve_Rpc_RpcReconnectOptions_Mauve_Rpc_RpcReconnectOptions_
+  commentId: M:Mauve.Rpc.RpcReconnectOptions.op_Equality(Mauve.Rpc.RpcReconnectOptions,Mauve.Rpc.RpcReconnectOptions)
+  name.vb: =(RpcReconnectOptions, RpcReconnectOptions)
+  fullName: Mauve.Rpc.RpcReconnectOptions.operator ==(Mauve.Rpc.RpcReconnectOptions?, Mauve.Rpc.RpcReconnectOptions?)
+  fullName.vb: Mauve.Rpc.RpcReconnectOptions.=(Mauve.Rpc.RpcReconnectOptions, Mauve.Rpc.RpcReconnectOptions)
+  nameWithType: RpcReconnectOptions.operator ==(RpcReconnectOptions?, RpcReconnectOptions?)
+  nameWithType.vb: RpcReconnectOptions.=(RpcReconnectOptions, RpcReconnectOptions)
+- uid: Mauve.Rpc.RpcReconnectOptions.op_Equality*
+  name: operator ==
+  href: api/Mauve.Rpc.RpcReconnectOptions.html#Mauve_Rpc_RpcReconnectOptions_op_Equality_
+  commentId: Overload:Mauve.Rpc.RpcReconnectOptions.op_Equality
+  name.vb: =
+  fullName: Mauve.Rpc.RpcReconnectOptions.operator ==
+  fullName.vb: Mauve.Rpc.RpcReconnectOptions.=
+  nameWithType: RpcReconnectOptions.operator ==
+  nameWithType.vb: RpcReconnectOptions.=
+- uid: Mauve.Rpc.RpcReconnectOptions.op_Inequality(Mauve.Rpc.RpcReconnectOptions,Mauve.Rpc.RpcReconnectOptions)
+  name: operator !=(RpcReconnectOptions?, RpcReconnectOptions?)
+  href: api/Mauve.Rpc.RpcReconnectOptions.html#Mauve_Rpc_RpcReconnectOptions_op_Inequality_Mauve_Rpc_RpcReconnectOptions_Mauve_Rpc_RpcReconnectOptions_
+  commentId: M:Mauve.Rpc.RpcReconnectOptions.op_Inequality(Mauve.Rpc.RpcReconnectOptions,Mauve.Rpc.RpcReconnectOptions)
+  name.vb: <>(RpcReconnectOptions, RpcReconnectOptions)
+  fullName: Mauve.Rpc.RpcReconnectOptions.operator !=(Mauve.Rpc.RpcReconnectOptions?, Mauve.Rpc.RpcReconnectOptions?)
+  fullName.vb: Mauve.Rpc.RpcReconnectOptions.<>(Mauve.Rpc.RpcReconnectOptions, Mauve.Rpc.RpcReconnectOptions)
+  nameWithType: RpcReconnectOptions.operator !=(RpcReconnectOptions?, RpcReconnectOptions?)
+  nameWithType.vb: RpcReconnectOptions.<>(RpcReconnectOptions, RpcReconnectOptions)
+- uid: Mauve.Rpc.RpcReconnectOptions.op_Inequality*
+  name: operator !=
+  href: api/Mauve.Rpc.RpcReconnectOptions.html#Mauve_Rpc_RpcReconnectOptions_op_Inequality_
+  commentId: Overload:Mauve.Rpc.RpcReconnectOptions.op_Inequality
+  name.vb: <>
+  fullName: Mauve.Rpc.RpcReconnectOptions.operator !=
+  fullName.vb: Mauve.Rpc.RpcReconnectOptions.<>
+  nameWithType: RpcReconnectOptions.operator !=
+  nameWithType.vb: RpcReconnectOptions.<>
 - uid: Mauve.Rpc.RpcRequestFlow
   name: RpcRequestFlow
   href: api/Mauve.Rpc.RpcRequestFlow.html
@@ -2966,78 +3362,6 @@ references:
   commentId: Overload:Mauve.Rpc.RpcRespondAsync.Invoke
   fullName: Mauve.Rpc.RpcRespondAsync.Invoke
   nameWithType: RpcRespondAsync.Invoke
-- uid: Mauve.Rpc.RpcServer
-  name: RpcServer
-  href: api/Mauve.Rpc.RpcServer.html
-  commentId: T:Mauve.Rpc.RpcServer
-  fullName: Mauve.Rpc.RpcServer
-  nameWithType: RpcServer
-- uid: Mauve.Rpc.RpcServer.#ctor(Mauve.Rpc.Transport.ITransportListener,Mauve.Rpc.RpcOptions,Mauve.Rpc.IArgumentSerializer)
-  name: RpcServer(ITransportListener, RpcOptions?, IArgumentSerializer?)
-  href: api/Mauve.Rpc.RpcServer.html#Mauve_Rpc_RpcServer__ctor_Mauve_Rpc_Transport_ITransportListener_Mauve_Rpc_RpcOptions_Mauve_Rpc_IArgumentSerializer_
-  commentId: M:Mauve.Rpc.RpcServer.#ctor(Mauve.Rpc.Transport.ITransportListener,Mauve.Rpc.RpcOptions,Mauve.Rpc.IArgumentSerializer)
-  name.vb: New(ITransportListener, RpcOptions, IArgumentSerializer)
-  fullName: Mauve.Rpc.RpcServer.RpcServer(Mauve.Rpc.Transport.ITransportListener, Mauve.Rpc.RpcOptions?, Mauve.Rpc.IArgumentSerializer?)
-  fullName.vb: Mauve.Rpc.RpcServer.New(Mauve.Rpc.Transport.ITransportListener, Mauve.Rpc.RpcOptions, Mauve.Rpc.IArgumentSerializer)
-  nameWithType: RpcServer.RpcServer(ITransportListener, RpcOptions?, IArgumentSerializer?)
-  nameWithType.vb: RpcServer.New(ITransportListener, RpcOptions, IArgumentSerializer)
-- uid: Mauve.Rpc.RpcServer.#ctor*
-  name: RpcServer
-  href: api/Mauve.Rpc.RpcServer.html#Mauve_Rpc_RpcServer__ctor_
-  commentId: Overload:Mauve.Rpc.RpcServer.#ctor
-  name.vb: New
-  fullName: Mauve.Rpc.RpcServer.RpcServer
-  fullName.vb: Mauve.Rpc.RpcServer.New
-  nameWithType: RpcServer.RpcServer
-  nameWithType.vb: RpcServer.New
-- uid: Mauve.Rpc.RpcServer.DisposeAsync
-  name: DisposeAsync()
-  href: api/Mauve.Rpc.RpcServer.html#Mauve_Rpc_RpcServer_DisposeAsync
-  commentId: M:Mauve.Rpc.RpcServer.DisposeAsync
-  fullName: Mauve.Rpc.RpcServer.DisposeAsync()
-  nameWithType: RpcServer.DisposeAsync()
-- uid: Mauve.Rpc.RpcServer.DisposeAsync*
-  name: DisposeAsync
-  href: api/Mauve.Rpc.RpcServer.html#Mauve_Rpc_RpcServer_DisposeAsync_
-  commentId: Overload:Mauve.Rpc.RpcServer.DisposeAsync
-  fullName: Mauve.Rpc.RpcServer.DisposeAsync
-  nameWithType: RpcServer.DisposeAsync
-- uid: Mauve.Rpc.RpcServer.OnError
-  name: OnError
-  href: api/Mauve.Rpc.RpcServer.html#Mauve_Rpc_RpcServer_OnError
-  commentId: P:Mauve.Rpc.RpcServer.OnError
-  fullName: Mauve.Rpc.RpcServer.OnError
-  nameWithType: RpcServer.OnError
-- uid: Mauve.Rpc.RpcServer.OnError*
-  name: OnError
-  href: api/Mauve.Rpc.RpcServer.html#Mauve_Rpc_RpcServer_OnError_
-  commentId: Overload:Mauve.Rpc.RpcServer.OnError
-  fullName: Mauve.Rpc.RpcServer.OnError
-  nameWithType: RpcServer.OnError
-- uid: Mauve.Rpc.RpcServer.OnSessionAsync
-  name: OnSessionAsync
-  href: api/Mauve.Rpc.RpcServer.html#Mauve_Rpc_RpcServer_OnSessionAsync
-  commentId: P:Mauve.Rpc.RpcServer.OnSessionAsync
-  fullName: Mauve.Rpc.RpcServer.OnSessionAsync
-  nameWithType: RpcServer.OnSessionAsync
-- uid: Mauve.Rpc.RpcServer.OnSessionAsync*
-  name: OnSessionAsync
-  href: api/Mauve.Rpc.RpcServer.html#Mauve_Rpc_RpcServer_OnSessionAsync_
-  commentId: Overload:Mauve.Rpc.RpcServer.OnSessionAsync
-  fullName: Mauve.Rpc.RpcServer.OnSessionAsync
-  nameWithType: RpcServer.OnSessionAsync
-- uid: Mauve.Rpc.RpcServer.RunAsync(System.Threading.CancellationToken)
-  name: RunAsync(CancellationToken)
-  href: api/Mauve.Rpc.RpcServer.html#Mauve_Rpc_RpcServer_RunAsync_System_Threading_CancellationToken_
-  commentId: M:Mauve.Rpc.RpcServer.RunAsync(System.Threading.CancellationToken)
-  fullName: Mauve.Rpc.RpcServer.RunAsync(System.Threading.CancellationToken)
-  nameWithType: RpcServer.RunAsync(CancellationToken)
-- uid: Mauve.Rpc.RpcServer.RunAsync*
-  name: RunAsync
-  href: api/Mauve.Rpc.RpcServer.html#Mauve_Rpc_RpcServer_RunAsync_
-  commentId: Overload:Mauve.Rpc.RpcServer.RunAsync
-  fullName: Mauve.Rpc.RpcServer.RunAsync
-  nameWithType: RpcServer.RunAsync
 - uid: Mauve.Rpc.RpcSession
   name: RpcSession
   href: api/Mauve.Rpc.RpcSession.html
@@ -3074,6 +3398,12 @@ references:
   commentId: Overload:Mauve.Rpc.RpcSession.Completion
   fullName: Mauve.Rpc.RpcSession.Completion
   nameWithType: RpcSession.Completion
+- uid: Mauve.Rpc.RpcSession.Disconnected
+  name: Disconnected
+  href: api/Mauve.Rpc.RpcSession.html#Mauve_Rpc_RpcSession_Disconnected
+  commentId: E:Mauve.Rpc.RpcSession.Disconnected
+  fullName: Mauve.Rpc.RpcSession.Disconnected
+  nameWithType: RpcSession.Disconnected
 - uid: Mauve.Rpc.RpcSession.DisposeAsync
   name: DisposeAsync()
   href: api/Mauve.Rpc.RpcSession.html#Mauve_Rpc_RpcSession_DisposeAsync
@@ -3086,6 +3416,18 @@ references:
   commentId: Overload:Mauve.Rpc.RpcSession.DisposeAsync
   fullName: Mauve.Rpc.RpcSession.DisposeAsync
   nameWithType: RpcSession.DisposeAsync
+- uid: Mauve.Rpc.RpcSession.FirstReady
+  name: FirstReady
+  href: api/Mauve.Rpc.RpcSession.html#Mauve_Rpc_RpcSession_FirstReady
+  commentId: P:Mauve.Rpc.RpcSession.FirstReady
+  fullName: Mauve.Rpc.RpcSession.FirstReady
+  nameWithType: RpcSession.FirstReady
+- uid: Mauve.Rpc.RpcSession.FirstReady*
+  name: FirstReady
+  href: api/Mauve.Rpc.RpcSession.html#Mauve_Rpc_RpcSession_FirstReady_
+  commentId: Overload:Mauve.Rpc.RpcSession.FirstReady
+  fullName: Mauve.Rpc.RpcSession.FirstReady
+  nameWithType: RpcSession.FirstReady
 - uid: Mauve.Rpc.RpcSession.OnCancelAsync
   name: OnCancelAsync
   href: api/Mauve.Rpc.RpcSession.html#Mauve_Rpc_RpcSession_OnCancelAsync
@@ -3164,6 +3506,18 @@ references:
   fullName.vb: Mauve.Rpc.RpcSession.Request(Of T)(String, String, String, System.Collections.Generic.IReadOnlyList(Of System.Collections.Generic.KeyValuePair(Of String, String)), T, System.Collections.Generic.List(Of Mauve.Rpc.Protocol.Payload), System.Threading.CancellationToken)
   nameWithType: RpcSession.Request<T>(string, string, string, IReadOnlyList<KeyValuePair<string, string>>, T?, List<Payload>, CancellationToken)
   nameWithType.vb: RpcSession.Request(Of T)(String, String, String, IReadOnlyList(Of KeyValuePair(Of String, String)), T, List(Of Payload), CancellationToken)
+- uid: Mauve.Rpc.RpcSession.Start
+  name: Start()
+  href: api/Mauve.Rpc.RpcSession.html#Mauve_Rpc_RpcSession_Start
+  commentId: M:Mauve.Rpc.RpcSession.Start
+  fullName: Mauve.Rpc.RpcSession.Start()
+  nameWithType: RpcSession.Start()
+- uid: Mauve.Rpc.RpcSession.Start*
+  name: Start
+  href: api/Mauve.Rpc.RpcSession.html#Mauve_Rpc_RpcSession_Start_
+  commentId: Overload:Mauve.Rpc.RpcSession.Start
+  fullName: Mauve.Rpc.RpcSession.Start
+  nameWithType: RpcSession.Start
 - uid: Mauve.Rpc.RpcSession.StartRequestAsync(System.String,System.String,System.String,System.Collections.Generic.IReadOnlyList{System.Collections.Generic.KeyValuePair{System.String,System.String}},System.ReadOnlyMemory{System.Byte},System.Collections.Generic.List{Mauve.Rpc.Protocol.Payload},System.Func{Mauve.Rpc.Protocol.Message,System.Threading.CancellationToken,System.Threading.Tasks.Task},Mauve.Rpc.RpcNotificationOverflowPolicy,System.Threading.CancellationToken)
   name: StartRequestAsync(string, string, string, IReadOnlyList<KeyValuePair<string, string>>, ReadOnlyMemory<byte>, List<Payload>, Func<Message, CancellationToken, Task>?, RpcNotificationOverflowPolicy, CancellationToken)
   href: api/Mauve.Rpc.RpcSession.html#Mauve_Rpc_RpcSession_StartRequestAsync_System_String_System_String_System_String_System_Collections_Generic_IReadOnlyList_System_Collections_Generic_KeyValuePair_System_String_System_String___System_ReadOnlyMemory_System_Byte__System_Collections_Generic_List_Mauve_Rpc_Protocol_Payload__System_Func_Mauve_Rpc_Protocol_Message_System_Threading_CancellationToken_System_Threading_Tasks_Task__Mauve_Rpc_RpcNotificationOverflowPolicy_System_Threading_CancellationToken_
@@ -3179,6 +3533,348 @@ references:
   commentId: Overload:Mauve.Rpc.RpcSession.StartRequestAsync
   fullName: Mauve.Rpc.RpcSession.StartRequestAsync
   nameWithType: RpcSession.StartRequestAsync
+- uid: Mauve.Rpc.RpcSession.State
+  name: State
+  href: api/Mauve.Rpc.RpcSession.html#Mauve_Rpc_RpcSession_State
+  commentId: P:Mauve.Rpc.RpcSession.State
+  fullName: Mauve.Rpc.RpcSession.State
+  nameWithType: RpcSession.State
+- uid: Mauve.Rpc.RpcSession.State*
+  name: State
+  href: api/Mauve.Rpc.RpcSession.html#Mauve_Rpc_RpcSession_State_
+  commentId: Overload:Mauve.Rpc.RpcSession.State
+  fullName: Mauve.Rpc.RpcSession.State
+  nameWithType: RpcSession.State
+- uid: Mauve.Rpc.RpcSessionFactory
+  name: RpcSessionFactory
+  href: api/Mauve.Rpc.RpcSessionFactory.html
+  commentId: T:Mauve.Rpc.RpcSessionFactory
+  fullName: Mauve.Rpc.RpcSessionFactory
+  nameWithType: RpcSessionFactory
+- uid: Mauve.Rpc.RpcSessionFactory.#ctor(Mauve.Rpc.Transport.ITransportFactory[])
+  name: RpcSessionFactory(params ITransportFactory[])
+  href: api/Mauve.Rpc.RpcSessionFactory.html#Mauve_Rpc_RpcSessionFactory__ctor_Mauve_Rpc_Transport_ITransportFactory___
+  commentId: M:Mauve.Rpc.RpcSessionFactory.#ctor(Mauve.Rpc.Transport.ITransportFactory[])
+  name.vb: New(ParamArray ITransportFactory())
+  fullName: Mauve.Rpc.RpcSessionFactory.RpcSessionFactory(params Mauve.Rpc.Transport.ITransportFactory[])
+  fullName.vb: Mauve.Rpc.RpcSessionFactory.New(ParamArray Mauve.Rpc.Transport.ITransportFactory())
+  nameWithType: RpcSessionFactory.RpcSessionFactory(params ITransportFactory[])
+  nameWithType.vb: RpcSessionFactory.New(ParamArray ITransportFactory())
+- uid: Mauve.Rpc.RpcSessionFactory.#ctor*
+  name: RpcSessionFactory
+  href: api/Mauve.Rpc.RpcSessionFactory.html#Mauve_Rpc_RpcSessionFactory__ctor_
+  commentId: Overload:Mauve.Rpc.RpcSessionFactory.#ctor
+  name.vb: New
+  fullName: Mauve.Rpc.RpcSessionFactory.RpcSessionFactory
+  fullName.vb: Mauve.Rpc.RpcSessionFactory.New
+  nameWithType: RpcSessionFactory.RpcSessionFactory
+  nameWithType.vb: RpcSessionFactory.New
+- uid: Mauve.Rpc.RpcSessionFactory.ConfigureSession
+  name: ConfigureSession
+  href: api/Mauve.Rpc.RpcSessionFactory.html#Mauve_Rpc_RpcSessionFactory_ConfigureSession
+  commentId: P:Mauve.Rpc.RpcSessionFactory.ConfigureSession
+  fullName: Mauve.Rpc.RpcSessionFactory.ConfigureSession
+  nameWithType: RpcSessionFactory.ConfigureSession
+- uid: Mauve.Rpc.RpcSessionFactory.ConfigureSession*
+  name: ConfigureSession
+  href: api/Mauve.Rpc.RpcSessionFactory.html#Mauve_Rpc_RpcSessionFactory_ConfigureSession_
+  commentId: Overload:Mauve.Rpc.RpcSessionFactory.ConfigureSession
+  fullName: Mauve.Rpc.RpcSessionFactory.ConfigureSession
+  nameWithType: RpcSessionFactory.ConfigureSession
+- uid: Mauve.Rpc.RpcSessionFactory.ConnectAsync(Mauve.Rpc.RpcConnector,System.Threading.CancellationToken)
+  name: ConnectAsync(RpcConnector, CancellationToken)
+  href: api/Mauve.Rpc.RpcSessionFactory.html#Mauve_Rpc_RpcSessionFactory_ConnectAsync_Mauve_Rpc_RpcConnector_System_Threading_CancellationToken_
+  commentId: M:Mauve.Rpc.RpcSessionFactory.ConnectAsync(Mauve.Rpc.RpcConnector,System.Threading.CancellationToken)
+  fullName: Mauve.Rpc.RpcSessionFactory.ConnectAsync(Mauve.Rpc.RpcConnector, System.Threading.CancellationToken)
+  nameWithType: RpcSessionFactory.ConnectAsync(RpcConnector, CancellationToken)
+- uid: Mauve.Rpc.RpcSessionFactory.ConnectAsync(Mauve.Rpc.Transport.ITransportConnection,System.Threading.CancellationToken)
+  name: ConnectAsync(ITransportConnection, CancellationToken)
+  href: api/Mauve.Rpc.RpcSessionFactory.html#Mauve_Rpc_RpcSessionFactory_ConnectAsync_Mauve_Rpc_Transport_ITransportConnection_System_Threading_CancellationToken_
+  commentId: M:Mauve.Rpc.RpcSessionFactory.ConnectAsync(Mauve.Rpc.Transport.ITransportConnection,System.Threading.CancellationToken)
+  fullName: Mauve.Rpc.RpcSessionFactory.ConnectAsync(Mauve.Rpc.Transport.ITransportConnection, System.Threading.CancellationToken)
+  nameWithType: RpcSessionFactory.ConnectAsync(ITransportConnection, CancellationToken)
+- uid: Mauve.Rpc.RpcSessionFactory.ConnectAsync(System.Uri,System.Threading.CancellationToken)
+  name: ConnectAsync(Uri, CancellationToken)
+  href: api/Mauve.Rpc.RpcSessionFactory.html#Mauve_Rpc_RpcSessionFactory_ConnectAsync_System_Uri_System_Threading_CancellationToken_
+  commentId: M:Mauve.Rpc.RpcSessionFactory.ConnectAsync(System.Uri,System.Threading.CancellationToken)
+  fullName: Mauve.Rpc.RpcSessionFactory.ConnectAsync(System.Uri, System.Threading.CancellationToken)
+  nameWithType: RpcSessionFactory.ConnectAsync(Uri, CancellationToken)
+- uid: Mauve.Rpc.RpcSessionFactory.ConnectAsync*
+  name: ConnectAsync
+  href: api/Mauve.Rpc.RpcSessionFactory.html#Mauve_Rpc_RpcSessionFactory_ConnectAsync_
+  commentId: Overload:Mauve.Rpc.RpcSessionFactory.ConnectAsync
+  fullName: Mauve.Rpc.RpcSessionFactory.ConnectAsync
+  nameWithType: RpcSessionFactory.ConnectAsync
+- uid: Mauve.Rpc.RpcSessionFactory.CreateSession(Mauve.Rpc.RpcConnector)
+  name: CreateSession(RpcConnector)
+  href: api/Mauve.Rpc.RpcSessionFactory.html#Mauve_Rpc_RpcSessionFactory_CreateSession_Mauve_Rpc_RpcConnector_
+  commentId: M:Mauve.Rpc.RpcSessionFactory.CreateSession(Mauve.Rpc.RpcConnector)
+  fullName: Mauve.Rpc.RpcSessionFactory.CreateSession(Mauve.Rpc.RpcConnector)
+  nameWithType: RpcSessionFactory.CreateSession(RpcConnector)
+- uid: Mauve.Rpc.RpcSessionFactory.CreateSession(Mauve.Rpc.Transport.ITransportConnection)
+  name: CreateSession(ITransportConnection)
+  href: api/Mauve.Rpc.RpcSessionFactory.html#Mauve_Rpc_RpcSessionFactory_CreateSession_Mauve_Rpc_Transport_ITransportConnection_
+  commentId: M:Mauve.Rpc.RpcSessionFactory.CreateSession(Mauve.Rpc.Transport.ITransportConnection)
+  fullName: Mauve.Rpc.RpcSessionFactory.CreateSession(Mauve.Rpc.Transport.ITransportConnection)
+  nameWithType: RpcSessionFactory.CreateSession(ITransportConnection)
+- uid: Mauve.Rpc.RpcSessionFactory.CreateSession(System.Uri)
+  name: CreateSession(Uri)
+  href: api/Mauve.Rpc.RpcSessionFactory.html#Mauve_Rpc_RpcSessionFactory_CreateSession_System_Uri_
+  commentId: M:Mauve.Rpc.RpcSessionFactory.CreateSession(System.Uri)
+  fullName: Mauve.Rpc.RpcSessionFactory.CreateSession(System.Uri)
+  nameWithType: RpcSessionFactory.CreateSession(Uri)
+- uid: Mauve.Rpc.RpcSessionFactory.CreateSession*
+  name: CreateSession
+  href: api/Mauve.Rpc.RpcSessionFactory.html#Mauve_Rpc_RpcSessionFactory_CreateSession_
+  commentId: Overload:Mauve.Rpc.RpcSessionFactory.CreateSession
+  fullName: Mauve.Rpc.RpcSessionFactory.CreateSession
+  nameWithType: RpcSessionFactory.CreateSession
+- uid: Mauve.Rpc.RpcSessionFactory.Listen(Mauve.Rpc.Transport.ITransportListener)
+  name: Listen(ITransportListener)
+  href: api/Mauve.Rpc.RpcSessionFactory.html#Mauve_Rpc_RpcSessionFactory_Listen_Mauve_Rpc_Transport_ITransportListener_
+  commentId: M:Mauve.Rpc.RpcSessionFactory.Listen(Mauve.Rpc.Transport.ITransportListener)
+  fullName: Mauve.Rpc.RpcSessionFactory.Listen(Mauve.Rpc.Transport.ITransportListener)
+  nameWithType: RpcSessionFactory.Listen(ITransportListener)
+- uid: Mauve.Rpc.RpcSessionFactory.Listen(System.Uri)
+  name: Listen(Uri)
+  href: api/Mauve.Rpc.RpcSessionFactory.html#Mauve_Rpc_RpcSessionFactory_Listen_System_Uri_
+  commentId: M:Mauve.Rpc.RpcSessionFactory.Listen(System.Uri)
+  fullName: Mauve.Rpc.RpcSessionFactory.Listen(System.Uri)
+  nameWithType: RpcSessionFactory.Listen(Uri)
+- uid: Mauve.Rpc.RpcSessionFactory.Listen*
+  name: Listen
+  href: api/Mauve.Rpc.RpcSessionFactory.html#Mauve_Rpc_RpcSessionFactory_Listen_
+  commentId: Overload:Mauve.Rpc.RpcSessionFactory.Listen
+  fullName: Mauve.Rpc.RpcSessionFactory.Listen
+  nameWithType: RpcSessionFactory.Listen
+- uid: Mauve.Rpc.RpcSessionFactory.OnConnectedAsync
+  name: OnConnectedAsync
+  href: api/Mauve.Rpc.RpcSessionFactory.html#Mauve_Rpc_RpcSessionFactory_OnConnectedAsync
+  commentId: P:Mauve.Rpc.RpcSessionFactory.OnConnectedAsync
+  fullName: Mauve.Rpc.RpcSessionFactory.OnConnectedAsync
+  nameWithType: RpcSessionFactory.OnConnectedAsync
+- uid: Mauve.Rpc.RpcSessionFactory.OnConnectedAsync*
+  name: OnConnectedAsync
+  href: api/Mauve.Rpc.RpcSessionFactory.html#Mauve_Rpc_RpcSessionFactory_OnConnectedAsync_
+  commentId: Overload:Mauve.Rpc.RpcSessionFactory.OnConnectedAsync
+  fullName: Mauve.Rpc.RpcSessionFactory.OnConnectedAsync
+  nameWithType: RpcSessionFactory.OnConnectedAsync
+- uid: Mauve.Rpc.RpcSessionFactory.OnError
+  name: OnError
+  href: api/Mauve.Rpc.RpcSessionFactory.html#Mauve_Rpc_RpcSessionFactory_OnError
+  commentId: P:Mauve.Rpc.RpcSessionFactory.OnError
+  fullName: Mauve.Rpc.RpcSessionFactory.OnError
+  nameWithType: RpcSessionFactory.OnError
+- uid: Mauve.Rpc.RpcSessionFactory.OnError*
+  name: OnError
+  href: api/Mauve.Rpc.RpcSessionFactory.html#Mauve_Rpc_RpcSessionFactory_OnError_
+  commentId: Overload:Mauve.Rpc.RpcSessionFactory.OnError
+  fullName: Mauve.Rpc.RpcSessionFactory.OnError
+  nameWithType: RpcSessionFactory.OnError
+- uid: Mauve.Rpc.RpcSessionFactory.Options
+  name: Options
+  href: api/Mauve.Rpc.RpcSessionFactory.html#Mauve_Rpc_RpcSessionFactory_Options
+  commentId: P:Mauve.Rpc.RpcSessionFactory.Options
+  fullName: Mauve.Rpc.RpcSessionFactory.Options
+  nameWithType: RpcSessionFactory.Options
+- uid: Mauve.Rpc.RpcSessionFactory.Options*
+  name: Options
+  href: api/Mauve.Rpc.RpcSessionFactory.html#Mauve_Rpc_RpcSessionFactory_Options_
+  commentId: Overload:Mauve.Rpc.RpcSessionFactory.Options
+  fullName: Mauve.Rpc.RpcSessionFactory.Options
+  nameWithType: RpcSessionFactory.Options
+- uid: Mauve.Rpc.RpcSessionFactory.Reconnect
+  name: Reconnect
+  href: api/Mauve.Rpc.RpcSessionFactory.html#Mauve_Rpc_RpcSessionFactory_Reconnect
+  commentId: P:Mauve.Rpc.RpcSessionFactory.Reconnect
+  fullName: Mauve.Rpc.RpcSessionFactory.Reconnect
+  nameWithType: RpcSessionFactory.Reconnect
+- uid: Mauve.Rpc.RpcSessionFactory.Reconnect*
+  name: Reconnect
+  href: api/Mauve.Rpc.RpcSessionFactory.html#Mauve_Rpc_RpcSessionFactory_Reconnect_
+  commentId: Overload:Mauve.Rpc.RpcSessionFactory.Reconnect
+  fullName: Mauve.Rpc.RpcSessionFactory.Reconnect
+  nameWithType: RpcSessionFactory.Reconnect
+- uid: Mauve.Rpc.RpcSessionFactory.Serializer
+  name: Serializer
+  href: api/Mauve.Rpc.RpcSessionFactory.html#Mauve_Rpc_RpcSessionFactory_Serializer
+  commentId: P:Mauve.Rpc.RpcSessionFactory.Serializer
+  fullName: Mauve.Rpc.RpcSessionFactory.Serializer
+  nameWithType: RpcSessionFactory.Serializer
+- uid: Mauve.Rpc.RpcSessionFactory.Serializer*
+  name: Serializer
+  href: api/Mauve.Rpc.RpcSessionFactory.html#Mauve_Rpc_RpcSessionFactory_Serializer_
+  commentId: Overload:Mauve.Rpc.RpcSessionFactory.Serializer
+  fullName: Mauve.Rpc.RpcSessionFactory.Serializer
+  nameWithType: RpcSessionFactory.Serializer
+- uid: Mauve.Rpc.RpcSessionFactory.TimeProvider
+  name: TimeProvider
+  href: api/Mauve.Rpc.RpcSessionFactory.html#Mauve_Rpc_RpcSessionFactory_TimeProvider
+  commentId: P:Mauve.Rpc.RpcSessionFactory.TimeProvider
+  fullName: Mauve.Rpc.RpcSessionFactory.TimeProvider
+  nameWithType: RpcSessionFactory.TimeProvider
+- uid: Mauve.Rpc.RpcSessionFactory.TimeProvider*
+  name: TimeProvider
+  href: api/Mauve.Rpc.RpcSessionFactory.html#Mauve_Rpc_RpcSessionFactory_TimeProvider_
+  commentId: Overload:Mauve.Rpc.RpcSessionFactory.TimeProvider
+  fullName: Mauve.Rpc.RpcSessionFactory.TimeProvider
+  nameWithType: RpcSessionFactory.TimeProvider
+- uid: Mauve.Rpc.RpcSessionListener
+  name: RpcSessionListener
+  href: api/Mauve.Rpc.RpcSessionListener.html
+  commentId: T:Mauve.Rpc.RpcSessionListener
+  fullName: Mauve.Rpc.RpcSessionListener
+  nameWithType: RpcSessionListener
+- uid: Mauve.Rpc.RpcSessionListener.#ctor(Mauve.Rpc.Transport.ITransportListener,Mauve.Rpc.RpcOptions,Mauve.Rpc.IArgumentSerializer)
+  name: RpcSessionListener(ITransportListener, RpcOptions?, IArgumentSerializer?)
+  href: api/Mauve.Rpc.RpcSessionListener.html#Mauve_Rpc_RpcSessionListener__ctor_Mauve_Rpc_Transport_ITransportListener_Mauve_Rpc_RpcOptions_Mauve_Rpc_IArgumentSerializer_
+  commentId: M:Mauve.Rpc.RpcSessionListener.#ctor(Mauve.Rpc.Transport.ITransportListener,Mauve.Rpc.RpcOptions,Mauve.Rpc.IArgumentSerializer)
+  name.vb: New(ITransportListener, RpcOptions, IArgumentSerializer)
+  fullName: Mauve.Rpc.RpcSessionListener.RpcSessionListener(Mauve.Rpc.Transport.ITransportListener, Mauve.Rpc.RpcOptions?, Mauve.Rpc.IArgumentSerializer?)
+  fullName.vb: Mauve.Rpc.RpcSessionListener.New(Mauve.Rpc.Transport.ITransportListener, Mauve.Rpc.RpcOptions, Mauve.Rpc.IArgumentSerializer)
+  nameWithType: RpcSessionListener.RpcSessionListener(ITransportListener, RpcOptions?, IArgumentSerializer?)
+  nameWithType.vb: RpcSessionListener.New(ITransportListener, RpcOptions, IArgumentSerializer)
+- uid: Mauve.Rpc.RpcSessionListener.#ctor*
+  name: RpcSessionListener
+  href: api/Mauve.Rpc.RpcSessionListener.html#Mauve_Rpc_RpcSessionListener__ctor_
+  commentId: Overload:Mauve.Rpc.RpcSessionListener.#ctor
+  name.vb: New
+  fullName: Mauve.Rpc.RpcSessionListener.RpcSessionListener
+  fullName.vb: Mauve.Rpc.RpcSessionListener.New
+  nameWithType: RpcSessionListener.RpcSessionListener
+  nameWithType.vb: RpcSessionListener.New
+- uid: Mauve.Rpc.RpcSessionListener.Completion
+  name: Completion
+  href: api/Mauve.Rpc.RpcSessionListener.html#Mauve_Rpc_RpcSessionListener_Completion
+  commentId: P:Mauve.Rpc.RpcSessionListener.Completion
+  fullName: Mauve.Rpc.RpcSessionListener.Completion
+  nameWithType: RpcSessionListener.Completion
+- uid: Mauve.Rpc.RpcSessionListener.Completion*
+  name: Completion
+  href: api/Mauve.Rpc.RpcSessionListener.html#Mauve_Rpc_RpcSessionListener_Completion_
+  commentId: Overload:Mauve.Rpc.RpcSessionListener.Completion
+  fullName: Mauve.Rpc.RpcSessionListener.Completion
+  nameWithType: RpcSessionListener.Completion
+- uid: Mauve.Rpc.RpcSessionListener.ConfigureSession
+  name: ConfigureSession
+  href: api/Mauve.Rpc.RpcSessionListener.html#Mauve_Rpc_RpcSessionListener_ConfigureSession
+  commentId: P:Mauve.Rpc.RpcSessionListener.ConfigureSession
+  fullName: Mauve.Rpc.RpcSessionListener.ConfigureSession
+  nameWithType: RpcSessionListener.ConfigureSession
+- uid: Mauve.Rpc.RpcSessionListener.ConfigureSession*
+  name: ConfigureSession
+  href: api/Mauve.Rpc.RpcSessionListener.html#Mauve_Rpc_RpcSessionListener_ConfigureSession_
+  commentId: Overload:Mauve.Rpc.RpcSessionListener.ConfigureSession
+  fullName: Mauve.Rpc.RpcSessionListener.ConfigureSession
+  nameWithType: RpcSessionListener.ConfigureSession
+- uid: Mauve.Rpc.RpcSessionListener.DisposeAsync
+  name: DisposeAsync()
+  href: api/Mauve.Rpc.RpcSessionListener.html#Mauve_Rpc_RpcSessionListener_DisposeAsync
+  commentId: M:Mauve.Rpc.RpcSessionListener.DisposeAsync
+  fullName: Mauve.Rpc.RpcSessionListener.DisposeAsync()
+  nameWithType: RpcSessionListener.DisposeAsync()
+- uid: Mauve.Rpc.RpcSessionListener.DisposeAsync*
+  name: DisposeAsync
+  href: api/Mauve.Rpc.RpcSessionListener.html#Mauve_Rpc_RpcSessionListener_DisposeAsync_
+  commentId: Overload:Mauve.Rpc.RpcSessionListener.DisposeAsync
+  fullName: Mauve.Rpc.RpcSessionListener.DisposeAsync
+  nameWithType: RpcSessionListener.DisposeAsync
+- uid: Mauve.Rpc.RpcSessionListener.Endpoint
+  name: Endpoint
+  href: api/Mauve.Rpc.RpcSessionListener.html#Mauve_Rpc_RpcSessionListener_Endpoint
+  commentId: P:Mauve.Rpc.RpcSessionListener.Endpoint
+  fullName: Mauve.Rpc.RpcSessionListener.Endpoint
+  nameWithType: RpcSessionListener.Endpoint
+- uid: Mauve.Rpc.RpcSessionListener.Endpoint*
+  name: Endpoint
+  href: api/Mauve.Rpc.RpcSessionListener.html#Mauve_Rpc_RpcSessionListener_Endpoint_
+  commentId: Overload:Mauve.Rpc.RpcSessionListener.Endpoint
+  fullName: Mauve.Rpc.RpcSessionListener.Endpoint
+  nameWithType: RpcSessionListener.Endpoint
+- uid: Mauve.Rpc.RpcSessionListener.OnError
+  name: OnError
+  href: api/Mauve.Rpc.RpcSessionListener.html#Mauve_Rpc_RpcSessionListener_OnError
+  commentId: P:Mauve.Rpc.RpcSessionListener.OnError
+  fullName: Mauve.Rpc.RpcSessionListener.OnError
+  nameWithType: RpcSessionListener.OnError
+- uid: Mauve.Rpc.RpcSessionListener.OnError*
+  name: OnError
+  href: api/Mauve.Rpc.RpcSessionListener.html#Mauve_Rpc_RpcSessionListener_OnError_
+  commentId: Overload:Mauve.Rpc.RpcSessionListener.OnError
+  fullName: Mauve.Rpc.RpcSessionListener.OnError
+  nameWithType: RpcSessionListener.OnError
+- uid: Mauve.Rpc.RpcSessionListener.OnSessionAsync
+  name: OnSessionAsync
+  href: api/Mauve.Rpc.RpcSessionListener.html#Mauve_Rpc_RpcSessionListener_OnSessionAsync
+  commentId: P:Mauve.Rpc.RpcSessionListener.OnSessionAsync
+  fullName: Mauve.Rpc.RpcSessionListener.OnSessionAsync
+  nameWithType: RpcSessionListener.OnSessionAsync
+- uid: Mauve.Rpc.RpcSessionListener.OnSessionAsync*
+  name: OnSessionAsync
+  href: api/Mauve.Rpc.RpcSessionListener.html#Mauve_Rpc_RpcSessionListener_OnSessionAsync_
+  commentId: Overload:Mauve.Rpc.RpcSessionListener.OnSessionAsync
+  fullName: Mauve.Rpc.RpcSessionListener.OnSessionAsync
+  nameWithType: RpcSessionListener.OnSessionAsync
+- uid: Mauve.Rpc.RpcSessionListener.RunAsync(System.Threading.CancellationToken)
+  name: RunAsync(CancellationToken)
+  href: api/Mauve.Rpc.RpcSessionListener.html#Mauve_Rpc_RpcSessionListener_RunAsync_System_Threading_CancellationToken_
+  commentId: M:Mauve.Rpc.RpcSessionListener.RunAsync(System.Threading.CancellationToken)
+  fullName: Mauve.Rpc.RpcSessionListener.RunAsync(System.Threading.CancellationToken)
+  nameWithType: RpcSessionListener.RunAsync(CancellationToken)
+- uid: Mauve.Rpc.RpcSessionListener.RunAsync*
+  name: RunAsync
+  href: api/Mauve.Rpc.RpcSessionListener.html#Mauve_Rpc_RpcSessionListener_RunAsync_
+  commentId: Overload:Mauve.Rpc.RpcSessionListener.RunAsync
+  fullName: Mauve.Rpc.RpcSessionListener.RunAsync
+  nameWithType: RpcSessionListener.RunAsync
+- uid: Mauve.Rpc.RpcSessionState
+  name: RpcSessionState
+  href: api/Mauve.Rpc.RpcSessionState.html
+  commentId: T:Mauve.Rpc.RpcSessionState
+  fullName: Mauve.Rpc.RpcSessionState
+  nameWithType: RpcSessionState
+- uid: Mauve.Rpc.RpcSessionState.Closed
+  name: Closed
+  href: api/Mauve.Rpc.RpcSessionState.html#Mauve_Rpc_RpcSessionState_Closed
+  commentId: F:Mauve.Rpc.RpcSessionState.Closed
+  fullName: Mauve.Rpc.RpcSessionState.Closed
+  nameWithType: RpcSessionState.Closed
+- uid: Mauve.Rpc.RpcSessionState.Connecting
+  name: Connecting
+  href: api/Mauve.Rpc.RpcSessionState.html#Mauve_Rpc_RpcSessionState_Connecting
+  commentId: F:Mauve.Rpc.RpcSessionState.Connecting
+  fullName: Mauve.Rpc.RpcSessionState.Connecting
+  nameWithType: RpcSessionState.Connecting
+- uid: Mauve.Rpc.RpcSessionState.Created
+  name: Created
+  href: api/Mauve.Rpc.RpcSessionState.html#Mauve_Rpc_RpcSessionState_Created
+  commentId: F:Mauve.Rpc.RpcSessionState.Created
+  fullName: Mauve.Rpc.RpcSessionState.Created
+  nameWithType: RpcSessionState.Created
+- uid: Mauve.Rpc.RpcSessionState.Faulted
+  name: Faulted
+  href: api/Mauve.Rpc.RpcSessionState.html#Mauve_Rpc_RpcSessionState_Faulted
+  commentId: F:Mauve.Rpc.RpcSessionState.Faulted
+  fullName: Mauve.Rpc.RpcSessionState.Faulted
+  nameWithType: RpcSessionState.Faulted
+- uid: Mauve.Rpc.RpcSessionState.Initializing
+  name: Initializing
+  href: api/Mauve.Rpc.RpcSessionState.html#Mauve_Rpc_RpcSessionState_Initializing
+  commentId: F:Mauve.Rpc.RpcSessionState.Initializing
+  fullName: Mauve.Rpc.RpcSessionState.Initializing
+  nameWithType: RpcSessionState.Initializing
+- uid: Mauve.Rpc.RpcSessionState.Ready
+  name: Ready
+  href: api/Mauve.Rpc.RpcSessionState.html#Mauve_Rpc_RpcSessionState_Ready
+  commentId: F:Mauve.Rpc.RpcSessionState.Ready
+  fullName: Mauve.Rpc.RpcSessionState.Ready
+  nameWithType: RpcSessionState.Ready
+- uid: Mauve.Rpc.RpcSessionState.Reconnecting
+  name: Reconnecting
+  href: api/Mauve.Rpc.RpcSessionState.html#Mauve_Rpc_RpcSessionState_Reconnecting
+  commentId: F:Mauve.Rpc.RpcSessionState.Reconnecting
+  fullName: Mauve.Rpc.RpcSessionState.Reconnecting
+  nameWithType: RpcSessionState.Reconnecting
 - uid: Mauve.Rpc.Transport
   name: Mauve.Rpc.Transport
   href: api/Mauve.Rpc.Transport.html
@@ -3218,6 +3914,72 @@ references:
   commentId: Overload:Mauve.Rpc.Transport.ITransportConnection.SendAsync
   fullName: Mauve.Rpc.Transport.ITransportConnection.SendAsync
   nameWithType: ITransportConnection.SendAsync
+- uid: Mauve.Rpc.Transport.ITransportDisconnectSource
+  name: ITransportDisconnectSource
+  href: api/Mauve.Rpc.Transport.ITransportDisconnectSource.html
+  commentId: T:Mauve.Rpc.Transport.ITransportDisconnectSource
+  fullName: Mauve.Rpc.Transport.ITransportDisconnectSource
+  nameWithType: ITransportDisconnectSource
+- uid: Mauve.Rpc.Transport.ITransportDisconnectSource.Disconnected
+  name: Disconnected
+  href: api/Mauve.Rpc.Transport.ITransportDisconnectSource.html#Mauve_Rpc_Transport_ITransportDisconnectSource_Disconnected
+  commentId: P:Mauve.Rpc.Transport.ITransportDisconnectSource.Disconnected
+  fullName: Mauve.Rpc.Transport.ITransportDisconnectSource.Disconnected
+  nameWithType: ITransportDisconnectSource.Disconnected
+- uid: Mauve.Rpc.Transport.ITransportDisconnectSource.Disconnected*
+  name: Disconnected
+  href: api/Mauve.Rpc.Transport.ITransportDisconnectSource.html#Mauve_Rpc_Transport_ITransportDisconnectSource_Disconnected_
+  commentId: Overload:Mauve.Rpc.Transport.ITransportDisconnectSource.Disconnected
+  fullName: Mauve.Rpc.Transport.ITransportDisconnectSource.Disconnected
+  nameWithType: ITransportDisconnectSource.Disconnected
+- uid: Mauve.Rpc.Transport.ITransportFactory
+  name: ITransportFactory
+  href: api/Mauve.Rpc.Transport.ITransportFactory.html
+  commentId: T:Mauve.Rpc.Transport.ITransportFactory
+  fullName: Mauve.Rpc.Transport.ITransportFactory
+  nameWithType: ITransportFactory
+- uid: Mauve.Rpc.Transport.ITransportFactory.ConnectAsync(System.Uri,System.Int32,System.Threading.CancellationToken)
+  name: ConnectAsync(Uri, int, CancellationToken)
+  href: api/Mauve.Rpc.Transport.ITransportFactory.html#Mauve_Rpc_Transport_ITransportFactory_ConnectAsync_System_Uri_System_Int32_System_Threading_CancellationToken_
+  commentId: M:Mauve.Rpc.Transport.ITransportFactory.ConnectAsync(System.Uri,System.Int32,System.Threading.CancellationToken)
+  name.vb: ConnectAsync(Uri, Integer, CancellationToken)
+  fullName: Mauve.Rpc.Transport.ITransportFactory.ConnectAsync(System.Uri, int, System.Threading.CancellationToken)
+  fullName.vb: Mauve.Rpc.Transport.ITransportFactory.ConnectAsync(System.Uri, Integer, System.Threading.CancellationToken)
+  nameWithType: ITransportFactory.ConnectAsync(Uri, int, CancellationToken)
+  nameWithType.vb: ITransportFactory.ConnectAsync(Uri, Integer, CancellationToken)
+- uid: Mauve.Rpc.Transport.ITransportFactory.ConnectAsync*
+  name: ConnectAsync
+  href: api/Mauve.Rpc.Transport.ITransportFactory.html#Mauve_Rpc_Transport_ITransportFactory_ConnectAsync_
+  commentId: Overload:Mauve.Rpc.Transport.ITransportFactory.ConnectAsync
+  fullName: Mauve.Rpc.Transport.ITransportFactory.ConnectAsync
+  nameWithType: ITransportFactory.ConnectAsync
+- uid: Mauve.Rpc.Transport.ITransportFactory.Listen(System.Uri,System.Int32)
+  name: Listen(Uri, int)
+  href: api/Mauve.Rpc.Transport.ITransportFactory.html#Mauve_Rpc_Transport_ITransportFactory_Listen_System_Uri_System_Int32_
+  commentId: M:Mauve.Rpc.Transport.ITransportFactory.Listen(System.Uri,System.Int32)
+  name.vb: Listen(Uri, Integer)
+  fullName: Mauve.Rpc.Transport.ITransportFactory.Listen(System.Uri, int)
+  fullName.vb: Mauve.Rpc.Transport.ITransportFactory.Listen(System.Uri, Integer)
+  nameWithType: ITransportFactory.Listen(Uri, int)
+  nameWithType.vb: ITransportFactory.Listen(Uri, Integer)
+- uid: Mauve.Rpc.Transport.ITransportFactory.Listen*
+  name: Listen
+  href: api/Mauve.Rpc.Transport.ITransportFactory.html#Mauve_Rpc_Transport_ITransportFactory_Listen_
+  commentId: Overload:Mauve.Rpc.Transport.ITransportFactory.Listen
+  fullName: Mauve.Rpc.Transport.ITransportFactory.Listen
+  nameWithType: ITransportFactory.Listen
+- uid: Mauve.Rpc.Transport.ITransportFactory.SupportsUri(System.Uri)
+  name: SupportsUri(Uri)
+  href: api/Mauve.Rpc.Transport.ITransportFactory.html#Mauve_Rpc_Transport_ITransportFactory_SupportsUri_System_Uri_
+  commentId: M:Mauve.Rpc.Transport.ITransportFactory.SupportsUri(System.Uri)
+  fullName: Mauve.Rpc.Transport.ITransportFactory.SupportsUri(System.Uri)
+  nameWithType: ITransportFactory.SupportsUri(Uri)
+- uid: Mauve.Rpc.Transport.ITransportFactory.SupportsUri*
+  name: SupportsUri
+  href: api/Mauve.Rpc.Transport.ITransportFactory.html#Mauve_Rpc_Transport_ITransportFactory_SupportsUri_
+  commentId: Overload:Mauve.Rpc.Transport.ITransportFactory.SupportsUri
+  fullName: Mauve.Rpc.Transport.ITransportFactory.SupportsUri
+  nameWithType: ITransportFactory.SupportsUri
 - uid: Mauve.Rpc.Transport.ITransportListener
   name: ITransportListener
   href: api/Mauve.Rpc.Transport.ITransportListener.html
@@ -3272,6 +4034,18 @@ references:
   fullName.vb: Mauve.Rpc.Transport.StreamTransportConnection.New
   nameWithType: StreamTransportConnection.StreamTransportConnection
   nameWithType.vb: StreamTransportConnection.New
+- uid: Mauve.Rpc.Transport.StreamTransportConnection.Disconnected
+  name: Disconnected
+  href: api/Mauve.Rpc.Transport.StreamTransportConnection.html#Mauve_Rpc_Transport_StreamTransportConnection_Disconnected
+  commentId: P:Mauve.Rpc.Transport.StreamTransportConnection.Disconnected
+  fullName: Mauve.Rpc.Transport.StreamTransportConnection.Disconnected
+  nameWithType: StreamTransportConnection.Disconnected
+- uid: Mauve.Rpc.Transport.StreamTransportConnection.Disconnected*
+  name: Disconnected
+  href: api/Mauve.Rpc.Transport.StreamTransportConnection.html#Mauve_Rpc_Transport_StreamTransportConnection_Disconnected_
+  commentId: Overload:Mauve.Rpc.Transport.StreamTransportConnection.Disconnected
+  fullName: Mauve.Rpc.Transport.StreamTransportConnection.Disconnected
+  nameWithType: StreamTransportConnection.Disconnected
 - uid: Mauve.Rpc.Transport.StreamTransportConnection.DisposeAsync
   name: DisposeAsync()
   href: api/Mauve.Rpc.Transport.StreamTransportConnection.html#Mauve_Rpc_Transport_StreamTransportConnection_DisposeAsync
@@ -3353,6 +4127,243 @@ references:
   commentId: Overload:Mauve.Rpc.Transport.Tcp.TcpTransport.Listen
   fullName: Mauve.Rpc.Transport.Tcp.TcpTransport.Listen
   nameWithType: TcpTransport.Listen
+- uid: Mauve.Rpc.Transport.Tcp.TcpTransportFactory
+  name: TcpTransportFactory
+  href: api/Mauve.Rpc.Transport.Tcp.TcpTransportFactory.html
+  commentId: T:Mauve.Rpc.Transport.Tcp.TcpTransportFactory
+  fullName: Mauve.Rpc.Transport.Tcp.TcpTransportFactory
+  nameWithType: TcpTransportFactory
+- uid: Mauve.Rpc.Transport.Tcp.TcpTransportFactory.#ctor
+  name: TcpTransportFactory()
+  href: api/Mauve.Rpc.Transport.Tcp.TcpTransportFactory.html#Mauve_Rpc_Transport_Tcp_TcpTransportFactory__ctor
+  commentId: M:Mauve.Rpc.Transport.Tcp.TcpTransportFactory.#ctor
+  name.vb: New()
+  fullName: Mauve.Rpc.Transport.Tcp.TcpTransportFactory.TcpTransportFactory()
+  fullName.vb: Mauve.Rpc.Transport.Tcp.TcpTransportFactory.New()
+  nameWithType: TcpTransportFactory.TcpTransportFactory()
+  nameWithType.vb: TcpTransportFactory.New()
+- uid: Mauve.Rpc.Transport.Tcp.TcpTransportFactory.#ctor*
+  name: TcpTransportFactory
+  href: api/Mauve.Rpc.Transport.Tcp.TcpTransportFactory.html#Mauve_Rpc_Transport_Tcp_TcpTransportFactory__ctor_
+  commentId: Overload:Mauve.Rpc.Transport.Tcp.TcpTransportFactory.#ctor
+  name.vb: New
+  fullName: Mauve.Rpc.Transport.Tcp.TcpTransportFactory.TcpTransportFactory
+  fullName.vb: Mauve.Rpc.Transport.Tcp.TcpTransportFactory.New
+  nameWithType: TcpTransportFactory.TcpTransportFactory
+  nameWithType.vb: TcpTransportFactory.New
+- uid: Mauve.Rpc.Transport.Tcp.TcpTransportFactory.ConnectAsync(System.Uri,System.Int32,System.Threading.CancellationToken)
+  name: ConnectAsync(Uri, int, CancellationToken)
+  href: api/Mauve.Rpc.Transport.Tcp.TcpTransportFactory.html#Mauve_Rpc_Transport_Tcp_TcpTransportFactory_ConnectAsync_System_Uri_System_Int32_System_Threading_CancellationToken_
+  commentId: M:Mauve.Rpc.Transport.Tcp.TcpTransportFactory.ConnectAsync(System.Uri,System.Int32,System.Threading.CancellationToken)
+  name.vb: ConnectAsync(Uri, Integer, CancellationToken)
+  fullName: Mauve.Rpc.Transport.Tcp.TcpTransportFactory.ConnectAsync(System.Uri, int, System.Threading.CancellationToken)
+  fullName.vb: Mauve.Rpc.Transport.Tcp.TcpTransportFactory.ConnectAsync(System.Uri, Integer, System.Threading.CancellationToken)
+  nameWithType: TcpTransportFactory.ConnectAsync(Uri, int, CancellationToken)
+  nameWithType.vb: TcpTransportFactory.ConnectAsync(Uri, Integer, CancellationToken)
+- uid: Mauve.Rpc.Transport.Tcp.TcpTransportFactory.ConnectAsync*
+  name: ConnectAsync
+  href: api/Mauve.Rpc.Transport.Tcp.TcpTransportFactory.html#Mauve_Rpc_Transport_Tcp_TcpTransportFactory_ConnectAsync_
+  commentId: Overload:Mauve.Rpc.Transport.Tcp.TcpTransportFactory.ConnectAsync
+  fullName: Mauve.Rpc.Transport.Tcp.TcpTransportFactory.ConnectAsync
+  nameWithType: TcpTransportFactory.ConnectAsync
+- uid: Mauve.Rpc.Transport.Tcp.TcpTransportFactory.Listen(System.Uri,System.Int32)
+  name: Listen(Uri, int)
+  href: api/Mauve.Rpc.Transport.Tcp.TcpTransportFactory.html#Mauve_Rpc_Transport_Tcp_TcpTransportFactory_Listen_System_Uri_System_Int32_
+  commentId: M:Mauve.Rpc.Transport.Tcp.TcpTransportFactory.Listen(System.Uri,System.Int32)
+  name.vb: Listen(Uri, Integer)
+  fullName: Mauve.Rpc.Transport.Tcp.TcpTransportFactory.Listen(System.Uri, int)
+  fullName.vb: Mauve.Rpc.Transport.Tcp.TcpTransportFactory.Listen(System.Uri, Integer)
+  nameWithType: TcpTransportFactory.Listen(Uri, int)
+  nameWithType.vb: TcpTransportFactory.Listen(Uri, Integer)
+- uid: Mauve.Rpc.Transport.Tcp.TcpTransportFactory.Listen*
+  name: Listen
+  href: api/Mauve.Rpc.Transport.Tcp.TcpTransportFactory.html#Mauve_Rpc_Transport_Tcp_TcpTransportFactory_Listen_
+  commentId: Overload:Mauve.Rpc.Transport.Tcp.TcpTransportFactory.Listen
+  fullName: Mauve.Rpc.Transport.Tcp.TcpTransportFactory.Listen
+  nameWithType: TcpTransportFactory.Listen
+- uid: Mauve.Rpc.Transport.Tcp.TcpTransportFactory.SupportsUri(System.Uri)
+  name: SupportsUri(Uri)
+  href: api/Mauve.Rpc.Transport.Tcp.TcpTransportFactory.html#Mauve_Rpc_Transport_Tcp_TcpTransportFactory_SupportsUri_System_Uri_
+  commentId: M:Mauve.Rpc.Transport.Tcp.TcpTransportFactory.SupportsUri(System.Uri)
+  fullName: Mauve.Rpc.Transport.Tcp.TcpTransportFactory.SupportsUri(System.Uri)
+  nameWithType: TcpTransportFactory.SupportsUri(Uri)
+- uid: Mauve.Rpc.Transport.Tcp.TcpTransportFactory.SupportsUri*
+  name: SupportsUri
+  href: api/Mauve.Rpc.Transport.Tcp.TcpTransportFactory.html#Mauve_Rpc_Transport_Tcp_TcpTransportFactory_SupportsUri_
+  commentId: Overload:Mauve.Rpc.Transport.Tcp.TcpTransportFactory.SupportsUri
+  fullName: Mauve.Rpc.Transport.Tcp.TcpTransportFactory.SupportsUri
+  nameWithType: TcpTransportFactory.SupportsUri
+- uid: Mauve.Rpc.Transport.TransportDisconnect
+  name: TransportDisconnect
+  href: api/Mauve.Rpc.Transport.TransportDisconnect.html
+  commentId: T:Mauve.Rpc.Transport.TransportDisconnect
+  fullName: Mauve.Rpc.Transport.TransportDisconnect
+  nameWithType: TransportDisconnect
+- uid: Mauve.Rpc.Transport.TransportDisconnect.#ctor(Mauve.Rpc.Transport.TransportDisconnectReason,System.Exception)
+  name: TransportDisconnect(TransportDisconnectReason, Exception?)
+  href: api/Mauve.Rpc.Transport.TransportDisconnect.html#Mauve_Rpc_Transport_TransportDisconnect__ctor_Mauve_Rpc_Transport_TransportDisconnectReason_System_Exception_
+  commentId: M:Mauve.Rpc.Transport.TransportDisconnect.#ctor(Mauve.Rpc.Transport.TransportDisconnectReason,System.Exception)
+  name.vb: New(TransportDisconnectReason, Exception)
+  fullName: Mauve.Rpc.Transport.TransportDisconnect.TransportDisconnect(Mauve.Rpc.Transport.TransportDisconnectReason, System.Exception?)
+  fullName.vb: Mauve.Rpc.Transport.TransportDisconnect.New(Mauve.Rpc.Transport.TransportDisconnectReason, System.Exception)
+  nameWithType: TransportDisconnect.TransportDisconnect(TransportDisconnectReason, Exception?)
+  nameWithType.vb: TransportDisconnect.New(TransportDisconnectReason, Exception)
+- uid: Mauve.Rpc.Transport.TransportDisconnect.#ctor*
+  name: TransportDisconnect
+  href: api/Mauve.Rpc.Transport.TransportDisconnect.html#Mauve_Rpc_Transport_TransportDisconnect__ctor_
+  commentId: Overload:Mauve.Rpc.Transport.TransportDisconnect.#ctor
+  name.vb: New
+  fullName: Mauve.Rpc.Transport.TransportDisconnect.TransportDisconnect
+  fullName.vb: Mauve.Rpc.Transport.TransportDisconnect.New
+  nameWithType: TransportDisconnect.TransportDisconnect
+  nameWithType.vb: TransportDisconnect.New
+- uid: Mauve.Rpc.Transport.TransportDisconnect.Deconstruct(Mauve.Rpc.Transport.TransportDisconnectReason@,System.Exception@)
+  name: Deconstruct(out TransportDisconnectReason, out Exception?)
+  href: api/Mauve.Rpc.Transport.TransportDisconnect.html#Mauve_Rpc_Transport_TransportDisconnect_Deconstruct_Mauve_Rpc_Transport_TransportDisconnectReason__System_Exception__
+  commentId: M:Mauve.Rpc.Transport.TransportDisconnect.Deconstruct(Mauve.Rpc.Transport.TransportDisconnectReason@,System.Exception@)
+  name.vb: Deconstruct(TransportDisconnectReason, Exception)
+  fullName: Mauve.Rpc.Transport.TransportDisconnect.Deconstruct(out Mauve.Rpc.Transport.TransportDisconnectReason, out System.Exception?)
+  fullName.vb: Mauve.Rpc.Transport.TransportDisconnect.Deconstruct(Mauve.Rpc.Transport.TransportDisconnectReason, System.Exception)
+  nameWithType: TransportDisconnect.Deconstruct(out TransportDisconnectReason, out Exception?)
+  nameWithType.vb: TransportDisconnect.Deconstruct(TransportDisconnectReason, Exception)
+- uid: Mauve.Rpc.Transport.TransportDisconnect.Deconstruct*
+  name: Deconstruct
+  href: api/Mauve.Rpc.Transport.TransportDisconnect.html#Mauve_Rpc_Transport_TransportDisconnect_Deconstruct_
+  commentId: Overload:Mauve.Rpc.Transport.TransportDisconnect.Deconstruct
+  fullName: Mauve.Rpc.Transport.TransportDisconnect.Deconstruct
+  nameWithType: TransportDisconnect.Deconstruct
+- uid: Mauve.Rpc.Transport.TransportDisconnect.Equals(Mauve.Rpc.Transport.TransportDisconnect)
+  name: Equals(TransportDisconnect?)
+  href: api/Mauve.Rpc.Transport.TransportDisconnect.html#Mauve_Rpc_Transport_TransportDisconnect_Equals_Mauve_Rpc_Transport_TransportDisconnect_
+  commentId: M:Mauve.Rpc.Transport.TransportDisconnect.Equals(Mauve.Rpc.Transport.TransportDisconnect)
+  name.vb: Equals(TransportDisconnect)
+  fullName: Mauve.Rpc.Transport.TransportDisconnect.Equals(Mauve.Rpc.Transport.TransportDisconnect?)
+  fullName.vb: Mauve.Rpc.Transport.TransportDisconnect.Equals(Mauve.Rpc.Transport.TransportDisconnect)
+  nameWithType: TransportDisconnect.Equals(TransportDisconnect?)
+  nameWithType.vb: TransportDisconnect.Equals(TransportDisconnect)
+- uid: Mauve.Rpc.Transport.TransportDisconnect.Equals(System.Object)
+  name: Equals(object?)
+  href: api/Mauve.Rpc.Transport.TransportDisconnect.html#Mauve_Rpc_Transport_TransportDisconnect_Equals_System_Object_
+  commentId: M:Mauve.Rpc.Transport.TransportDisconnect.Equals(System.Object)
+  name.vb: Equals(Object)
+  fullName: Mauve.Rpc.Transport.TransportDisconnect.Equals(object?)
+  fullName.vb: Mauve.Rpc.Transport.TransportDisconnect.Equals(Object)
+  nameWithType: TransportDisconnect.Equals(object?)
+  nameWithType.vb: TransportDisconnect.Equals(Object)
+- uid: Mauve.Rpc.Transport.TransportDisconnect.Equals*
+  name: Equals
+  href: api/Mauve.Rpc.Transport.TransportDisconnect.html#Mauve_Rpc_Transport_TransportDisconnect_Equals_
+  commentId: Overload:Mauve.Rpc.Transport.TransportDisconnect.Equals
+  fullName: Mauve.Rpc.Transport.TransportDisconnect.Equals
+  nameWithType: TransportDisconnect.Equals
+- uid: Mauve.Rpc.Transport.TransportDisconnect.Error
+  name: Error
+  href: api/Mauve.Rpc.Transport.TransportDisconnect.html#Mauve_Rpc_Transport_TransportDisconnect_Error
+  commentId: P:Mauve.Rpc.Transport.TransportDisconnect.Error
+  fullName: Mauve.Rpc.Transport.TransportDisconnect.Error
+  nameWithType: TransportDisconnect.Error
+- uid: Mauve.Rpc.Transport.TransportDisconnect.Error*
+  name: Error
+  href: api/Mauve.Rpc.Transport.TransportDisconnect.html#Mauve_Rpc_Transport_TransportDisconnect_Error_
+  commentId: Overload:Mauve.Rpc.Transport.TransportDisconnect.Error
+  fullName: Mauve.Rpc.Transport.TransportDisconnect.Error
+  nameWithType: TransportDisconnect.Error
+- uid: Mauve.Rpc.Transport.TransportDisconnect.GetHashCode
+  name: GetHashCode()
+  href: api/Mauve.Rpc.Transport.TransportDisconnect.html#Mauve_Rpc_Transport_TransportDisconnect_GetHashCode
+  commentId: M:Mauve.Rpc.Transport.TransportDisconnect.GetHashCode
+  fullName: Mauve.Rpc.Transport.TransportDisconnect.GetHashCode()
+  nameWithType: TransportDisconnect.GetHashCode()
+- uid: Mauve.Rpc.Transport.TransportDisconnect.GetHashCode*
+  name: GetHashCode
+  href: api/Mauve.Rpc.Transport.TransportDisconnect.html#Mauve_Rpc_Transport_TransportDisconnect_GetHashCode_
+  commentId: Overload:Mauve.Rpc.Transport.TransportDisconnect.GetHashCode
+  fullName: Mauve.Rpc.Transport.TransportDisconnect.GetHashCode
+  nameWithType: TransportDisconnect.GetHashCode
+- uid: Mauve.Rpc.Transport.TransportDisconnect.Reason
+  name: Reason
+  href: api/Mauve.Rpc.Transport.TransportDisconnect.html#Mauve_Rpc_Transport_TransportDisconnect_Reason
+  commentId: P:Mauve.Rpc.Transport.TransportDisconnect.Reason
+  fullName: Mauve.Rpc.Transport.TransportDisconnect.Reason
+  nameWithType: TransportDisconnect.Reason
+- uid: Mauve.Rpc.Transport.TransportDisconnect.Reason*
+  name: Reason
+  href: api/Mauve.Rpc.Transport.TransportDisconnect.html#Mauve_Rpc_Transport_TransportDisconnect_Reason_
+  commentId: Overload:Mauve.Rpc.Transport.TransportDisconnect.Reason
+  fullName: Mauve.Rpc.Transport.TransportDisconnect.Reason
+  nameWithType: TransportDisconnect.Reason
+- uid: Mauve.Rpc.Transport.TransportDisconnect.ToString
+  name: ToString()
+  href: api/Mauve.Rpc.Transport.TransportDisconnect.html#Mauve_Rpc_Transport_TransportDisconnect_ToString
+  commentId: M:Mauve.Rpc.Transport.TransportDisconnect.ToString
+  fullName: Mauve.Rpc.Transport.TransportDisconnect.ToString()
+  nameWithType: TransportDisconnect.ToString()
+- uid: Mauve.Rpc.Transport.TransportDisconnect.ToString*
+  name: ToString
+  href: api/Mauve.Rpc.Transport.TransportDisconnect.html#Mauve_Rpc_Transport_TransportDisconnect_ToString_
+  commentId: Overload:Mauve.Rpc.Transport.TransportDisconnect.ToString
+  fullName: Mauve.Rpc.Transport.TransportDisconnect.ToString
+  nameWithType: TransportDisconnect.ToString
+- uid: Mauve.Rpc.Transport.TransportDisconnect.op_Equality(Mauve.Rpc.Transport.TransportDisconnect,Mauve.Rpc.Transport.TransportDisconnect)
+  name: operator ==(TransportDisconnect?, TransportDisconnect?)
+  href: api/Mauve.Rpc.Transport.TransportDisconnect.html#Mauve_Rpc_Transport_TransportDisconnect_op_Equality_Mauve_Rpc_Transport_TransportDisconnect_Mauve_Rpc_Transport_TransportDisconnect_
+  commentId: M:Mauve.Rpc.Transport.TransportDisconnect.op_Equality(Mauve.Rpc.Transport.TransportDisconnect,Mauve.Rpc.Transport.TransportDisconnect)
+  name.vb: =(TransportDisconnect, TransportDisconnect)
+  fullName: Mauve.Rpc.Transport.TransportDisconnect.operator ==(Mauve.Rpc.Transport.TransportDisconnect?, Mauve.Rpc.Transport.TransportDisconnect?)
+  fullName.vb: Mauve.Rpc.Transport.TransportDisconnect.=(Mauve.Rpc.Transport.TransportDisconnect, Mauve.Rpc.Transport.TransportDisconnect)
+  nameWithType: TransportDisconnect.operator ==(TransportDisconnect?, TransportDisconnect?)
+  nameWithType.vb: TransportDisconnect.=(TransportDisconnect, TransportDisconnect)
+- uid: Mauve.Rpc.Transport.TransportDisconnect.op_Equality*
+  name: operator ==
+  href: api/Mauve.Rpc.Transport.TransportDisconnect.html#Mauve_Rpc_Transport_TransportDisconnect_op_Equality_
+  commentId: Overload:Mauve.Rpc.Transport.TransportDisconnect.op_Equality
+  name.vb: =
+  fullName: Mauve.Rpc.Transport.TransportDisconnect.operator ==
+  fullName.vb: Mauve.Rpc.Transport.TransportDisconnect.=
+  nameWithType: TransportDisconnect.operator ==
+  nameWithType.vb: TransportDisconnect.=
+- uid: Mauve.Rpc.Transport.TransportDisconnect.op_Inequality(Mauve.Rpc.Transport.TransportDisconnect,Mauve.Rpc.Transport.TransportDisconnect)
+  name: operator !=(TransportDisconnect?, TransportDisconnect?)
+  href: api/Mauve.Rpc.Transport.TransportDisconnect.html#Mauve_Rpc_Transport_TransportDisconnect_op_Inequality_Mauve_Rpc_Transport_TransportDisconnect_Mauve_Rpc_Transport_TransportDisconnect_
+  commentId: M:Mauve.Rpc.Transport.TransportDisconnect.op_Inequality(Mauve.Rpc.Transport.TransportDisconnect,Mauve.Rpc.Transport.TransportDisconnect)
+  name.vb: <>(TransportDisconnect, TransportDisconnect)
+  fullName: Mauve.Rpc.Transport.TransportDisconnect.operator !=(Mauve.Rpc.Transport.TransportDisconnect?, Mauve.Rpc.Transport.TransportDisconnect?)
+  fullName.vb: Mauve.Rpc.Transport.TransportDisconnect.<>(Mauve.Rpc.Transport.TransportDisconnect, Mauve.Rpc.Transport.TransportDisconnect)
+  nameWithType: TransportDisconnect.operator !=(TransportDisconnect?, TransportDisconnect?)
+  nameWithType.vb: TransportDisconnect.<>(TransportDisconnect, TransportDisconnect)
+- uid: Mauve.Rpc.Transport.TransportDisconnect.op_Inequality*
+  name: operator !=
+  href: api/Mauve.Rpc.Transport.TransportDisconnect.html#Mauve_Rpc_Transport_TransportDisconnect_op_Inequality_
+  commentId: Overload:Mauve.Rpc.Transport.TransportDisconnect.op_Inequality
+  name.vb: <>
+  fullName: Mauve.Rpc.Transport.TransportDisconnect.operator !=
+  fullName.vb: Mauve.Rpc.Transport.TransportDisconnect.<>
+  nameWithType: TransportDisconnect.operator !=
+  nameWithType.vb: TransportDisconnect.<>
+- uid: Mauve.Rpc.Transport.TransportDisconnectReason
+  name: TransportDisconnectReason
+  href: api/Mauve.Rpc.Transport.TransportDisconnectReason.html
+  commentId: T:Mauve.Rpc.Transport.TransportDisconnectReason
+  fullName: Mauve.Rpc.Transport.TransportDisconnectReason
+  nameWithType: TransportDisconnectReason
+- uid: Mauve.Rpc.Transport.TransportDisconnectReason.Disposed
+  name: Disposed
+  href: api/Mauve.Rpc.Transport.TransportDisconnectReason.html#Mauve_Rpc_Transport_TransportDisconnectReason_Disposed
+  commentId: F:Mauve.Rpc.Transport.TransportDisconnectReason.Disposed
+  fullName: Mauve.Rpc.Transport.TransportDisconnectReason.Disposed
+  nameWithType: TransportDisconnectReason.Disposed
+- uid: Mauve.Rpc.Transport.TransportDisconnectReason.Failure
+  name: Failure
+  href: api/Mauve.Rpc.Transport.TransportDisconnectReason.html#Mauve_Rpc_Transport_TransportDisconnectReason_Failure
+  commentId: F:Mauve.Rpc.Transport.TransportDisconnectReason.Failure
+  fullName: Mauve.Rpc.Transport.TransportDisconnectReason.Failure
+  nameWithType: TransportDisconnectReason.Failure
+- uid: Mauve.Rpc.Transport.TransportDisconnectReason.PeerClosed
+  name: PeerClosed
+  href: api/Mauve.Rpc.Transport.TransportDisconnectReason.html#Mauve_Rpc_Transport_TransportDisconnectReason_PeerClosed
+  commentId: F:Mauve.Rpc.Transport.TransportDisconnectReason.PeerClosed
+  fullName: Mauve.Rpc.Transport.TransportDisconnectReason.PeerClosed
+  nameWithType: TransportDisconnectReason.PeerClosed
 - uid: Mauve.Rpc.Transport.TransportEndpoints
   name: TransportEndpoints
   href: api/Mauve.Rpc.Transport.TransportEndpoints.html
@@ -3452,3 +4463,69 @@ references:
   commentId: Overload:Mauve.Rpc.Transport.Unix.UnixTransport.Listen
   fullName: Mauve.Rpc.Transport.Unix.UnixTransport.Listen
   nameWithType: UnixTransport.Listen
+- uid: Mauve.Rpc.Transport.Unix.UnixTransportFactory
+  name: UnixTransportFactory
+  href: api/Mauve.Rpc.Transport.Unix.UnixTransportFactory.html
+  commentId: T:Mauve.Rpc.Transport.Unix.UnixTransportFactory
+  fullName: Mauve.Rpc.Transport.Unix.UnixTransportFactory
+  nameWithType: UnixTransportFactory
+- uid: Mauve.Rpc.Transport.Unix.UnixTransportFactory.#ctor
+  name: UnixTransportFactory()
+  href: api/Mauve.Rpc.Transport.Unix.UnixTransportFactory.html#Mauve_Rpc_Transport_Unix_UnixTransportFactory__ctor
+  commentId: M:Mauve.Rpc.Transport.Unix.UnixTransportFactory.#ctor
+  name.vb: New()
+  fullName: Mauve.Rpc.Transport.Unix.UnixTransportFactory.UnixTransportFactory()
+  fullName.vb: Mauve.Rpc.Transport.Unix.UnixTransportFactory.New()
+  nameWithType: UnixTransportFactory.UnixTransportFactory()
+  nameWithType.vb: UnixTransportFactory.New()
+- uid: Mauve.Rpc.Transport.Unix.UnixTransportFactory.#ctor*
+  name: UnixTransportFactory
+  href: api/Mauve.Rpc.Transport.Unix.UnixTransportFactory.html#Mauve_Rpc_Transport_Unix_UnixTransportFactory__ctor_
+  commentId: Overload:Mauve.Rpc.Transport.Unix.UnixTransportFactory.#ctor
+  name.vb: New
+  fullName: Mauve.Rpc.Transport.Unix.UnixTransportFactory.UnixTransportFactory
+  fullName.vb: Mauve.Rpc.Transport.Unix.UnixTransportFactory.New
+  nameWithType: UnixTransportFactory.UnixTransportFactory
+  nameWithType.vb: UnixTransportFactory.New
+- uid: Mauve.Rpc.Transport.Unix.UnixTransportFactory.ConnectAsync(System.Uri,System.Int32,System.Threading.CancellationToken)
+  name: ConnectAsync(Uri, int, CancellationToken)
+  href: api/Mauve.Rpc.Transport.Unix.UnixTransportFactory.html#Mauve_Rpc_Transport_Unix_UnixTransportFactory_ConnectAsync_System_Uri_System_Int32_System_Threading_CancellationToken_
+  commentId: M:Mauve.Rpc.Transport.Unix.UnixTransportFactory.ConnectAsync(System.Uri,System.Int32,System.Threading.CancellationToken)
+  name.vb: ConnectAsync(Uri, Integer, CancellationToken)
+  fullName: Mauve.Rpc.Transport.Unix.UnixTransportFactory.ConnectAsync(System.Uri, int, System.Threading.CancellationToken)
+  fullName.vb: Mauve.Rpc.Transport.Unix.UnixTransportFactory.ConnectAsync(System.Uri, Integer, System.Threading.CancellationToken)
+  nameWithType: UnixTransportFactory.ConnectAsync(Uri, int, CancellationToken)
+  nameWithType.vb: UnixTransportFactory.ConnectAsync(Uri, Integer, CancellationToken)
+- uid: Mauve.Rpc.Transport.Unix.UnixTransportFactory.ConnectAsync*
+  name: ConnectAsync
+  href: api/Mauve.Rpc.Transport.Unix.UnixTransportFactory.html#Mauve_Rpc_Transport_Unix_UnixTransportFactory_ConnectAsync_
+  commentId: Overload:Mauve.Rpc.Transport.Unix.UnixTransportFactory.ConnectAsync
+  fullName: Mauve.Rpc.Transport.Unix.UnixTransportFactory.ConnectAsync
+  nameWithType: UnixTransportFactory.ConnectAsync
+- uid: Mauve.Rpc.Transport.Unix.UnixTransportFactory.Listen(System.Uri,System.Int32)
+  name: Listen(Uri, int)
+  href: api/Mauve.Rpc.Transport.Unix.UnixTransportFactory.html#Mauve_Rpc_Transport_Unix_UnixTransportFactory_Listen_System_Uri_System_Int32_
+  commentId: M:Mauve.Rpc.Transport.Unix.UnixTransportFactory.Listen(System.Uri,System.Int32)
+  name.vb: Listen(Uri, Integer)
+  fullName: Mauve.Rpc.Transport.Unix.UnixTransportFactory.Listen(System.Uri, int)
+  fullName.vb: Mauve.Rpc.Transport.Unix.UnixTransportFactory.Listen(System.Uri, Integer)
+  nameWithType: UnixTransportFactory.Listen(Uri, int)
+  nameWithType.vb: UnixTransportFactory.Listen(Uri, Integer)
+- uid: Mauve.Rpc.Transport.Unix.UnixTransportFactory.Listen*
+  name: Listen
+  href: api/Mauve.Rpc.Transport.Unix.UnixTransportFactory.html#Mauve_Rpc_Transport_Unix_UnixTransportFactory_Listen_
+  commentId: Overload:Mauve.Rpc.Transport.Unix.UnixTransportFactory.Listen
+  fullName: Mauve.Rpc.Transport.Unix.UnixTransportFactory.Listen
+  nameWithType: UnixTransportFactory.Listen
+- uid: Mauve.Rpc.Transport.Unix.UnixTransportFactory.SupportsUri(System.Uri)
+  name: SupportsUri(Uri)
+  href: api/Mauve.Rpc.Transport.Unix.UnixTransportFactory.html#Mauve_Rpc_Transport_Unix_UnixTransportFactory_SupportsUri_System_Uri_
+  commentId: M:Mauve.Rpc.Transport.Unix.UnixTransportFactory.SupportsUri(System.Uri)
+  fullName: Mauve.Rpc.Transport.Unix.UnixTransportFactory.SupportsUri(System.Uri)
+  nameWithType: UnixTransportFactory.SupportsUri(Uri)
+- uid: Mauve.Rpc.Transport.Unix.UnixTransportFactory.SupportsUri*
+  name: SupportsUri
+  href: api/Mauve.Rpc.Transport.Unix.UnixTransportFactory.html#Mauve_Rpc_Transport_Unix_UnixTransportFactory_SupportsUri_
+  commentId: Overload:Mauve.Rpc.Transport.Unix.UnixTransportFactory.SupportsUri
+  fullName: Mauve.Rpc.Transport.Unix.UnixTransportFactory.SupportsUri
+  nameWithType: UnixTransportFactory.SupportsUri

@@ -82,7 +82,7 @@
 <p>A .NET 11 RPC runtime and diagnostic CLI using version 1 message frames.</p>
 <ul>
 <li><code>src/Mauve.Rpc.Protocol</code>: NativeAOT-compatible message reader and writer.</li>
-<li><code>src/Mauve.Rpc</code>: client, server, sessions, and serializer-neutral request APIs.</li>
+<li><code>src/Mauve.Rpc</code>: session factories, listeners, and serializer-neutral request APIs.</li>
 <li><code>src/Mauve.Rpc.Bindings</code>: optional generated C# interface bindings and CBOR codecs.</li>
 <li><code>tools/Mauve.Rpc.Generators</code>: compile-time proxy, dispatcher and codec generator.</li>
 <li><code>src/Mauve.Rpc.Transport</code>: shared framed connection and listener interfaces.</li>
@@ -95,7 +95,7 @@ project referencing the protocol library, including deterministic fuzz tests.</l
 <li><code>tests/Mauve.Rpc.Cli.Tests</code>: CLI process tests and a JIT-only generated CBOR example.</li>
 <li><code>tests/Mauve.Rpc.Smoke</code>: executable shared by process tests and native verification.</li>
 </ul>
-<p>The <a href="https://github.com/mauve/Mauve.Rpc/blob/8593a795c3796b62cf83ce67db29079c311f717d/docs/Policies/POL-0001-Runtime-Compatibility-And-Performance.md">runtime compatibility and performance policy</a>
+<p>The <a href="https://github.com/mauve/Mauve.Rpc/blob/61ad4bd2f9408b007fc638105b8f7063c407760c/docs/Policies/POL-0001-Runtime-Compatibility-And-Performance.md">runtime compatibility and performance policy</a>
 sets the .NET 11, NativeAOT and copy-avoidance expectations for contributors.</p>
 <h2 id="learn-more">Learn more</h2>
 <ul>
@@ -105,7 +105,7 @@ sets the .NET 11, NativeAOT and copy-avoidance expectations for contributors.</p
 generated documentation for every public type.</li>
 <li><a href="https://mauve.github.io/Mauve.Rpc/">Documentation site</a>: rendered guides and API
 reference, with a version picker (<code>/main/</code> is the preview of this branch).</li>
-<li><a href="https://github.com/mauve/Mauve.Rpc/blob/8593a795c3796b62cf83ce67db29079c311f717d/llms.txt">llms.txt</a>: rules and links for AI coding agents.</li>
+<li><a href="https://github.com/mauve/Mauve.Rpc/blob/61ad4bd2f9408b007fc638105b8f7063c407760c/llms.txt">llms.txt</a>: rules and links for AI coding agents.</li>
 </ul>
 <h2 id="local-verification">Local verification</h2>
 <p>Install .NET SDK 11.0.100 and a NativeAOT toolchain for your platform. On Linux,
@@ -180,9 +180,9 @@ message targets. Listeners accept port zero and print their actual endpoint.</p>
 using Mauve.Rpc.Protocol;
 using Mauve.Rpc.Transport.Tcp;
 
-await using var client = new RpcClient(
-    await TcpTransport.ConnectAsync(new Uri(&quot;tcp://127.0.0.1:8080/&quot;),
-        cancellationToken: cancellationToken));
+var factory = new RpcSessionFactory(new TcpTransportFactory());
+await using var client = await factory.ConnectAsync(
+    new Uri(&quot;tcp://127.0.0.1:8080/&quot;), cancellationToken);
 Message response = await client.Request(
     target: &quot;/hello&quot;, authorization: &quot;&quot;, traceParent: &quot;&quot;, headers: [],
     arguments: ReadOnlyMemory&lt;byte&gt;.Empty, otherPayloads: [],
@@ -191,7 +191,7 @@ Message response = await client.Request(
 <p>Import <code>Mauve.Rpc.Protocol</code> for <code>Message</code> and <code>Payload</code>. The raw overload accepts
 already-serialized CBOR bytes without decoding them; empty means omitted
 arguments. Use <code>ReadOnlyMemory&lt;byte&gt;</code> explicitly to select the raw overload.
-For typed arguments, inject an <code>IArgumentSerializer</code> into <code>RpcClient</code>, then call
+For typed arguments, configure <code>RpcSessionFactory.Serializer</code>, then call
 <code>Request&lt;T&gt;</code> with the same headers and payload list. The runtime has no CBOR
 serializer dependency. Null typed arguments omit arguments without requiring a
 serializer; non-null values without one fail before sending.</p>
@@ -203,8 +203,8 @@ exporter and applications configure tracing subscriptions themselves.</p>
 <p>After establishment, connections are <strong>bidirectional</strong>: either peer may request
 or respond, regardless of which side connected or accepted. <code>RpcSession</code> owns
 both request overloads, response correlation, inbound dispatch, and disposal.
-<code>RpcClient</code> is a thin convenience subclass with the same capabilities;
-<code>RpcServer</code> only manages listeners and accepted-session initialization.
+<code>RpcSessionFactory</code> establishes sessions; <code>RpcSessionListener</code> manages
+listeners and accepted-session initialization.
 You can also construct <code>RpcSession</code> directly from any connected transport.</p>
 <p>Each peer's outbound flow IDs are unique among its active flows. IDs can be
 reused after completion. Opposite-direction
@@ -212,15 +212,17 @@ requests may use the same flow ID concurrently; pending outbound flows and
 active inbound flows are separate. Requests use message ID zero. Notifications
 and final responses use that same ID. Concurrent flows may finish out of order.
 Non-success statuses remain raw responses, not exceptions. No implicit timeout,
-retry, or reconnect is provided. Canceling a sent request's local wait
+or request retry is provided. Reconnect is opt-in. Canceling a sent request's local wait
 leaves its capacity slot occupied until reply or disconnect. A canceled partial
 write closes the connection and fails outstanding requests.</p>
-<p><code>RpcServer</code> owns its listener and accepted connections. Configure <code>OnError</code> and
-<code>OnSessionAsync</code>, install <code>session.OnRequestFlowAsync</code>, then await <code>RunAsync(token)</code>.
+<p><code>factory.Listen(uri)</code> or <code>factory.Listen(transportListener)</code> returns a running
+<code>RpcSessionListener</code> that owns its listener and accepted connections. Configure
+factory <code>OnError</code> and <code>ConfigureSession</code> before listening, install
+<code>session.OnRequestFlowAsync</code>, observe listener <code>Completion</code> and dispose to stop.
 The handler receives each request as an <code>RpcIncomingRequestFlow</code>, with methods
 to send notifications and its final response. For requests that need no
 notifications, send the final response directly. It must honor cancellation
-and await one final response. The same handler is available on <code>RpcClient</code> or
+and await one final response. The same handler is available on any
 a directly constructed <code>RpcSession</code>; constructor parameters let you install it
 before any incoming request is dispatched. Without a handler, incoming requests
 receive 501, while outbound requests continue to work.
@@ -229,9 +231,9 @@ a safe 500 when possible. Without an observer, handler failures fault the
 session rather than disappearing. Responses automatically preserve request
 ID, target, and trace context but not authorization.</p>
 <p>Request handlers can await further requests back to the peer: the receive loop
-keeps processing responses while handlers run. A server's <code>OnSessionAsync</code>
+keeps processing responses while handlers run. Factory <code>OnConnectedAsync</code>
 callback may also send and await requests, including typed ones using the
-serializer passed to <code>RpcServer</code>. Incoming application handlers wait until that
+configured serializer. Incoming application handlers wait until that
 initialization callback finishes, but responses do not.</p>
 <p><code>RpcOptions</code> configures message limits and concurrency. Defaults are 16 MiB per
 message, 64 KiB per header, 16 payloads, 8 MiB per payload, 64 in-flight requests
@@ -248,6 +250,37 @@ buffered before sending; received messages retain GC-owned frame memory and
 remain valid after disposal. Keep send buffers unchanged until transmission.
 Observe <code>RpcSession.Completion</code>; terminal connection errors also propagate through
 disposal. Clean peer EOF with no pending requests completes normally.</p>
+<h3 id="establishment-and-reconnect">Establishment and reconnect</h3>
+<p>Configure an explicit list of TCP, Unix or custom <code>ITransportFactory</code> providers.
+URI resolution rejects unsupported or ambiguous registrations. Direct
+<code>ConnectAsync(transportConnection)</code> and <code>Listen(transportListener)</code> bypass
+resolution and transfer ownership. A reusable <code>RpcConnector</code> must return a fresh
+connection for each successful attempt.</p>
+<p><code>ConnectAsync</code> starts automatically and waits for the first successful
+initialization. Its cancellation token cancels startup, not the returned
+session. For manual startup, use <code>CreateSession(uri)</code>, attach <code>Disconnected</code>
+observers, call <code>Start()</code> once and await <code>FirstReady</code>. Direct <code>new RpcSession</code>
+construction still auto-starts. Factory <code>ConfigureSession</code> runs once before
+traffic; <code>OnConnectedAsync(session, connectionToken)</code> runs on every connection.
+Configuration failures surface through startup readiness and completion; owned
+connections are cleaned up asynchronously without blocking <code>CreateSession</code>.
+Both peers must avoid awaiting each other's gated handlers during initialization.</p>
+<p>Set <code>Reconnect = new RpcReconnectOptions()</code> to enable bounded connection retry:
+five retries, exponential delays from 250 ms capped at 10 s, jitter between half
+and full delay, and budget reset after 30 s continuously Ready. Only transient
+transport failures and peer EOF trigger retries. Accepted or directly supplied
+connections are one-shot. Requests fail immediately while offline; pending calls
+fail on disconnect and are never replayed.</p>
+<p>The same <code>RpcSession</code> survives reconnect, but its physical connection does not.
+Rebind local interfaces during <code>OnConnectedAsync</code> and obtain fresh remote proxies.
+Old proxies, exports and flows remain tied to the old connection and fail locally.
+<code>Completion</code> spans all attempts; <code>Disconnected</code> reports the reason, error and
+retry decision after each connection's cleanup. Optional transport close signals
+complement receive EOF and send/read failures without another reader.</p>
+<p><strong>Breaking migration:</strong> <code>RpcClient</code> and <code>RpcServer</code> are removed. Replace them with
+factory connect/listen calls, dispose listeners instead of canceling server runs,
+and regenerate binding consumers. See
+<a href="https://github.com/mauve/Mauve.Rpc/blob/61ad4bd2f9408b007fc638105b8f7063c407760c/docs/Architecture/ADR-008-Session-Establishment-And-Reconnect.md">ADR-008</a>.</p>
 <h3 id="long-running-requests">Long-running requests</h3>
 <p>The initiator sends <code>req</code>; the receiver may send <code>not</code> notifications before
 its final <code>res</code>. Either connected peer can be the initiator. Configure
@@ -278,12 +311,12 @@ counted in <code>DroppedNotifications</code>.
 Ordered transports separate successive uses of a flow ID. Once an ID is reused,
 the wire format cannot identify a nonconforming late message from its earlier flow.</p>
 <h3 id="optional-object-serialization">Optional object serialization</h3>
-<p>The <a href="https://github.com/mauve/Mauve.Rpc/blob/8593a795c3796b62cf83ce67db29079c311f717d/tests/Mauve.Rpc.Cli.Tests/DahomeyArgumentSerializer.cs">Dahomey adapter example</a>
-and <a href="https://github.com/mauve/Mauve.Rpc/blob/8593a795c3796b62cf83ce67db29079c311f717d/tests/Mauve.Rpc.Cli.Tests/CliTests.cs">generated DTO tests</a> are <strong>JIT-only</strong>.
+<p>The <a href="https://github.com/mauve/Mauve.Rpc/blob/61ad4bd2f9408b007fc638105b8f7063c407760c/tests/Mauve.Rpc.Cli.Tests/DahomeyArgumentSerializer.cs">Dahomey adapter example</a>
+and <a href="https://github.com/mauve/Mauve.Rpc/blob/61ad4bd2f9408b007fc638105b8f7063c407760c/tests/Mauve.Rpc.Cli.Tests/CliTests.cs">generated DTO tests</a> are <strong>JIT-only</strong>.
 Dahomey.Cbor 1.28.0 generated contexts still produce trimming/AOT errors in the
 verified path. The dependency is confined to tests, not the runtime or production
 CLI; no warnings are suppressed. Native integration remains
-<a href="https://github.com/mauve/Mauve.Rpc/blob/8593a795c3796b62cf83ce67db29079c311f717d/docs/Requirements/Planned/FEAT-0006-Diagnostic-Cli.md">planned</a>.
+<a href="https://github.com/mauve/Mauve.Rpc/blob/61ad4bd2f9408b007fc638105b8f7063c407760c/docs/Requirements/Planned/FEAT-0006-Diagnostic-Cli.md">planned</a>.
 The CLI command intentionally takes no typed arguments, so it requires no object
 serializer. Applications can supply their own serializer or pre-serialized bytes.</p>
 <h2 id="generated-interface-bindings">Generated interface bindings</h2>
@@ -342,17 +375,17 @@ targets fail compilation rather than falling back to reflection.
 Generated codecs reject malformed, duplicate, missing, unknown and trailing
 values. Depth is bounded to 64 and collections to 65,536 entries, also subject
 to the configured payload byte budget. No reflection serializer is used.
-The <a href="https://github.com/mauve/Mauve.Rpc/blob/8593a795c3796b62cf83ce67db29079c311f717d/docs/Architecture/ADR-005-Generated-Interface-Bindings.md">binding design</a>
+The <a href="https://github.com/mauve/Mauve.Rpc/blob/61ad4bd2f9408b007fc638105b8f7063c407760c/docs/Architecture/ADR-005-Generated-Interface-Bindings.md">binding design</a>
 describes buffering and compatibility tradeoffs.</p>
 <h3 id="interface-valued-results">Interface-valued results</h3>
 <p>A method returning <code>Task&lt;T&gt;</code>, <code>ValueTask&lt;T&gt;</code> or <code>Task&lt;RpcCall&lt;T, TProgress&gt;&gt;</code>,
 where <code>T</code> is another <code>[RpcInterface]</code>, exports the returned implementation on
 the current session and gives the caller a proxy for that instance. No global
 binding or extra query is needed. Interfaces are not supported as arguments,
-progress or DTO members. Exports last until the session ends and are bounded
+progress or DTO members. Exports last until the physical connection ends and are bounded
 by <code>RpcOptions.MaxInterfaceExports</code> (default 1024; exhaustion returns status
 503). The runtime never disposes your implementation. See
-<a href="https://github.com/mauve/Mauve.Rpc/blob/8593a795c3796b62cf83ce67db29079c311f717d/docs/Architecture/ADR-007-Interface-Result-References.md">ADR-007</a>.</p>
+<a href="https://github.com/mauve/Mauve.Rpc/blob/61ad4bd2f9408b007fc638105b8f7063c407760c/docs/Architecture/ADR-007-Interface-Result-References.md">ADR-007</a>.</p>
 <h3 id="typed-long-running-calls">Typed long-running calls</h3>
 <pre><code class="lang-csharp">await using RpcCall&lt;string, int&gt; call = await tools.BuildAsync(&quot;release&quot;, ct);
 Task progress = ShowProgressAsync(call.Progress, ct);
@@ -412,7 +445,7 @@ reader does not validate its W3C semantics or decode CBOR payloads. It rejects
 truncated and non-ASCII traceparent values. The writer rejects non-ASCII and
 oversized values. Choose resource limits for the application.
 Authorization and custom header values may contain sensitive data. The
-<a href="https://github.com/mauve/Mauve.Rpc/blob/8593a795c3796b62cf83ce67db29079c311f717d/docs/Requirements/FEAT-0001-Message-Format.md">message format</a> documents the
+<a href="https://github.com/mauve/Mauve.Rpc/blob/61ad4bd2f9408b007fc638105b8f7063c407760c/docs/Requirements/FEAT-0001-Message-Format.md">message format</a> documents the
 wire layout and payload conventions.
 <code>MessageTypeCodec.ToString</code>, <code>Parse</code>, and <code>TryParse</code> convert between message
 types and their case-sensitive wire tokens. The enum's instance <code>ToString()</code>

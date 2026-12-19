@@ -106,9 +106,8 @@ Classes
 </dd>
     </dl>
     <dl class="jumplist">
-      <dt><a class="xref" href="Mauve.Rpc.RpcClient.html">RpcClient</a></dt>
-      <dd><p>A convenience name for a locally established, fully bidirectional session.</p>
-</dd>
+      <dt><a class="xref" href="Mauve.Rpc.RpcDisconnectInfo.html">RpcDisconnectInfo</a></dt>
+      <dd></dd>
     </dl>
     <dl class="jumplist">
       <dt><a class="xref" href="Mauve.Rpc.RpcIncomingRequestFlow.html">RpcIncomingRequestFlow</a></dt>
@@ -121,18 +120,28 @@ Classes
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="Mauve.Rpc.RpcReconnectOptions.html">RpcReconnectOptions</a></dt>
+      <dd><p>Retries connections, never RPC requests. Null disables reconnect.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Mauve.Rpc.RpcRequestFlow.html">RpcRequestFlow</a></dt>
       <dd><p>An outbound flow and its notifications, cancellation requests, and final response.</p>
 </dd>
     </dl>
     <dl class="jumplist">
-      <dt><a class="xref" href="Mauve.Rpc.RpcServer.html">RpcServer</a></dt>
-      <dd><p>Owns a listener and its accepted sessions. Run once and await shutdown.</p>
+      <dt><a class="xref" href="Mauve.Rpc.RpcSession.html">RpcSession</a></dt>
+      <dd><p>A bidirectional relationship. Each connection has isolated flows and interface references.</p>
 </dd>
     </dl>
     <dl class="jumplist">
-      <dt><a class="xref" href="Mauve.Rpc.RpcSession.html">RpcSession</a></dt>
-      <dd><p>Owns a bidirectional connection with concurrent requests in both directions.</p>
+      <dt><a class="xref" href="Mauve.Rpc.RpcSessionFactory.html">RpcSessionFactory</a></dt>
+      <dd><p>Explicit transport registration and defaults shared by established and accepted sessions.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Mauve.Rpc.RpcSessionListener.html">RpcSessionListener</a></dt>
+      <dd><p>Owns a listener and its accepted sessions. Run once and await shutdown.</p>
 </dd>
     </dl>
     <h3 id="interfaces">
@@ -147,13 +156,25 @@ Interfaces
 Enums
 </h3>
     <dl class="jumplist">
+      <dt><a class="xref" href="Mauve.Rpc.RpcDisconnectReason.html">RpcDisconnectReason</a></dt>
+      <dd></dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Mauve.Rpc.RpcNotificationOverflowPolicy.html">RpcNotificationOverflowPolicy</a></dt>
       <dd><p>Controls how a full notification queue is handled.</p>
 </dd>
     </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Mauve.Rpc.RpcSessionState.html">RpcSessionState</a></dt>
+      <dd></dd>
+    </dl>
     <h3 id="delegates">
 Delegates
 </h3>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Mauve.Rpc.RpcConnector.html">RpcConnector</a></dt>
+      <dd></dd>
+    </dl>
     <dl class="jumplist">
       <dt><a class="xref" href="Mauve.Rpc.RpcRequestFlowHandlerAsync.html">RpcRequestFlowHandlerAsync</a></dt>
       <dd><p>Handles an incoming request flow.</p>

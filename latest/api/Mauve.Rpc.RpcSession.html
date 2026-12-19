@@ -6,7 +6,7 @@
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <meta name="title" content="Class RpcSession | Mauve.Rpc ">
       
-      <meta name="description" content="Owns a bidirectional connection with concurrent requests in both directions.">
+      <meta name="description" content="A bidirectional relationship. Each connection has isolated flows and interface references.">
       <link rel="icon" href="../favicon.ico">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
@@ -105,7 +105,7 @@
   <dl><dt>Assembly</dt><dd>Mauve.Rpc.dll</dd></dl>
   </div>
 
-  <div class="markdown summary"><p>Owns a bidirectional connection with concurrent requests in both directions.</p>
+  <div class="markdown summary"><p>A bidirectional relationship. Each connection has isolated flows and interface references.</p>
 </div>
   <div class="markdown conceptual"></div>
 
@@ -131,12 +131,6 @@
     </dd>
   </dl>
 
-  <dl class="typelist derived">
-    <dt>Derived</dt>
-    <dd>
-      <div><a class="xref" href="Mauve.Rpc.RpcClient.html">RpcClient</a></div>
-    </dd>
-  </dl>
 
   <dl class="typelist inheritedMembers">
     <dt>Inherited Members</dt>
@@ -167,11 +161,6 @@
 
 
 
-  <h2 id="Mauve_Rpc_RpcSession_remarks">Remarks</h2>
-  <div class="markdown level0 remarks"><p>Requests and responses have separate correlation spaces, so both peers may use the same ID.
-Returned messages retain owned frame memory after disposal. Keep send buffers unchanged until
-transmission completes. A canceled sent request occupies capacity until reply or disconnect.</p>
-</div>
 
 
   <h2 class="section" id="constructors">Constructors
@@ -185,7 +174,8 @@ transmission completes. A canceled sent request occupies capacity until reply or
   
   </h3>
 
-  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 summary"><p>Takes ownership and starts a one-shot session immediately.</p>
+</div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -230,12 +220,43 @@ transmission completes. A canceled sent request occupies capacity until reply or
   
   </h3>
 
-  <div class="markdown level1 summary"><p>Completes on clean idle EOF or shutdown; faults on protocol, I/O, or pending-request disconnect failures.</p>
+  <div class="markdown level1 summary"><p>Ends after final shutdown and cleanup, not after an intermediate disconnect.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
     <pre><code class="lang-csharp hljs">public Task Completion { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task">Task</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Mauve_Rpc_RpcSession_FirstReady_" data-uid="Mauve.Rpc.RpcSession.FirstReady*" data-overload></a>
+
+  <h3 id="Mauve_Rpc_RpcSession_FirstReady" data-uid="Mauve.Rpc.RpcSession.FirstReady">
+    <span dir="auto">FirstReady</span>
+  
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Task FirstReady { get; }</code></pre>
   </div>
 
 
@@ -262,8 +283,7 @@ transmission completes. A canceled sent request occupies capacity until reply or
   
   </h3>
 
-  <div class="markdown level1 summary"><p>Handles cancellation requests for active incoming flows.</p>
-</div>
+  <div class="markdown level1 summary"></div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -283,9 +303,6 @@ transmission completes. A canceled sent request occupies capacity until reply or
 
 
 
-  <h4 class="section" id="Mauve_Rpc_RpcSession_OnCancelAsync_remarks">Remarks</h4>
-  <div class="markdown level1 remarks"><p>The response delegate is optional and accepts status 201 or 300 through 499.</p>
-</div>
 
 
 
@@ -297,8 +314,7 @@ transmission completes. A canceled sent request occupies capacity until reply or
   
   </h3>
 
-  <div class="markdown level1 summary"><p>Reports application handler failures. Without an observer, failures fault the session.</p>
-</div>
+  <div class="markdown level1 summary"></div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -329,8 +345,7 @@ transmission completes. A canceled sent request occupies capacity until reply or
   
   </h3>
 
-  <div class="markdown level1 summary"><p>Handles every incoming request, optionally sending notifications before its final response.</p>
-</div>
+  <div class="markdown level1 summary"></div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -354,6 +369,37 @@ transmission completes. A canceled sent request occupies capacity until reply or
 
 
 
+  <a id="Mauve_Rpc_RpcSession_State_" data-uid="Mauve.Rpc.RpcSession.State*" data-overload></a>
+
+  <h3 id="Mauve_Rpc_RpcSession_State" data-uid="Mauve.Rpc.RpcSession.State">
+    <span dir="auto">State</span>
+  
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public RpcSessionState State { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Mauve.Rpc.RpcSessionState.html">RpcSessionState</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
   <h2 class="section" id="methods">Methods
 </h2>
 
@@ -365,7 +411,8 @@ transmission completes. A canceled sent request occupies capacity until reply or
   
   </h3>
 
-  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 summary"><p>Stops the session and awaits cleanup. Its own initializer stops without joining itself.</p>
+</div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -396,8 +443,7 @@ transmission completes. A canceled sent request occupies capacity until reply or
   
   </h3>
 
-  <div class="markdown level1 summary"><p>Sends raw CBOR arguments and automatically propagates W3C trace context.</p>
-</div>
+  <div class="markdown level1 summary"></div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -443,8 +489,7 @@ transmission completes. A canceled sent request occupies capacity until reply or
   
   </h3>
 
-  <div class="markdown level1 summary"><p>Sends raw CBOR arguments without decoding them; empty means omitted arguments.</p>
-</div>
+  <div class="markdown level1 summary"></div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -481,9 +526,6 @@ transmission completes. A canceled sent request occupies capacity until reply or
 
 
 
-  <h4 class="section" id="Mauve_Rpc_RpcSession_Request_System_String_System_String_System_String_System_Collections_Generic_IReadOnlyList_System_Collections_Generic_KeyValuePair_System_String_System_String___System_ReadOnlyMemory_System_Byte__System_Collections_Generic_List_Mauve_Rpc_Protocol_Payload__System_Threading_CancellationToken__remarks">Remarks</h4>
-  <div class="markdown level1 remarks"><p>Requests may also be sent during server session initialization.</p>
-</div>
 
 
 
@@ -495,8 +537,7 @@ transmission completes. A canceled sent request occupies capacity until reply or
   
   </h3>
 
-  <div class="markdown level1 summary"><p>Serializes typed arguments and automatically propagates W3C trace context.</p>
-</div>
+  <div class="markdown level1 summary"></div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -547,8 +588,7 @@ transmission completes. A canceled sent request occupies capacity until reply or
   
   </h3>
 
-  <div class="markdown level1 summary"><p>Serializes typed arguments using the application-supplied serializer.</p>
-</div>
+  <div class="markdown level1 summary"></div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -594,6 +634,32 @@ transmission completes. A canceled sent request occupies capacity until reply or
 
 
 
+  <a id="Mauve_Rpc_RpcSession_Start_" data-uid="Mauve.Rpc.RpcSession.Start*" data-overload></a>
+
+  <h3 id="Mauve_Rpc_RpcSession_Start" data-uid="Mauve.Rpc.RpcSession.Start">
+    <span dir="auto">Start()</span>
+  
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void Start()</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
   <a id="Mauve_Rpc_RpcSession_StartRequestAsync_" data-uid="Mauve.Rpc.RpcSession.StartRequestAsync*" data-overload></a>
 
   <h3 id="Mauve_Rpc_RpcSession_StartRequestAsync_System_String_System_String_System_String_System_Collections_Generic_IReadOnlyList_System_Collections_Generic_KeyValuePair_System_String_System_String___System_ReadOnlyMemory_System_Byte__System_Collections_Generic_List_Mauve_Rpc_Protocol_Payload__System_Func_Mauve_Rpc_Protocol_Message_System_Threading_CancellationToken_System_Threading_Tasks_Task__Mauve_Rpc_RpcNotificationOverflowPolicy_System_Threading_CancellationToken_" data-uid="Mauve.Rpc.RpcSession.StartRequestAsync(System.String,System.String,System.String,System.Collections.Generic.IReadOnlyList{System.Collections.Generic.KeyValuePair{System.String,System.String}},System.ReadOnlyMemory{System.Byte},System.Collections.Generic.List{Mauve.Rpc.Protocol.Payload},System.Func{Mauve.Rpc.Protocol.Message,System.Threading.CancellationToken,System.Threading.Tasks.Task},Mauve.Rpc.RpcNotificationOverflowPolicy,System.Threading.CancellationToken)">
@@ -601,8 +667,7 @@ transmission completes. A canceled sent request occupies capacity until reply or
   
   </h3>
 
-  <div class="markdown level1 summary"><p>Starts a flow whose notifications are delivered in wire order without blocking the receive loop.</p>
-</div>
+  <div class="markdown level1 summary"></div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -640,6 +705,40 @@ transmission completes. A canceled sent request occupies capacity until reply or
 
 
 
+
+
+
+
+
+
+
+  <h2 class="section" id="events">Events
+</h2>
+
+
+
+  <h3 id="Mauve_Rpc_RpcSession_Disconnected" data-uid="Mauve.Rpc.RpcSession.Disconnected">
+    <span dir="auto">Disconnected</span>
+  
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public event Action&lt;RpcSession, RpcDisconnectInfo&gt;? Disconnected</code></pre>
+  </div>
+
+
+
+
+
+
+  <h4 class="section">Event Type</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.action-2">Action</a>&lt;<a class="xref" href="Mauve.Rpc.RpcSession.html">RpcSession</a>, <a class="xref" href="Mauve.Rpc.RpcDisconnectInfo.html">RpcDisconnectInfo</a>&gt;</dt>
+    <dd></dd>
+  </dl>
 
 
 

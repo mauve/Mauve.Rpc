@@ -110,7 +110,7 @@
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public sealed class StreamTransportConnection : ITransportConnection, IAsyncDisposable</code></pre>
+    <pre><code class="lang-csharp hljs">public sealed class StreamTransportConnection : ITransportConnection, IAsyncDisposable, ITransportDisconnectSource</code></pre>
   </div>
 
 
@@ -129,6 +129,7 @@
     <dd>
       <div><a class="xref" href="Mauve.Rpc.Transport.ITransportConnection.html">ITransportConnection</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.iasyncdisposable">IAsyncDisposable</a></div>
+      <div><a class="xref" href="Mauve.Rpc.Transport.ITransportDisconnectSource.html">ITransportDisconnectSource</a></div>
     </dd>
   </dl>
 
@@ -194,6 +195,41 @@ A failed read or started write closes the connection because framing can no long
 
 
 
+
+
+
+
+
+
+
+
+  <h2 class="section" id="properties">Properties
+</h2>
+
+
+  <a id="Mauve_Rpc_Transport_StreamTransportConnection_Disconnected_" data-uid="Mauve.Rpc.Transport.StreamTransportConnection.Disconnected*" data-overload></a>
+
+  <h3 id="Mauve_Rpc_Transport_StreamTransportConnection_Disconnected" data-uid="Mauve.Rpc.Transport.StreamTransportConnection.Disconnected">
+    <span dir="auto">Disconnected</span>
+  
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Task&lt;TransportDisconnect&gt; Disconnected { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="Mauve.Rpc.Transport.TransportDisconnect.html">TransportDisconnect</a>&gt;</dt>
+    <dd></dd>
+  </dl>
 
 
 
