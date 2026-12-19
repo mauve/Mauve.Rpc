@@ -176,6 +176,7 @@ public class RpcSession : IAsyncDisposable
                 throw new InvalidOperationException("The RPC session can be started only once.");
             }
 
+            lifetime.Token.ThrowIfCancellationRequested();
             started = true;
             _ = RunAsync();
         }
@@ -203,6 +204,7 @@ public class RpcSession : IAsyncDisposable
                 bool retryable = false;
                 long? readyAt = null;
                 Exception? error = null;
+                bool initializationInterrupted = false;
                 try
                 {
                     ITransportConnection transport;
@@ -217,7 +219,7 @@ public class RpcSession : IAsyncDisposable
                     }
 
                     connection = new RpcSessionConnection(transport, options, serializer, OnError,
-                        lifetime.Token, deferStart: true, OnRequestFlowAsync, OnCancelAsync);
+                        lifetime.Token, OnRequestFlowAsync, OnCancelAsync, timeProvider);
                     lock (sync)
                     {
                         current = connection;
@@ -239,6 +241,9 @@ public class RpcSession : IAsyncDisposable
                 catch (Exception caught)
                 {
                     error = caught;
+                    initializationInterrupted = !readyAt.HasValue && caught is OperationCanceledException &&
+                        connection?.LifetimeToken.IsCancellationRequested == true &&
+                        !lifetime.IsCancellationRequested;
                 }
                 finally
                 {
@@ -259,22 +264,31 @@ public class RpcSession : IAsyncDisposable
                             {
                                 error = closeError;
                             }
+                            else if (!ReferenceEquals(error, closeError))
+                            {
+                                error = new AggregateException("RPC execution and cleanup both failed.", error, closeError);
+                            }
                         }
                     }
                 }
 
                 if (connection is not null)
                 {
+                    if (initializationInterrupted && connection.TransportFailed && error is OperationCanceledException)
+                    {
+                        error = connection.TerminalError ?? error;
+                    }
+                    error ??= connection.TerminalError;
                     // Initialization/application/protocol failures never trigger redial.
                     retryable = connection.TransportFailed && !connection.ApplicationFailed &&
-                        (readyAt.HasValue || connection.LifetimeToken.IsCancellationRequested &&
+                        connection.IsTransportFailure(error) &&
+                        (readyAt.HasValue || initializationInterrupted || connection.LifetimeToken.IsCancellationRequested &&
                             error == connection.TerminalError);
-                    error ??= connection.TerminalError;
                 }
 
                 bool stopping = localStopping || lifetime.IsCancellationRequested;
-                if (readyAt.HasValue && reconnect is not null &&
-                    timeProvider.GetElapsedTime(readyAt.Value) >= reconnect.ResetAfter)
+                if (readyAt.HasValue && reconnect is not null && connection?.DisconnectedAt is long disconnectedAt &&
+                    timeProvider.GetElapsedTime(readyAt.Value, disconnectedAt) >= reconnect.ResetAfter)
                 {
                     retries = 0;
                 }

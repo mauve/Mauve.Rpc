@@ -41,8 +41,9 @@ still auto-starts; factory `CreateSession` permits explicit `Start`.
 
 Retry is disabled by default. The default opt-in policy has five retries,
 250 ms initial delay, a 10 s cap, jitter between half and full capped delay,
-and a budget reset after 30 s continuously Ready. `TimeProvider` makes delays
-testable. Errors are classified at transport operations rather than treating
+and a budget reset after 30 s continuously Ready. The Ready interval ends at
+physical disconnect, excluding handler and notification cleanup time.
+`TimeProvider` makes delays testable. Errors are classified at transport operations rather than treating
 every application `IOException` as a transient transport failure.
 
 Per-connection state adds bounded lifecycle allocations, but does not introduce

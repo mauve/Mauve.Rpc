@@ -333,14 +333,18 @@ public sealed class SessionFactoryTests
     }
 
     [TestMethod]
-    [DataRow(false)]
-    [DataRow(true)]
+    [DataRow(false, false)]
+    [DataRow(true, false)]
+    [DataRow(false, true)]
     [TestProperty("Requirement", "FEAT-0005/FEAT-0005-009")]
-    public async Task RetryBudgetSurvivesFlappingAndResetsOnlyAfterStableReady(bool stable)
+    public async Task RetryBudgetSurvivesFlappingAndResetsOnlyAfterStableReady(bool stable, bool delayedCleanup)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var clock = new DelayClock();
-        var connections = new[] { new ControlledConnection(), new ControlledConnection(), new ControlledConnection() };
+        var connections = Enumerable.Range(0, 3).Select(_ => new ControlledConnection
+        {
+            OnDispose = delayedCleanup ? () => clock.Advance(TimeSpan.FromSeconds(31)) : null
+        }).ToArray();
         int dials = 0;
         var factory = new RpcSessionFactory
         {
@@ -384,6 +388,139 @@ public sealed class SessionFactoryTests
         InitialDelay = TimeSpan.FromMilliseconds(1),
         MaxDelay = TimeSpan.FromMilliseconds(2)
     };
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0005/FEAT-0005-008")]
+    public async Task AcceptedConnectionCanceledBeforeStartIsDisposedWithoutStartingReader()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using var stop = new CancellationTokenSource();
+        var transport = new ControlledConnection();
+        var errors = new ConcurrentQueue<Exception>();
+        await using var listener = new RpcSessionListener(new SingleListener(transport))
+        {
+            OnError = errors.Enqueue,
+            OnSessionAsync = (_, _) => Task.CompletedTask,
+            ConfigureSession = _ => stop.Cancel()
+        };
+        await listener.RunAsync(stop.Token).WaitAsync(timeout.Token);
+        Assert.AreEqual(1, transport.Disposals);
+        Assert.AreEqual(0, transport.Reads);
+        Assert.IsEmpty(errors);
+    }
+
+    [TestMethod]
+    [TestProperty("Requirement", "FEAT-0005/FEAT-0005-009")]
+    public async Task PeerEofDuringInitializationCancelsCleanupAndRetriesUntilFirstReady()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var first = new ControlledConnection();
+        var second = new ControlledConnection();
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        bool cleaned = false;
+        int dials = 0;
+        var factory = new RpcSessionFactory
+        {
+            Reconnect = FastRetry(),
+            OnConnectedAsync = async (_, token) =>
+            {
+                if (dials == 1)
+                {
+                    entered.TrySetResult();
+                    try { await Task.Delay(Timeout.Infinite, token); }
+                    finally { cleaned = true; }
+                }
+            }
+        };
+        await using var session = factory.CreateSession(_ => ValueTask.FromResult<ITransportConnection>(++dials == 1 ? first : second));
+        session.Start();
+        await entered.Task.WaitAsync(timeout.Token);
+        first.End();
+        await session.FirstReady.WaitAsync(timeout.Token);
+        Assert.IsTrue(cleaned);
+        Assert.AreEqual(2, dials);
+        Assert.AreEqual(RpcSessionState.Ready, session.State);
+        Assert.IsFalse(session.Completion.IsCompleted);
+    }
+
+    [TestMethod]
+    [DataRow(TransportDisconnectReason.PeerClosed, false)]
+    [DataRow(TransportDisconnectReason.PeerClosed, true)]
+    [DataRow(TransportDisconnectReason.Failure, false)]
+    [TestProperty("Requirement", "FEAT-0005/FEAT-0005-008")]
+    public async Task SignalOnlyClosePreservesIdleEofAndFaultsPendingOrFailedConnections(TransportDisconnectReason reason, bool pending)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var transport = new SignalingConnection();
+        var session = await new RpcSessionFactory().ConnectAsync(transport, timeout.Token);
+        RpcRequestFlow? flow = pending ? await session.StartRequestAsync("/pending", "", "", [], default, [], null,
+            cancellationToken: timeout.Token) : null;
+        transport.Signal.TrySetResult(new(reason));
+        if (pending || reason == TransportDisconnectReason.Failure)
+        {
+            await Assert.ThrowsAsync<IOException>(() => session.Completion.WaitAsync(timeout.Token));
+            await Assert.ThrowsAsync<IOException>(() => session.DisposeAsync().AsTask());
+            if (flow is not null) { await Assert.ThrowsExactlyAsync<EndOfStreamException>(() => flow.Response); }
+        }
+        else
+        {
+            await session.Completion.WaitAsync(timeout.Token);
+            await session.DisposeAsync();
+        }
+        Assert.AreEqual(1, transport.Disposals);
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    [TestProperty("Requirement", "FEAT-0005/FEAT-0005-009")]
+    public async Task CleanupAndTransportShapedObserverFailuresNeverReconnect(bool throwingObserver)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var peers = Channel.CreateUnbounded<RpcSession>();
+        var errors = new ConcurrentQueue<Exception>();
+        var accepting = new RpcSessionFactory(new TcpTransportFactory())
+        {
+            OnError = errors.Enqueue,
+            OnConnectedAsync = (session, _) => { peers.Writer.TryWrite(session); return Task.CompletedTask; }
+        };
+        await using var listener = accepting.Listen(new Uri("tcp://127.0.0.1:0/"));
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        int dials = 0;
+        var factory = new RpcSessionFactory
+        {
+            Reconnect = FastRetry(),
+            OnError = throwingObserver ? _ => throw new IOException("observer") : null,
+            ConfigureSession = session => session.OnRequestFlowAsync = async (_, token) =>
+            {
+                entered.TrySetResult();
+                try { await Task.Delay(Timeout.Infinite, token); }
+                finally { throw new InvalidOperationException("cleanup"); }
+            }
+        };
+        var connecting = await factory.ConnectAsync(async token =>
+        {
+            dials++;
+            return await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: token);
+        }, timeout.Token);
+        RpcSession peer = await peers.Reader.ReadAsync(timeout.Token);
+        RpcRequestFlow flow = await peer.StartRequestAsync("/work", "", "", [], default, [], null, cancellationToken: timeout.Token);
+        await entered.Task.WaitAsync(timeout.Token);
+        await peer.DisposeAsync();
+        await Assert.ThrowsExactlyAsync<ObjectDisposedException>(() => flow.Response);
+        if (throwingObserver)
+        {
+            await Assert.ThrowsExactlyAsync<IOException>(() => connecting.Completion.WaitAsync(timeout.Token));
+            await Assert.ThrowsExactlyAsync<IOException>(() => connecting.DisposeAsync().AsTask());
+        }
+        else
+        {
+            await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => connecting.Completion.WaitAsync(timeout.Token));
+            await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => connecting.DisposeAsync().AsTask());
+        }
+        Assert.AreEqual(1, dials);
+        Assert.IsEmpty(errors);
+    }
     private static async Task WaitReady(RpcSession session, CancellationToken token)
     {
         while (session.State != RpcSessionState.Ready)
@@ -411,6 +548,7 @@ public sealed class SessionFactoryTests
         public int Reads { get; private set; }
         public int Disposals { get; private set; }
         public bool FailSend { get; init; }
+        public Action? OnDispose { get; init; }
         public void End() => Frames.Writer.TryComplete();
         public virtual async ValueTask<ReadOnlyMemory<byte>?> ReceiveAsync(CancellationToken cancellationToken)
         {
@@ -432,6 +570,7 @@ public sealed class SessionFactoryTests
             if (Disposals == 0)
             {
                 Disposals++;
+                OnDispose?.Invoke();
                 End();
             }
             return ValueTask.CompletedTask;
@@ -442,6 +581,13 @@ public sealed class SessionFactoryTests
     {
         public TaskCompletionSource<TransportDisconnect> Signal { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public Task<TransportDisconnect> Disconnected => Signal.Task;
+    }
+
+    private sealed class SingleListener(ITransportConnection connection) : ITransportListener
+    {
+        public Uri Endpoint { get; } = new("test://listener/");
+        public ValueTask<ITransportConnection> AcceptAsync(CancellationToken cancellationToken) => ValueTask.FromResult(connection);
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
     private sealed class DelayClock : TimeProvider

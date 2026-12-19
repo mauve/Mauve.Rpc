@@ -33,37 +33,28 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
     private Exception? terminalError;
     private Exception? sendFailure;
     private Task? stopping;
-
-    public RpcSessionConnection(ITransportConnection connection, RpcOptions? options = null,
-        IArgumentSerializer? serializer = null,
-        RpcRequestFlowHandlerAsync? onRequestFlowAsync = null,
-        Action<Exception>? onError = null,
-        Func<Message, Message, RpcRespondAsync, CancellationToken, Task>? onCancelAsync = null)
-        : this(connection, options ?? new RpcOptions(), serializer, onError, default,
-            deferStart: false, onRequestFlowAsync, onCancelAsync)
-    {
-    }
+    private readonly TimeProvider timeProvider;
+    private long? disconnectedAt;
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Exception, Exception> transportErrors = new();
 
     internal RpcSessionConnection(ITransportConnection connection, RpcOptions options, IArgumentSerializer? serializer,
-        Action<Exception>? onError, CancellationToken cancellationToken, bool deferStart,
+        Action<Exception>? onError, CancellationToken cancellationToken,
         RpcRequestFlowHandlerAsync? onRequestFlowAsync = null,
-        Func<Message, Message, RpcRespondAsync, CancellationToken, Task>? onCancelAsync = null)
+        Func<Message, Message, RpcRespondAsync, CancellationToken, Task>? onCancelAsync = null,
+        TimeProvider? timeProvider = null)
     {
         ArgumentNullException.ThrowIfNull(connection);
         options.Validate();
         this.connection = connection;
         this.options = options;
         this.serializer = serializer;
+        this.timeProvider = timeProvider ?? TimeProvider.System;
         lifetime = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         sessionToken = lifetime.Token;
         OnRequestFlowAsync = onRequestFlowAsync;
         OnCancelAsync = onCancelAsync;
         OnError = onError;
         Completion = MonitorAsync();
-        if (!deferStart)
-        {
-            ActivateHandlers();
-        }
     }
 
     /// <summary>Handles every incoming request, optionally sending notifications before its final response.</summary>
@@ -84,6 +75,9 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
     internal bool TransportFailed { get; private set; }
     internal bool PeerClosed { get; private set; }
     internal bool ApplicationFailed { get; private set; }
+    internal bool IsTransportFailure(Exception? error) =>
+        error is not null && transportErrors.TryGetValue(error, out _);
+    internal long? DisconnectedAt { get { lock (sync) { return disconnectedAt; } } }
     internal int MaxPendingCancellations => options.MaxPendingCancellationsPerFlow;
     internal RpcOptions Options => options;
     internal IRpcSessionDispatcher? Dispatcher => Volatile.Read(ref dispatcher);
@@ -295,12 +289,12 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
             {
                 if (close.Reason == TransportDisconnectReason.PeerClosed)
                 {
-                    TransportFailed = true;
-                    PeerClosed = true;
+                    Exception? pendingFailure = BeginPeerClose();
+                    close = close with { Error = close.Error ?? pendingFailure };
                 }
-                if (close.Error is not null)
+                else if (close.Reason == TransportDisconnectReason.Failure && close.Error is null)
                 {
-                    RecordTransportFailure(close.Error);
+                    close = close with { Error = new IOException("The transport reported a connection failure.") };
                 }
                 if (close.Error is not null)
                 {
@@ -309,6 +303,7 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
                         sendFailure ??= close.Error;
                     }
 
+                    RecordTransportFailure(close.Error);
                     Fail(close.Error);
                 }
 
@@ -343,22 +338,14 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
                 }
                 if (frame is null)
                 {
-                    TransportFailed = true;
-                    PeerClosed = true;
+                    Exception? closeError = BeginPeerClose();
+                    if (closeError is not null)
+                    {
+                        ExceptionDispatchInfo.Capture(closeError).Throw();
+                    }
                     RpcRequestFlow[] finishing;
                     lock (sync)
                     {
-                        if (sendFailure is not null)
-                        {
-                            ExceptionDispatchInfo.Capture(sendFailure).Throw();
-                        }
-
-                        if (pending.Values.Any(requestFlow => !requestFlow.IsEnded))
-                        {
-                            throw new EndOfStreamException("The peer closed the connection with outstanding RPC requests.");
-                        }
-
-                        terminalError ??= new EndOfStreamException("The peer closed the RPC connection.");
                         finishing = [.. pending.Values];
                     }
 
@@ -441,7 +428,7 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
                             throw new IOException("The RPC inbound cancellation request limit has been reached.");
                         }
 
-                        flow.Cancellations.Add(Task.Run(() => RunCancelTrackedAsync(flow, message, sessionToken)));
+                        flow.Cancellations.Add(Task.Run(() => RunCancelTrackedAsync((IncomingFlow)flow, message, sessionToken)));
                     }
 
                     continue;
@@ -465,7 +452,7 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
                     }
 
                     handlers.Remove(message.FlowId);
-                    retiredHandlers.Add(previous);
+                    retiredHandlers.Add((IncomingFlow)previous);
                 }
                 else if (overloads.TryGetValue(message.FlowId, out IncomingFlow? previousOverload))
                 {
@@ -475,7 +462,7 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
                     }
 
                     overloads.Remove(message.FlowId);
-                    retiredOverloads.Add(previousOverload);
+                    retiredOverloads.Add((IncomingFlow)previousOverload);
                 }
 
                 if (handlers.Count + retiredHandlers.Count >= options.MaxInFlightRequests)
@@ -696,12 +683,20 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
         }
         catch (Exception error)
         {
+            if (transportErrors.TryGetValue(error, out _))
+            {
+                throw;
+            }
+            if (cancellationToken.IsCancellationRequested)
+            {
+                ApplicationFailed = true;
+            }
             if (OnError is not { } reportError)
             {
                 throw new InvalidOperationException("An RPC handler failed without a configured error observer.", error);
             }
 
-            reportError(error);
+            ReportError(reportError, error);
             if (!flow.IsFinal)
             {
                 await SendFlowMessageAsync(flow, MessageType.Response, request.MessageId, 500, [], [], cancellationToken).ConfigureAwait(false);
@@ -753,12 +748,20 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
         }
         catch (Exception error)
         {
+            if (transportErrors.TryGetValue(error, out _))
+            {
+                throw;
+            }
+            if (cancellationToken.IsCancellationRequested)
+            {
+                ApplicationFailed = true;
+            }
             if (OnError is not { } reportError)
             {
                 throw new InvalidOperationException("An RPC cancellation handler failed without a configured error observer.", error);
             }
 
-            reportError(error);
+            ReportError(reportError, error);
         }
     }
 
@@ -827,15 +830,57 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
         if (error is IOException or System.Net.Sockets.SocketException)
         {
             TransportFailed = true;
+            transportErrors.GetValue(error, static value => value);
+            MarkDisconnected();
         }
     }
 
     private void RecordApplicationFailure(Exception error, CancellationToken cancellationToken)
     {
-        if (!cancellationToken.IsCancellationRequested &&
-            !(TransportFailed && error is IOException or System.Net.Sockets.SocketException))
+        if (!(error is OperationCanceledException && cancellationToken.IsCancellationRequested) &&
+            !transportErrors.TryGetValue(error, out _))
         {
             ApplicationFailed = true;
+        }
+    }
+
+    private void ReportError(Action<Exception> observer, Exception error)
+    {
+        try
+        {
+            observer(error);
+        }
+        catch
+        {
+            ApplicationFailed = true;
+            throw;
+        }
+    }
+
+    private void MarkDisconnected()
+    {
+        lock (sync)
+        {
+            disconnectedAt ??= timeProvider.GetTimestamp();
+        }
+    }
+
+    private Exception? BeginPeerClose()
+    {
+        TransportFailed = true;
+        PeerClosed = true;
+        MarkDisconnected();
+        lock (sync)
+        {
+            if (sendFailure is not null)
+            {
+                return sendFailure;
+            }
+            bool unfinished = pending.Values.Any(flow => !flow.IsEnded);
+            terminalError ??= new EndOfStreamException(unfinished ?
+                "The peer closed the connection with outstanding RPC requests." : "The peer closed the RPC connection.");
+            transportErrors.GetValue(terminalError, static value => value);
+            return unfinished ? terminalError : null;
         }
     }
 
