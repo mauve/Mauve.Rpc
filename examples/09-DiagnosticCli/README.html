@@ -95,7 +95,7 @@
 <h1 id="09---diagnostic-cli">09 - Diagnostic CLI</h1>
 
 <blockquote>
-<p>Source code: <a href="https://github.com/mauve/Mauve.Rpc/tree/61ad4bd2f9408b007fc638105b8f7063c407760c/examples/09-DiagnosticCli">examples/09-DiagnosticCli</a></p>
+<p>Source code: <a href="https://github.com/mauve/Mauve.Rpc/tree/b07d220909a2897152fa18187e9cc0e366fd8364/examples/09-DiagnosticCli">examples/09-DiagnosticCli</a></p>
 </blockquote>
 <p><code>Mauve.Rpc.Cli</code> is a NativeAOT-publishable client and server for exercising a
 peer. This example uses it directly; it has no separate source folder.</p>
@@ -110,7 +110,7 @@ dotnet run --project src/Mauve.Rpc.Cli -- client tcp://127.0.0.1:8080/ /error
 <p>Stop the server with Ctrl+C. Unix endpoints use <code>unix:///path/to/rpc.sock</code>.</p>
 <p><strong>Warning:</strong> <code>/echo</code> prints authorization, custom headers and complete
 payloads. Never send sensitive data to this diagnostic server; its transports
-are raw and unauthenticated. The <a href="https://github.com/mauve/Mauve.Rpc/blob/61ad4bd2f9408b007fc638105b8f7063c407760c/docs/Requirements/FEAT-0006-Diagnostic-Cli.md">CLI requirements</a>
+are raw and unauthenticated. The <a href="https://github.com/mauve/Mauve.Rpc/blob/b07d220909a2897152fa18187e9cc0e366fd8364/docs/Requirements/FEAT-0006-Diagnostic-Cli.md">CLI requirements</a>
 define targets, output escaping and exit codes.</p>
 
 </article>

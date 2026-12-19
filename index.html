@@ -96,7 +96,7 @@ project referencing the protocol library, including deterministic fuzz tests.</l
 <li><code>tests/Mauve.Rpc.Cli.Tests</code>: CLI process tests and a JIT-only generated CBOR example.</li>
 <li><code>tests/Mauve.Rpc.Smoke</code>: executable shared by process tests and native verification.</li>
 </ul>
-<p>The <a href="https://github.com/mauve/Mauve.Rpc/blob/61ad4bd2f9408b007fc638105b8f7063c407760c/docs/Policies/POL-0001-Runtime-Compatibility-And-Performance.md">runtime compatibility and performance policy</a>
+<p>The <a href="https://github.com/mauve/Mauve.Rpc/blob/b07d220909a2897152fa18187e9cc0e366fd8364/docs/Policies/POL-0001-Runtime-Compatibility-And-Performance.md">runtime compatibility and performance policy</a>
 sets the .NET 11, NativeAOT and copy-avoidance expectations for contributors.</p>
 <h2 id="learn-more">Learn more</h2>
 <ul>
@@ -106,8 +106,17 @@ sets the .NET 11, NativeAOT and copy-avoidance expectations for contributors.</p
 generated documentation for every public type.</li>
 <li><a href="https://mauve.github.io/Mauve.Rpc/">Documentation site</a>: rendered guides and API
 reference, with a version picker (<code>/main/</code> is the preview of this branch).</li>
-<li><a href="https://github.com/mauve/Mauve.Rpc/blob/61ad4bd2f9408b007fc638105b8f7063c407760c/llms.txt">llms.txt</a>: rules and links for AI coding agents.</li>
+<li><a href="https://github.com/mauve/Mauve.Rpc/blob/b07d220909a2897152fa18187e9cc0e366fd8364/llms.txt">llms.txt</a>: rules and links for AI coding agents.</li>
 </ul>
+<h2 id="nuget-packages">NuGet packages</h2>
+<p>The six library packages target .NET 11. Install the runtime with a transport:</p>
+<pre><code class="lang-sh">dotnet add package Mauve.Rpc --version 0.1.0
+dotnet add package Mauve.Rpc.Transport.Tcp --version 0.1.0
+</code></pre>
+<p>Use <code>Mauve.Rpc.Transport.Unix</code> for Unix-domain sockets and
+<code>Mauve.Rpc.Bindings</code> for generated interface bindings. See the <a href="https://github.com/mauve/Mauve.Rpc/blob/b07d220909a2897152fa18187e9cc0e366fd8364/docs/NuGet.README.md">package
+guide</a> for all package IDs and <a href="https://github.com/mauve/Mauve.Rpc/blob/b07d220909a2897152fa18187e9cc0e366fd8364/docs/releasing.md">release
+instructions</a>.</p>
 <h2 id="local-verification">Local verification</h2>
 <p>Install .NET SDK 11.0.100 and a NativeAOT toolchain for your platform. On Linux,
 NativeAOT needs a C compiler, linker and development libraries. Then run:</p>
@@ -281,7 +290,7 @@ complement receive EOF and send/read failures without another reader.</p>
 <p><strong>Breaking migration:</strong> <code>RpcClient</code> and <code>RpcServer</code> are removed. Replace them with
 factory connect/listen calls, dispose listeners instead of canceling server runs,
 and regenerate binding consumers. See
-<a href="https://github.com/mauve/Mauve.Rpc/blob/61ad4bd2f9408b007fc638105b8f7063c407760c/docs/Architecture/ADR-008-Session-Establishment-And-Reconnect.md">ADR-008</a>.</p>
+<a href="https://github.com/mauve/Mauve.Rpc/blob/b07d220909a2897152fa18187e9cc0e366fd8364/docs/Architecture/ADR-008-Session-Establishment-And-Reconnect.md">ADR-008</a>.</p>
 <h3 id="long-running-requests">Long-running requests</h3>
 <p>The initiator sends <code>req</code>; the receiver may send <code>not</code> notifications before
 its final <code>res</code>. Either connected peer can be the initiator. Configure
@@ -312,12 +321,12 @@ counted in <code>DroppedNotifications</code>.
 Ordered transports separate successive uses of a flow ID. Once an ID is reused,
 the wire format cannot identify a nonconforming late message from its earlier flow.</p>
 <h3 id="optional-object-serialization">Optional object serialization</h3>
-<p>The <a href="https://github.com/mauve/Mauve.Rpc/blob/61ad4bd2f9408b007fc638105b8f7063c407760c/tests/Mauve.Rpc.Cli.Tests/DahomeyArgumentSerializer.cs">Dahomey adapter example</a>
-and <a href="https://github.com/mauve/Mauve.Rpc/blob/61ad4bd2f9408b007fc638105b8f7063c407760c/tests/Mauve.Rpc.Cli.Tests/CliTests.cs">generated DTO tests</a> are <strong>JIT-only</strong>.
+<p>The <a href="https://github.com/mauve/Mauve.Rpc/blob/b07d220909a2897152fa18187e9cc0e366fd8364/tests/Mauve.Rpc.Cli.Tests/DahomeyArgumentSerializer.cs">Dahomey adapter example</a>
+and <a href="https://github.com/mauve/Mauve.Rpc/blob/b07d220909a2897152fa18187e9cc0e366fd8364/tests/Mauve.Rpc.Cli.Tests/CliTests.cs">generated DTO tests</a> are <strong>JIT-only</strong>.
 Dahomey.Cbor 1.28.0 generated contexts still produce trimming/AOT errors in the
 verified path. The dependency is confined to tests, not the runtime or production
 CLI; no warnings are suppressed. Native integration remains
-<a href="https://github.com/mauve/Mauve.Rpc/blob/61ad4bd2f9408b007fc638105b8f7063c407760c/docs/Requirements/Planned/FEAT-0006-Diagnostic-Cli.md">planned</a>.
+<a href="https://github.com/mauve/Mauve.Rpc/blob/b07d220909a2897152fa18187e9cc0e366fd8364/docs/Requirements/Planned/FEAT-0006-Diagnostic-Cli.md">planned</a>.
 The CLI command intentionally takes no typed arguments, so it requires no object
 serializer. Applications can supply their own serializer or pre-serialized bytes.</p>
 <h2 id="generated-interface-bindings">Generated interface bindings</h2>
@@ -376,7 +385,7 @@ targets fail compilation rather than falling back to reflection.
 Generated codecs reject malformed, duplicate, missing, unknown and trailing
 values. Depth is bounded to 64 and collections to 65,536 entries, also subject
 to the configured payload byte budget. No reflection serializer is used.
-The <a href="https://github.com/mauve/Mauve.Rpc/blob/61ad4bd2f9408b007fc638105b8f7063c407760c/docs/Architecture/ADR-005-Generated-Interface-Bindings.md">binding design</a>
+The <a href="https://github.com/mauve/Mauve.Rpc/blob/b07d220909a2897152fa18187e9cc0e366fd8364/docs/Architecture/ADR-005-Generated-Interface-Bindings.md">binding design</a>
 describes buffering and compatibility tradeoffs.</p>
 <h3 id="interface-valued-results">Interface-valued results</h3>
 <p>A method returning <code>Task&lt;T&gt;</code>, <code>ValueTask&lt;T&gt;</code> or <code>Task&lt;RpcCall&lt;T, TProgress&gt;&gt;</code>,
@@ -386,7 +395,7 @@ binding or extra query is needed. Interfaces are not supported as arguments,
 progress or DTO members. Exports last until the physical connection ends and are bounded
 by <code>RpcOptions.MaxInterfaceExports</code> (default 1024; exhaustion returns status
 503). The runtime never disposes your implementation. See
-<a href="https://github.com/mauve/Mauve.Rpc/blob/61ad4bd2f9408b007fc638105b8f7063c407760c/docs/Architecture/ADR-007-Interface-Result-References.md">ADR-007</a>.</p>
+<a href="https://github.com/mauve/Mauve.Rpc/blob/b07d220909a2897152fa18187e9cc0e366fd8364/docs/Architecture/ADR-007-Interface-Result-References.md">ADR-007</a>.</p>
 <h3 id="typed-long-running-calls">Typed long-running calls</h3>
 <pre><code class="lang-csharp">await using RpcCall&lt;string, int&gt; call = await tools.BuildAsync(&quot;release&quot;, ct);
 Task progress = ShowProgressAsync(call.Progress, ct);
@@ -446,7 +455,7 @@ reader does not validate its W3C semantics or decode CBOR payloads. It rejects
 truncated and non-ASCII traceparent values. The writer rejects non-ASCII and
 oversized values. Choose resource limits for the application.
 Authorization and custom header values may contain sensitive data. The
-<a href="https://github.com/mauve/Mauve.Rpc/blob/61ad4bd2f9408b007fc638105b8f7063c407760c/docs/Requirements/FEAT-0001-Message-Format.md">message format</a> documents the
+<a href="https://github.com/mauve/Mauve.Rpc/blob/b07d220909a2897152fa18187e9cc0e366fd8364/docs/Requirements/FEAT-0001-Message-Format.md">message format</a> documents the
 wire layout and payload conventions.
 <code>MessageTypeCodec.ToString</code>, <code>Parse</code>, and <code>TryParse</code> convert between message
 types and their case-sensitive wire tokens. The enum's instance <code>ToString()</code>
