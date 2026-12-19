@@ -81,7 +81,7 @@
 
 <p>This guide describes what you can do with Mauve.Rpc, with a runnable example
 for each capability. Commands run from the repository root with the .NET 11
-SDK. Behavior is specified in the <a href="https://github.com/mauve/Mauve.Rpc/blob/3e64dc0a6172fd17a7f86c9127cfc8b897932bd3/docs/Requirements/README.md">requirements</a>;
+SDK. Behavior is specified in the <a href="https://github.com/mauve/Mauve.Rpc/blob/8593a795c3796b62cf83ce67db29079c311f717d/docs/Requirements/README.md">requirements</a>;
 features that are not implemented are listed under <a href="#planned">Planned</a>.
 The <a href="https://mauve.github.io/Mauve.Rpc/main/api/Mauve.Rpc.html">API reference</a>
 documents every public type.</p>
@@ -96,7 +96,7 @@ Message message = new MessageReader(limits).Read(frame);
 <p>Read payloads borrow the frame memory, so keep it unchanged while you use the
 message. The first payload is always CBOR <code>arguments</code>, which may be empty.
 See the <a href="examples/01-MessageFraming/README.html">Message framing example</a> and the
-<a href="https://github.com/mauve/Mauve.Rpc/blob/3e64dc0a6172fd17a7f86c9127cfc8b897932bd3/docs/Requirements/FEAT-0001-Message-Format.md">message format</a>.</p>
+<a href="https://github.com/mauve/Mauve.Rpc/blob/8593a795c3796b62cf83ce67db29079c311f717d/docs/Requirements/FEAT-0001-Message-Format.md">message format</a>.</p>
 <h2 id="parse-incrementally">Parse incrementally</h2>
 <p><code>FrameParser</code>, <code>HeaderParser</code> and <code>MessageParser</code> accept arbitrary chunks and
 report events to a receiver, so you need not buffer a whole frame. Parsing
@@ -105,7 +105,7 @@ failures return a <code>ParseError</code>; receiver exceptions propagate.</p>
 ParseResult result = parser.Parse(chunk);
 </code></pre>
 <p>See the <a href="examples/02-IncrementalParsing/README.html">Incremental parsing example</a>
-and the <a href="https://github.com/mauve/Mauve.Rpc/blob/3e64dc0a6172fd17a7f86c9127cfc8b897932bd3/docs/Requirements/FEAT-0003-Push-Parsing.md">push-parsing requirements</a>.</p>
+and the <a href="https://github.com/mauve/Mauve.Rpc/blob/8593a795c3796b62cf83ce67db29079c311f717d/docs/Requirements/FEAT-0003-Push-Parsing.md">push-parsing requirements</a>.</p>
 <h2 id="connect-over-tcp-or-unix-domain-sockets">Connect over TCP or Unix-domain sockets</h2>
 <p>Transports provide framed connections and listeners. <code>TcpTransport</code> uses numeric
 IP addresses (IPv6 in brackets) and accepts port zero; <code>UnixTransport</code> uses
@@ -116,7 +116,7 @@ await using var client = new RpcClient(await TcpTransport.ConnectAsync(listener.
 <p>Both transports are raw: no encryption, authentication or authorization.
 See the <a href="examples/03-RequestResponse/README.html">Request and response</a> and
 <a href="examples/08-UnixSockets/README.html">Unix sockets</a> examples, and the
-<a href="https://github.com/mauve/Mauve.Rpc/blob/3e64dc0a6172fd17a7f86c9127cfc8b897932bd3/docs/Requirements/FEAT-0004-Socket-Transports.md">transport requirements</a>.</p>
+<a href="https://github.com/mauve/Mauve.Rpc/blob/8593a795c3796b62cf83ce67db29079c311f717d/docs/Requirements/FEAT-0004-Socket-Transports.md">transport requirements</a>.</p>
 <h2 id="send-and-handle-requests">Send and handle requests</h2>
 <p><code>RpcServer</code> accepts sessions; <code>RpcClient</code> and <code>RpcSession</code> send requests and
 await responses. Install <code>OnRequestFlowAsync</code> to handle incoming requests.
@@ -126,7 +126,7 @@ incoming requests receive 501.</p>
 </code></pre>
 <p>No implicit timeout, retry or reconnect is provided. See the
 <a href="examples/03-RequestResponse/README.html">Request and response example</a> and the
-<a href="https://github.com/mauve/Mauve.Rpc/blob/3e64dc0a6172fd17a7f86c9127cfc8b897932bd3/docs/Requirements/FEAT-0005-Rpc-Runtime.md">runtime requirements</a>.</p>
+<a href="https://github.com/mauve/Mauve.Rpc/blob/8593a795c3796b62cf83ce67db29079c311f717d/docs/Requirements/FEAT-0005-Rpc-Runtime.md">runtime requirements</a>.</p>
 <h2 id="send-requests-in-either-direction">Send requests in either direction</h2>
 <p>After a connection is established, either peer can originate requests,
 regardless of which side connected. Each peer has its own outbound flow ID
@@ -156,14 +156,14 @@ ITools tools = await peer.QueryInterfaceAsync&lt;ITools&gt;(token);
 returning <code>RpcCall&lt;TResult, TProgress&gt;</code> streams typed progress and supports
 cancellation; remote failures throw <code>RpcRemoteException</code>. Negotiation is not
 authorization. See the <a href="examples/06-GeneratedBindings/README.html">Generated bindings example</a>,
-the <a href="https://github.com/mauve/Mauve.Rpc/blob/3e64dc0a6172fd17a7f86c9127cfc8b897932bd3/docs/Requirements/FEAT-0008-Generated-Interface-Bindings.md">binding requirements</a>
-and its <a href="https://github.com/mauve/Mauve.Rpc/blob/3e64dc0a6172fd17a7f86c9127cfc8b897932bd3/docs/Architecture/ADR-005-Generated-Interface-Bindings.md">design record</a>.</p>
+the <a href="https://github.com/mauve/Mauve.Rpc/blob/8593a795c3796b62cf83ce67db29079c311f717d/docs/Requirements/FEAT-0008-Generated-Interface-Bindings.md">binding requirements</a>
+and its <a href="https://github.com/mauve/Mauve.Rpc/blob/8593a795c3796b62cf83ce67db29079c311f717d/docs/Architecture/ADR-005-Generated-Interface-Bindings.md">design record</a>.</p>
 <h2 id="trace-requests">Trace requests</h2>
 <p>Requests propagate the current W3C <code>Activity</code> context, and servers start
 activities from the received <code>traceparent</code>. The runtime creates no exporter;
 subscribe to the <code>Mauve.Rpc</code> <code>ActivitySource</code> in your application.</p>
 <p>See the <a href="examples/07-Tracing/README.html">Tracing example</a> and the
-<a href="https://github.com/mauve/Mauve.Rpc/blob/3e64dc0a6172fd17a7f86c9127cfc8b897932bd3/docs/Requirements/FEAT-0007-Distributed-Tracing.md">tracing requirements</a>.</p>
+<a href="https://github.com/mauve/Mauve.Rpc/blob/8593a795c3796b62cf83ce67db29079c311f717d/docs/Requirements/FEAT-0007-Distributed-Tracing.md">tracing requirements</a>.</p>
 <h2 id="limit-resources">Limit resources</h2>
 <p><code>RpcOptions</code> configures message, header and payload limits, in-flight requests
 per direction, accepted sessions, pending cancellations and notification queue
@@ -178,20 +178,20 @@ send only non-sensitive data.</p>
 dotnet run --project src/Mauve.Rpc.Cli -- client tcp://127.0.0.1:8080/ /hello
 </code></pre>
 <p>See the <a href="examples/09-DiagnosticCli/README.html">Diagnostic CLI example</a> and the
-<a href="https://github.com/mauve/Mauve.Rpc/blob/3e64dc0a6172fd17a7f86c9127cfc8b897932bd3/docs/Requirements/FEAT-0006-Diagnostic-Cli.md">CLI requirements</a>.</p>
+<a href="https://github.com/mauve/Mauve.Rpc/blob/8593a795c3796b62cf83ce67db29079c311f717d/docs/Requirements/FEAT-0006-Diagnostic-Cli.md">CLI requirements</a>.</p>
 <h2 id="publish-with-nativeaot">Publish with NativeAOT</h2>
 <p>The protocol library, runtime and CLI target .NET 11 and are NativeAOT
 compatible. CI publishes the CLI and a smoke host with NativeAOT on
 <code>linux-x64</code>, then exercises tracing, typed requests, generated bindings,
 long-running flows and real CLI exchanges. Other platforms are not verified.
 The optional object-serialization adapter test is JIT-only. See the
-<a href="https://github.com/mauve/Mauve.Rpc/blob/3e64dc0a6172fd17a7f86c9127cfc8b897932bd3/docs/Policies/POL-0001-Runtime-Compatibility-And-Performance.md">runtime policy</a>.</p>
+<a href="https://github.com/mauve/Mauve.Rpc/blob/8593a795c3796b62cf83ce67db29079c311f717d/docs/Policies/POL-0001-Runtime-Compatibility-And-Performance.md">runtime policy</a>.</p>
 <pre><code class="lang-sh">dotnet publish src/Mauve.Rpc.Cli -c Release -r linux-x64 -p:PublishAot=true -p:MauveAotPublish=true -p:RestoreLockedMode=false -o artifacts/aot
 </code></pre>
 <h2 id="planned">Planned</h2>
-<p>Session middleware is a <a href="https://github.com/mauve/Mauve.Rpc/blob/3e64dc0a6172fd17a7f86c9127cfc8b897932bd3/docs/Requirements/Planned/FEAT-0009-Rpc-Middleware.md">planned requirement</a>;
+<p>Session middleware is a <a href="https://github.com/mauve/Mauve.Rpc/blob/8593a795c3796b62cf83ce67db29079c311f717d/docs/Requirements/Planned/FEAT-0009-Rpc-Middleware.md">planned requirement</a>;
 it is not implemented. Native integration for typed CLI arguments is also
-<a href="https://github.com/mauve/Mauve.Rpc/blob/3e64dc0a6172fd17a7f86c9127cfc8b897932bd3/docs/Requirements/Planned/FEAT-0006-Diagnostic-Cli.md">planned</a>.</p>
+<a href="https://github.com/mauve/Mauve.Rpc/blob/8593a795c3796b62cf83ce67db29079c311f717d/docs/Requirements/Planned/FEAT-0006-Diagnostic-Cli.md">planned</a>.</p>
 <h2 id="try-the-examples">Try the examples</h2>
 <p>The <a href="examples/README.html">examples index</a> lists every runnable sample.
 <code>scripts/verify-examples.sh</code> builds, runs and checks them.</p>

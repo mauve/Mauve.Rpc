@@ -2663,6 +2663,18 @@ references:
   commentId: Overload:Mauve.Rpc.RpcOptions.MaxInFlightRequests
   fullName: Mauve.Rpc.RpcOptions.MaxInFlightRequests
   nameWithType: RpcOptions.MaxInFlightRequests
+- uid: Mauve.Rpc.RpcOptions.MaxInterfaceExports
+  name: MaxInterfaceExports
+  href: api/Mauve.Rpc.RpcOptions.html#Mauve_Rpc_RpcOptions_MaxInterfaceExports
+  commentId: P:Mauve.Rpc.RpcOptions.MaxInterfaceExports
+  fullName: Mauve.Rpc.RpcOptions.MaxInterfaceExports
+  nameWithType: RpcOptions.MaxInterfaceExports
+- uid: Mauve.Rpc.RpcOptions.MaxInterfaceExports*
+  name: MaxInterfaceExports
+  href: api/Mauve.Rpc.RpcOptions.html#Mauve_Rpc_RpcOptions_MaxInterfaceExports_
+  commentId: Overload:Mauve.Rpc.RpcOptions.MaxInterfaceExports
+  fullName: Mauve.Rpc.RpcOptions.MaxInterfaceExports
+  nameWithType: RpcOptions.MaxInterfaceExports
 - uid: Mauve.Rpc.RpcOptions.MaxPendingCancellationsPerFlow
   name: MaxPendingCancellationsPerFlow
   href: api/Mauve.Rpc.RpcOptions.html#Mauve_Rpc_RpcOptions_MaxPendingCancellationsPerFlow

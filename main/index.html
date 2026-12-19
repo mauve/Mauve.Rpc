@@ -95,7 +95,7 @@ project referencing the protocol library, including deterministic fuzz tests.</l
 <li><code>tests/Mauve.Rpc.Cli.Tests</code>: CLI process tests and a JIT-only generated CBOR example.</li>
 <li><code>tests/Mauve.Rpc.Smoke</code>: executable shared by process tests and native verification.</li>
 </ul>
-<p>The <a href="https://github.com/mauve/Mauve.Rpc/blob/3e64dc0a6172fd17a7f86c9127cfc8b897932bd3/docs/Policies/POL-0001-Runtime-Compatibility-And-Performance.md">runtime compatibility and performance policy</a>
+<p>The <a href="https://github.com/mauve/Mauve.Rpc/blob/8593a795c3796b62cf83ce67db29079c311f717d/docs/Policies/POL-0001-Runtime-Compatibility-And-Performance.md">runtime compatibility and performance policy</a>
 sets the .NET 11, NativeAOT and copy-avoidance expectations for contributors.</p>
 <h2 id="learn-more">Learn more</h2>
 <ul>
@@ -105,7 +105,7 @@ sets the .NET 11, NativeAOT and copy-avoidance expectations for contributors.</p
 generated documentation for every public type.</li>
 <li><a href="https://mauve.github.io/Mauve.Rpc/">Documentation site</a>: rendered guides and API
 reference, with a version picker (<code>/main/</code> is the preview of this branch).</li>
-<li><a href="https://github.com/mauve/Mauve.Rpc/blob/3e64dc0a6172fd17a7f86c9127cfc8b897932bd3/llms.txt">llms.txt</a>: rules and links for AI coding agents.</li>
+<li><a href="https://github.com/mauve/Mauve.Rpc/blob/8593a795c3796b62cf83ce67db29079c311f717d/llms.txt">llms.txt</a>: rules and links for AI coding agents.</li>
 </ul>
 <h2 id="local-verification">Local verification</h2>
 <p>Install .NET SDK 11.0.100 and a NativeAOT toolchain for your platform. On Linux,
@@ -278,12 +278,12 @@ counted in <code>DroppedNotifications</code>.
 Ordered transports separate successive uses of a flow ID. Once an ID is reused,
 the wire format cannot identify a nonconforming late message from its earlier flow.</p>
 <h3 id="optional-object-serialization">Optional object serialization</h3>
-<p>The <a href="https://github.com/mauve/Mauve.Rpc/blob/3e64dc0a6172fd17a7f86c9127cfc8b897932bd3/tests/Mauve.Rpc.Cli.Tests/DahomeyArgumentSerializer.cs">Dahomey adapter example</a>
-and <a href="https://github.com/mauve/Mauve.Rpc/blob/3e64dc0a6172fd17a7f86c9127cfc8b897932bd3/tests/Mauve.Rpc.Cli.Tests/CliTests.cs">generated DTO tests</a> are <strong>JIT-only</strong>.
+<p>The <a href="https://github.com/mauve/Mauve.Rpc/blob/8593a795c3796b62cf83ce67db29079c311f717d/tests/Mauve.Rpc.Cli.Tests/DahomeyArgumentSerializer.cs">Dahomey adapter example</a>
+and <a href="https://github.com/mauve/Mauve.Rpc/blob/8593a795c3796b62cf83ce67db29079c311f717d/tests/Mauve.Rpc.Cli.Tests/CliTests.cs">generated DTO tests</a> are <strong>JIT-only</strong>.
 Dahomey.Cbor 1.28.0 generated contexts still produce trimming/AOT errors in the
 verified path. The dependency is confined to tests, not the runtime or production
 CLI; no warnings are suppressed. Native integration remains
-<a href="https://github.com/mauve/Mauve.Rpc/blob/3e64dc0a6172fd17a7f86c9127cfc8b897932bd3/docs/Requirements/Planned/FEAT-0006-Diagnostic-Cli.md">planned</a>.
+<a href="https://github.com/mauve/Mauve.Rpc/blob/8593a795c3796b62cf83ce67db29079c311f717d/docs/Requirements/Planned/FEAT-0006-Diagnostic-Cli.md">planned</a>.
 The CLI command intentionally takes no typed arguments, so it requires no object
 serializer. Applications can supply their own serializer or pre-serialized bytes.</p>
 <h2 id="generated-interface-bindings">Generated interface bindings</h2>
@@ -342,8 +342,17 @@ targets fail compilation rather than falling back to reflection.
 Generated codecs reject malformed, duplicate, missing, unknown and trailing
 values. Depth is bounded to 64 and collections to 65,536 entries, also subject
 to the configured payload byte budget. No reflection serializer is used.
-The <a href="https://github.com/mauve/Mauve.Rpc/blob/3e64dc0a6172fd17a7f86c9127cfc8b897932bd3/docs/Architecture/ADR-005-Generated-Interface-Bindings.md">binding design</a>
+The <a href="https://github.com/mauve/Mauve.Rpc/blob/8593a795c3796b62cf83ce67db29079c311f717d/docs/Architecture/ADR-005-Generated-Interface-Bindings.md">binding design</a>
 describes buffering and compatibility tradeoffs.</p>
+<h3 id="interface-valued-results">Interface-valued results</h3>
+<p>A method returning <code>Task&lt;T&gt;</code>, <code>ValueTask&lt;T&gt;</code> or <code>Task&lt;RpcCall&lt;T, TProgress&gt;&gt;</code>,
+where <code>T</code> is another <code>[RpcInterface]</code>, exports the returned implementation on
+the current session and gives the caller a proxy for that instance. No global
+binding or extra query is needed. Interfaces are not supported as arguments,
+progress or DTO members. Exports last until the session ends and are bounded
+by <code>RpcOptions.MaxInterfaceExports</code> (default 1024; exhaustion returns status
+503). The runtime never disposes your implementation. See
+<a href="https://github.com/mauve/Mauve.Rpc/blob/8593a795c3796b62cf83ce67db29079c311f717d/docs/Architecture/ADR-007-Interface-Result-References.md">ADR-007</a>.</p>
 <h3 id="typed-long-running-calls">Typed long-running calls</h3>
 <pre><code class="lang-csharp">await using RpcCall&lt;string, int&gt; call = await tools.BuildAsync(&quot;release&quot;, ct);
 Task progress = ShowProgressAsync(call.Progress, ct);
@@ -403,7 +412,7 @@ reader does not validate its W3C semantics or decode CBOR payloads. It rejects
 truncated and non-ASCII traceparent values. The writer rejects non-ASCII and
 oversized values. Choose resource limits for the application.
 Authorization and custom header values may contain sensitive data. The
-<a href="https://github.com/mauve/Mauve.Rpc/blob/3e64dc0a6172fd17a7f86c9127cfc8b897932bd3/docs/Requirements/FEAT-0001-Message-Format.md">message format</a> documents the
+<a href="https://github.com/mauve/Mauve.Rpc/blob/8593a795c3796b62cf83ce67db29079c311f717d/docs/Requirements/FEAT-0001-Message-Format.md">message format</a> documents the
 wire layout and payload conventions.
 <code>MessageTypeCodec.ToString</code>, <code>Parse</code>, and <code>TryParse</code> convert between message
 types and their case-sensitive wire tokens. The enum's instance <code>ToString()</code>
