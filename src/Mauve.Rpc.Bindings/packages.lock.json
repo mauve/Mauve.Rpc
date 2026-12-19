@@ -2,6 +2,12 @@
   "version": 1,
   "dependencies": {
     "net11.0": {
+      "Mauve.Governance.Build": {
+        "type": "Direct",
+        "requested": "[0.22.0, )",
+        "resolved": "0.22.0",
+        "contentHash": "2AVzzswGNtXHkr6kRJ21PsH1anN/6UH/deJTN8Gk435JMr5d4GPttDgaFEPg27iyTQVOe4FgXUxsO6IoIUKJsA=="
+      },
       "Mauve.Governance.Logging.Analyzers": {
         "type": "Direct",
         "requested": "[0.22.0, )",
@@ -23,8 +29,8 @@
       "mauve.rpc": {
         "type": "Project",
         "dependencies": {
-          "Mauve.Rpc.Protocol": "[1.0.0, )",
-          "Mauve.Rpc.Transport": "[1.0.0, )"
+          "Mauve.Rpc.Protocol": "[0.1.0, )",
+          "Mauve.Rpc.Transport": "[0.1.0, )"
         }
       },
       "mauve.rpc.protocol": {

@@ -2,5 +2,9 @@
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <IsAotCompatible>true</IsAotCompatible>
+    <Description>NativeAOT-compatible binary message framing and parsing for Mauve.Rpc.</Description>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Mauve.Governance.Build" Version="$(MauveGovernanceBuildVersion)" PrivateAssets="all" />
+  </ItemGroup>
 </Project>

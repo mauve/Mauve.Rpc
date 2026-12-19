@@ -29,6 +29,20 @@ sets the .NET 11, NativeAOT and copy-avoidance expectations for contributors.
   reference, with a version picker (`/main/` is the preview of this branch).
 - [llms.txt](llms.txt): rules and links for AI coding agents.
 
+## NuGet packages
+
+The six library packages target .NET 11. Install the runtime with a transport:
+
+```sh
+dotnet add package Mauve.Rpc --version 0.1.0
+dotnet add package Mauve.Rpc.Transport.Tcp --version 0.1.0
+```
+
+Use `Mauve.Rpc.Transport.Unix` for Unix-domain sockets and
+`Mauve.Rpc.Bindings` for generated interface bindings. See the [package
+guide](docs/NuGet.README.md) for all package IDs and [release
+instructions](docs/releasing.md).
+
 ## Local verification
 
 Install .NET SDK 11.0.100 and a NativeAOT toolchain for your platform. On Linux,

@@ -2,8 +2,10 @@
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <IsAotCompatible>true</IsAotCompatible>
+    <Description>TCP socket transport implementation for Mauve.Rpc.</Description>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Mauve.Rpc.Transport/Mauve.Rpc.Transport.csproj" />
+    <PackageReference Include="Mauve.Governance.Build" Version="$(MauveGovernanceBuildVersion)" PrivateAssets="all" />
   </ItemGroup>
 </Project>

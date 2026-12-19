@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "packages": [
+    {
+      "id": "Mauve.Rpc",
+      "requireSymbols": true,
+      "requireLicenseFile": true,
+      "licenseExpression": "MIT",
+      "requireRepositoryCommit": true,
+      "repositoryUrl": "https://github.com/mauve/Mauve.Rpc",
+      "requiredFiles": [
+        "lib/net11.0/Mauve.Rpc.dll",
+        "README.md"
+      ],
+      "dependencies": [
+        { "id": "Mauve.Rpc.Protocol", "version": "$VERSION" },
+        { "id": "Mauve.Rpc.Transport", "version": "$VERSION" }
+      ]
+    },
+    {
+      "id": "Mauve.Rpc.Protocol",
+      "requireSymbols": true,
+      "requireLicenseFile": true,
+      "licenseExpression": "MIT",
+      "requireRepositoryCommit": true,
+      "repositoryUrl": "https://github.com/mauve/Mauve.Rpc",
+      "requiredFiles": [
+        "lib/net11.0/Mauve.Rpc.Protocol.dll",
+        "README.md"
+      ]
+    },
+    {
+      "id": "Mauve.Rpc.Transport",
+      "requireSymbols": true,
+      "requireLicenseFile": true,
+      "licenseExpression": "MIT",
+      "requireRepositoryCommit": true,
+      "repositoryUrl": "https://github.com/mauve/Mauve.Rpc",
+      "requiredFiles": [
+        "lib/net11.0/Mauve.Rpc.Transport.dll",
+        "README.md"
+      ]
+    },
+    {
+      "id": "Mauve.Rpc.Transport.Tcp",
+      "requireSymbols": true,
+      "requireLicenseFile": true,
+      "licenseExpression": "MIT",
+      "requireRepositoryCommit": true,
+      "repositoryUrl": "https://github.com/mauve/Mauve.Rpc",
+      "requiredFiles": [
+        "lib/net11.0/Mauve.Rpc.Transport.Tcp.dll",
+        "README.md"
+      ],
+      "dependencies": [
+        { "id": "Mauve.Rpc.Transport", "version": "$VERSION" }
+      ]
+    },
+    {
+      "id": "Mauve.Rpc.Transport.Unix",
+      "requireSymbols": true,
+      "requireLicenseFile": true,
+      "licenseExpression": "MIT",
+      "requireRepositoryCommit": true,
+      "repositoryUrl": "https://github.com/mauve/Mauve.Rpc",
+      "requiredFiles": [
+        "lib/net11.0/Mauve.Rpc.Transport.Unix.dll",
+        "README.md"
+      ],
+      "dependencies": [
+        { "id": "Mauve.Rpc.Transport", "version": "$VERSION" }
+      ]
+    },
+    {
+      "id": "Mauve.Rpc.Bindings",
+      "requireSymbols": true,
+      "requireLicenseFile": true,
+      "licenseExpression": "MIT",
+      "requireRepositoryCommit": true,
+      "repositoryUrl": "https://github.com/mauve/Mauve.Rpc",
+      "requiredFiles": [
+        "lib/net11.0/Mauve.Rpc.Bindings.dll",
+        "analyzers/dotnet/cs/Mauve.Rpc.Generators.dll",
+        "README.md"
+      ],
+      "dependencies": [
+        { "id": "Mauve.Rpc", "version": "$VERSION" },
+        { "id": "System.Formats.Cbor", "version": "[11.0.1, )" }
+      ]
+    }
+  ]
+}
