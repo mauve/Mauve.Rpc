@@ -232,13 +232,7 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
         }
         catch (Exception error)
         {
-            RecordTransportFailure(error);
-            lock (sync)
-            {
-                sendFailure ??= error;
-            }
-
-            Fail(error);
+            RecordSendFailure(error);
             await StopAsync().ConfigureAwait(false);
             await connection.DisposeAsync().ConfigureAwait(false);
             throw;
@@ -264,13 +258,7 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
         }
         catch (Exception error)
         {
-            RecordTransportFailure(error);
-            lock (sync)
-            {
-                sendFailure ??= error;
-            }
-
-            Fail(error);
+            RecordSendFailure(error);
             await StopAsync().ConfigureAwait(false);
             await connection.DisposeAsync().ConfigureAwait(false);
             throw;
@@ -858,7 +846,7 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
             }
             catch (Exception error)
             {
-                RecordTransportFailure(error);
+                RecordSendFailure(error);
                 await connection.DisposeAsync().ConfigureAwait(false);
                 throw;
             }
@@ -866,6 +854,21 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
         finally
         {
             flow.SendGate.Release();
+        }
+    }
+
+    private void RecordSendFailure(Exception error)
+    {
+        RecordTransportFailure(error);
+        lock (sync)
+        {
+            if (IsExpectedShutdownError(error) || PeerClosed && terminalError is EndOfStreamException &&
+                !ReferenceEquals(error, terminalError) && IsTransportFailure(error))
+            {
+                return;
+            }
+            sendFailure ??= error;
+            Fail(error);
         }
     }
 

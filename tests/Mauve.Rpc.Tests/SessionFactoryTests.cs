@@ -694,12 +694,7 @@ public sealed class SessionFactoryTests
                 flow.NotifyAsync(0, [], [], token)
         };
         var session = await factory.ConnectAsync(transport, timeout.Token);
-        var header = new MessageWriterHeader(MessageType.Request, 1, 0, 0, "", "/work", "", [], []);
-        using var frame = new MemoryStream();
-        var writer = new MessageWriter(frame, new RpcOptions().MessageLimits);
-        await writer.WriteHeaderAsync(header, timeout.Token);
-        writer.Complete();
-        transport.Frames.Writer.TryWrite(frame.ToArray());
+        await EnqueueRequestAsync(transport, 1, timeout.Token);
         await transport.Sending.Task.WaitAsync(timeout.Token);
         transport.End();
         await disposed.Task.WaitAsync(timeout.Token);
@@ -772,6 +767,60 @@ public sealed class SessionFactoryTests
         }
     }
 
+    [TestMethod]
+    [DataRow(false, false)]
+    [DataRow(true, false)]
+    [DataRow(false, true)]
+    [TestProperty("Requirement", "FEAT-0005/FEAT-0005-003")]
+    [TestProperty("Requirement", "FEAT-0005/FEAT-0005-008")]
+    public async Task EarlyResponseNotificationAndOverloadWriteFailuresSurviveDisposalInducedEof(bool notification, bool overload)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var sendError = new IOException("early write failure");
+        var transport = new EarlyWriteFailureConnection(sendError);
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var factory = new RpcSessionFactory
+        {
+            Options = new RpcOptions { MaxInFlightRequests = 1 },
+            ConfigureSession = session => session.OnRequestFlowAsync = async (flow, token) =>
+            {
+                if (overload)
+                {
+                    entered.SetResult();
+                    await Task.Delay(Timeout.Infinite, token);
+                }
+                else if (notification)
+                {
+                    await flow.NotifyAsync(0, [], [], token);
+                }
+                else
+                {
+                    await flow.RespondAsync(200, [], [], token);
+                }
+            }
+        };
+        var session = await factory.ConnectAsync(transport, timeout.Token);
+        await EnqueueRequestAsync(transport, 1, timeout.Token);
+        if (overload)
+        {
+            await entered.Task.WaitAsync(timeout.Token);
+            await EnqueueRequestAsync(transport, 2, timeout.Token);
+        }
+        await transport.EofObserved.Task.WaitAsync(timeout.Token);
+        Assert.AreSame(sendError, await Assert.ThrowsExactlyAsync<IOException>(() => session.Completion.WaitAsync(timeout.Token)));
+        Assert.AreSame(sendError, await Assert.ThrowsExactlyAsync<IOException>(() => session.DisposeAsync().AsTask()));
+        Assert.AreEqual(RpcSessionState.Faulted, session.State);
+    }
+
+    private static async Task EnqueueRequestAsync(ControlledConnection transport, uint id, CancellationToken token)
+    {
+        using var frame = new MemoryStream();
+        var writer = new MessageWriter(frame, new RpcOptions().MessageLimits);
+        await writer.WriteHeaderAsync(new(MessageType.Request, id, 0, 0, "", "/work", "", [], []), token);
+        writer.Complete();
+        Assert.IsTrue(transport.Frames.Writer.TryWrite(frame.ToArray()));
+    }
+
     private static async Task WaitReady(RpcSession session, CancellationToken token)
     {
         while (session.State != RpcSessionState.Ready)
@@ -816,7 +865,7 @@ public sealed class SessionFactoryTests
             if (FailSend) { throw new IOException("send"); }
             return ValueTask.CompletedTask;
         }
-        public ValueTask DisposeAsync()
+        public virtual ValueTask DisposeAsync()
         {
             if (Disposals == 0)
             {
@@ -868,6 +917,23 @@ public sealed class SessionFactoryTests
             Sending.SetResult();
             await Release.Task;
             throw new IOException("Write aborted by peer-close cleanup.");
+        }
+    }
+
+    private sealed class EarlyWriteFailureConnection(IOException error) : ControlledConnection
+    {
+        public TaskCompletionSource EofObserved { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public override ValueTask SendAsync(ReadOnlyMemory<byte> frame, CancellationToken cancellationToken) => throw error;
+        public override async ValueTask<ReadOnlyMemory<byte>?> ReceiveAsync(CancellationToken cancellationToken)
+        {
+            ReadOnlyMemory<byte>? frame = await base.ReceiveAsync(cancellationToken);
+            if (frame is null) { EofObserved.TrySetResult(); }
+            return frame;
+        }
+        public override async ValueTask DisposeAsync()
+        {
+            await base.DisposeAsync();
+            await EofObserved.Task;
         }
     }
 
