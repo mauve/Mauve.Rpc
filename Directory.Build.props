@@ -1,5 +1,20 @@
 <Project>
   <PropertyGroup>
+    <Version Condition="'$(Version)' == ''">0.1.0</Version>
+    <PackageVersion Condition="'$(PackageVersion)' == ''">$(Version)</PackageVersion>
+    <Authors>mauve</Authors>
+    <Company>mauve</Company>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://mauve.github.io/Mauve.Rpc/</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/mauve/Mauve.Rpc</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>rpc;remote-procedure-call;net11;nativeaot</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <MauveGovernanceBuildVersion>0.22.0</MauveGovernanceBuildVersion>
+    <MauveGovernanceChangelogPath>$(MSBuildThisFileDirectory)CHANGELOG.md</MauveGovernanceChangelogPath>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
@@ -11,6 +26,8 @@
     <NuGetLockFilePath Condition="'$(MauveAotPublish)' == 'true'">$(MSBuildProjectDirectory)/obj/aot-packages.lock.json</NuGetLockFilePath>
   </PropertyGroup>
   <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)docs/NuGet.README.md" Pack="true" PackagePath="/README.md" />
+    <None Include="$(MSBuildThisFileDirectory)LICENSE" Pack="true" PackagePath="/" />
     <PackageReference Include="Mauve.Governance.Logging.Analyzers" Version="0.22.0" PrivateAssets="all" />
   </ItemGroup>
 </Project>

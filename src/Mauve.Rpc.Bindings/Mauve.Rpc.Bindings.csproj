@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Mauve.Rpc.Bindings.Tests" />
+    <PackageReference Include="Mauve.Governance.Build" Version="$(MauveGovernanceBuildVersion)" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Mauve.Rpc/Mauve.Rpc.csproj" />
