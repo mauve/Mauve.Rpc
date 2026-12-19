@@ -1,0 +1,4129 @@
+# Mauve.Rpc
+
+> Mauve.Rpc is a NativeAOT-compatible, bidirectional binary RPC library for .NET 11: a CBOR/multipart message format, a push parser, TCP and Unix-socket transports, a session runtime with distributed tracing, and a source generator for typed interface bindings.
+
+This file is for AI coding agents. Read the rules below before writing or reviewing code that uses Mauve.Rpc. The linked pages describe the same version as this file. A single-file version with full guides, example sources and an API summary is available as [llms-full.txt](https://mauve.github.io/Mauve.Rpc/0.1.0/llms-full.txt).
+
+## Rules for correct usage
+
+- Sessions are bidirectional: after establishment there is no client/server distinction at the protocol level. Either peer may send requests. Configure handlers with `RpcSessionFactory.ConfigureSession` and bindings with `OnConnectedAsync`; the latter runs on every connection.
+- The first payload of every message must be `arguments` with content type `cbor`; additional payloads follow it. Responses use the same layout.
+- Use the `Request` overload that accepts `arguments` and other payloads for automatic tracing; use `StartRequestAsync` when you need notifications or an explicit trace parent.
+- Cancellation and progress are protocol features: handle `OnCancelAsync` and pass the caller's `CancellationToken`; do not tear down the connection to cancel one request.
+- Raw TCP and Unix-socket transports are unauthenticated and unencrypted. Authenticate and protect them yourself; bind Unix sockets with restrictive filesystem permissions.
+- Typed interfaces use the source generator (`BindInterface<T>`, `QueryInterfaceAsync<T>`). Do not use reflection, `Activator` or runtime proxies; the library is trimming and NativeAOT safe.
+- Feed the push parser incrementally; never assume a read returns one whole message. Respect the configured limits on message, header and payload sizes.
+- Handler exceptions are reported to the peer without leaking internals; observe them locally through `OnError`.
+
+## Docs
+
+- [README](https://mauve.github.io/Mauve.Rpc/0.1.0/README.md): overview, build and verification.
+- [Features guide](https://mauve.github.io/Mauve.Rpc/0.1.0/FEATURES.md): every capability with runnable examples.
+- [Documentation site](https://mauve.github.io/Mauve.Rpc/0.1.0/): rendered guides and API reference.
+
+## Examples
+
+- [01 - Message framing](https://mauve.github.io/Mauve.Rpc/0.1.0/examples/01-MessageFraming/README.md)
+- [02 - Incremental parsing](https://mauve.github.io/Mauve.Rpc/0.1.0/examples/02-IncrementalParsing/README.md)
+- [03 - Request and response](https://mauve.github.io/Mauve.Rpc/0.1.0/examples/03-RequestResponse/README.md)
+- [04 - Bidirectional sessions](https://mauve.github.io/Mauve.Rpc/0.1.0/examples/04-Bidirectional/README.md)
+- [05 - Long-running requests](https://mauve.github.io/Mauve.Rpc/0.1.0/examples/05-LongRunning/README.md)
+- [06 - Generated interface bindings](https://mauve.github.io/Mauve.Rpc/0.1.0/examples/06-GeneratedBindings/README.md)
+- [07 - Distributed tracing](https://mauve.github.io/Mauve.Rpc/0.1.0/examples/07-Tracing/README.md)
+- [08 - Unix-domain sockets](https://mauve.github.io/Mauve.Rpc/0.1.0/examples/08-UnixSockets/README.md)
+- [09 - Diagnostic CLI](https://mauve.github.io/Mauve.Rpc/0.1.0/examples/09-DiagnosticCli/README.md)
+
+## API reference
+
+- [API reference](https://mauve.github.io/Mauve.Rpc/0.1.0/api/Mauve.Rpc.RpcSession.html): generated reference for the Mauve.Rpc, Protocol, Transport, Transport.Tcp, Transport.Unix and Bindings assemblies.
+
+## Optional
+
+- [Repository](https://github.com/mauve/Mauve.Rpc): source code, requirements and architecture decisions.
+
+# Full documentation
+
+The sections below contain the guides, example READMEs, complete example sources and a public API summary for Mauve.Rpc 0.1.0. Links point to https://mauve.github.io/Mauve.Rpc/0.1.0/.
+
+---
+
+Source: README.md
+
+# Mauve.Rpc
+
+A .NET 11 RPC runtime and diagnostic CLI using version 1 message frames.
+
+- `src/Mauve.Rpc.Protocol`: NativeAOT-compatible message reader and writer.
+- `src/Mauve.Rpc`: session factories, listeners, and serializer-neutral request APIs.
+- `src/Mauve.Rpc.Bindings`: optional generated C# interface bindings and CBOR codecs.
+- `tools/Mauve.Rpc.Generators`: compile-time proxy, dispatcher and codec generator.
+- `src/Mauve.Rpc.Transport`: shared framed connection and listener interfaces.
+- `src/Mauve.Rpc.Transport.Tcp`: raw TCP.
+- `src/Mauve.Rpc.Transport.Unix`: raw Unix-domain sockets.
+- `src/Mauve.Rpc.Cli`: NativeAOT-publishable client/server using Mauve.Cli.
+- `tests/Mauve.Rpc.Protocol.Tests`: MSTest / Microsoft.Testing.Platform
+  project referencing the protocol library, including deterministic fuzz tests.
+- `tests/Mauve.Rpc.Tests`: real sockets, framing, and concurrent request tests.
+- `tests/Mauve.Rpc.Cli.Tests`: CLI process tests and a JIT-only generated CBOR example.
+- `tests/Mauve.Rpc.Smoke`: executable shared by process tests and native verification.
+
+The [runtime compatibility and performance policy](https://github.com/mauve/Mauve.Rpc/blob/v0.1.0/docs/Policies/POL-0001-Runtime-Compatibility-And-Performance.md)
+sets the .NET 11, NativeAOT and copy-avoidance expectations for contributors.
+
+## Learn more
+
+- [FEATURES.md](https://mauve.github.io/Mauve.Rpc/0.1.0/FEATURES.md): every capability, each linked to a runnable example.
+- [examples/](https://mauve.github.io/Mauve.Rpc/0.1.0/examples/README.md): self-contained, tested example applications.
+- [API reference](https://mauve.github.io/Mauve.Rpc/latest/api/Mauve.Rpc.html):
+  generated documentation for every public type.
+- [Documentation site](https://mauve.github.io/Mauve.Rpc/): rendered guides and API
+  reference, with a version picker (`/main/` is the preview of this branch).
+- [llms.txt](https://github.com/mauve/Mauve.Rpc/blob/v0.1.0/llms.txt): rules and links for AI coding agents.
+
+## NuGet packages
+
+The six library packages target .NET 11. Install the runtime with a transport:
+
+```sh
+dotnet add package Mauve.Rpc --version 0.1.0
+dotnet add package Mauve.Rpc.Transport.Tcp --version 0.1.0
+```
+
+Use `Mauve.Rpc.Transport.Unix` for Unix-domain sockets and
+`Mauve.Rpc.Bindings` for generated interface bindings. See the [package
+guide](https://github.com/mauve/Mauve.Rpc/blob/v0.1.0/docs/NuGet.README.md) for all package IDs and [release
+instructions](https://github.com/mauve/Mauve.Rpc/blob/v0.1.0/docs/releasing.md).
+
+## Local verification
+
+Install .NET SDK 11.0.100 and a NativeAOT toolchain for your platform. On Linux,
+NativeAOT needs a C compiler, linker and development libraries. Then run:
+
+```sh
+dotnet tool restore
+dotnet restore Mauve.Rpc.slnx --locked-mode
+dotnet build Mauve.Rpc.slnx -c Release --no-restore
+dotnet test --solution Mauve.Rpc.slnx -c Release --no-build
+dotnet tool run governance -- repo validate .
+dotnet publish src/Mauve.Rpc.Cli -c Release -r linux-x64 -p:PublishAot=true -p:MauveAotPublish=true -p:RestoreLockedMode=false -o artifacts/aot
+dotnet publish tests/Mauve.Rpc.Smoke -c Release -r linux-x64 -p:PublishAot=true -p:MauveAotPublish=true -p:RestoreLockedMode=false -o artifacts/smoke-aot
+./artifacts/smoke-aot/Mauve.Rpc.Smoke "$(pwd)/artifacts/aot/Mauve.Rpc.Cli"
+bash scripts/verify-examples.sh
+bash scripts/verify-docs.sh
+```
+
+`scripts/verify-examples.sh` runs every example and checks its output.
+`scripts/verify-docs.sh` builds the documentation site (needs `python3`, `jq`
+and network access to restore DocFX) and checks versioned publishing in a
+scratch Pages tree. See [Documentation publishing](#documentation-publishing).
+
+Use the runtime identifier for your machine instead of `linux-x64` when
+publishing locally. The AOT publish uses an unlocked, RID-specific restore in
+`obj/`; it does not change the checked-in solution lock files. The normal
+test run includes a reproducible bounded mutation and random-input fuzz test.
+The smoke host checks automatic trace propagation and sampled client/server
+Activity parentage in-process, then checks actual CLI exchanges over both
+transports, the generic request injection boundary, and a long-running flow,
+and shuts down its server processes. It also exercises negotiated interfaces
+across a separate contract assembly, generated DTO codecs, reverse calls,
+ordered progress and explicit cancellation. It requires Unix-domain socket
+support. A native publish alone is not execution evidence.
+
+## Documentation publishing
+
+The site at <https://mauve.github.io/Mauve.Rpc/> is built by DocFX from
+`README.md`, `FEATURES.md`, the example READMEs and the XML documentation of the
+runtime assemblies, using `scripts/build-docs.sh` and `eng/docs/`. The
+`Publish documentation` workflow (`.github/workflows/docs.yml`) pushes to the
+`gh-pages` branch when the repository variable `DOCS_HOSTED_ENABLED` is `true`:
+
+- a push to `main` publishes the `/main/` preview;
+- a published release `vX.Y.Z` publishes `/X.Y.Z/` and refreshes `/latest/` and the
+  root mirror (the newest stable version, else the newest prerelease);
+- a manual run with a release `tag` backfills an existing version.
+
+Build one version locally with
+`bash scripts/build-docs.sh --version main --out artifacts/docs`; the site is
+written to `artifacts/docs/site`. GitHub Pages must serve the `gh-pages` branch
+from `/`.
+
+## CLI
+
+```sh
+dotnet run --project src/Mauve.Rpc.Cli -- server tcp://127.0.0.1:8080/
+dotnet run --project src/Mauve.Rpc.Cli -- client tcp://127.0.0.1:8080/ /hello
+dotnet run --project src/Mauve.Rpc.Cli -- client tcp://127.0.0.1:8080/ /echo "some text"
+dotnet run --project src/Mauve.Rpc.Cli -- server unix:///tmp/my-rpc.sock
+dotnet run --project src/Mauve.Rpc.Cli -- client unix:///tmp/my-rpc.sock /error
+```
+
+Server targets: `/hello` returns status 200 and `hello`; `/error` returns 500;
+`/echo` returns 200 with a JSON text description of every message field and
+base64 payload bytes (413 if the description exceeds response limits).
+Other targets return 404. The client prints status and payloads and exits
+nonzero on non-2xx or local errors. Its optional UTF-8 `text/plain` payload is
+named `body` and follows empty CBOR arguments; an explicitly empty string still
+creates the second payload. Output escapes terminal control characters.
+
+**Warning:** `/echo` exposes authorization, custom headers, and complete payloads.
+Never send sensitive data to this diagnostic server. Both transports are raw:
+no encryption, authentication, or authorization enforcement.
+
+Use Ctrl+C to stop the server. Unix listeners never unlink endpoint paths,
+including on disposal: remove your own stale socket after verifying shutdown
+and ownership. Pre-existing paths cause bind to fail; no automatic deletion is
+attempted. Prefer private directories to shared temporary paths.
+TCP URLs require numeric IP addresses (IPv6 uses brackets); URL paths are not
+message targets. Listeners accept port zero and print their actual endpoint.
+
+## Runtime requests
+
+```csharp
+using Mauve.Rpc;
+using Mauve.Rpc.Protocol;
+using Mauve.Rpc.Transport.Tcp;
+
+var factory = new RpcSessionFactory(new TcpTransportFactory());
+await using var client = await factory.ConnectAsync(
+    new Uri("tcp://127.0.0.1:8080/"), cancellationToken);
+Message response = await client.Request(
+    target: "/hello", authorization: "", traceParent: "", headers: [],
+    arguments: ReadOnlyMemory<byte>.Empty, otherPayloads: [],
+    cancellationToken: cancellationToken);
+```
+
+Import `Mauve.Rpc.Protocol` for `Message` and `Payload`. The raw overload accepts
+already-serialized CBOR bytes without decoding them; empty means omitted
+arguments. Use `ReadOnlyMemory<byte>` explicitly to select the raw overload.
+For typed arguments, configure `RpcSessionFactory.Serializer`, then call
+`Request<T>` with the same headers and payload list. The runtime has no CBOR
+serializer dependency. Null typed arguments omit arguments without requiring a
+serializer; non-null values without one fail before sending.
+
+Automatic raw and typed overloads omit the `traceParent` argument and propagate
+the current usable W3C `Activity` context. Existing overloads that accept
+`traceParent` keep exact explicit-string behavior, including invalid values and
+responses that echo the request value. The runtime creates no listener or
+exporter and applications configure tracing subscriptions themselves.
+
+After establishment, connections are **bidirectional**: either peer may request
+or respond, regardless of which side connected or accepted. `RpcSession` owns
+both request overloads, response correlation, inbound dispatch, and disposal.
+`RpcSessionFactory` establishes sessions; `RpcSessionListener` manages
+listeners and accepted-session initialization.
+You can also construct `RpcSession` directly from any connected transport.
+
+Each peer's outbound flow IDs are unique among its active flows. IDs can be
+reused after completion. Opposite-direction
+requests may use the same flow ID concurrently; pending outbound flows and
+active inbound flows are separate. Requests use message ID zero. Notifications
+and final responses use that same ID. Concurrent flows may finish out of order.
+Non-success statuses remain raw responses, not exceptions. No implicit timeout,
+or request retry is provided. Reconnect is opt-in. Canceling a sent request's local wait
+leaves its capacity slot occupied until reply or disconnect. A canceled partial
+write closes the connection and fails outstanding requests.
+
+`factory.Listen(uri)` or `factory.Listen(transportListener)` returns a running
+`RpcSessionListener` that owns its listener and accepted connections. Configure
+factory `OnError` and `ConfigureSession` before listening, install
+`session.OnRequestFlowAsync`, observe listener `Completion` and dispose to stop.
+The handler receives each request as an `RpcIncomingRequestFlow`, with methods
+to send notifications and its final response. For requests that need no
+notifications, send the final response directly. It must honor cancellation
+and await one final response. The same handler is available on any
+a directly constructed `RpcSession`; constructor parameters let you install it
+before any incoming request is dispatched. Without a handler, incoming requests
+receive 501, while outbound requests continue to work.
+With an error observer, failures or missing responses are reported and produce
+a safe 500 when possible. Without an observer, handler failures fault the
+session rather than disappearing. Responses automatically preserve request
+ID, target, and trace context but not authorization.
+
+Request handlers can await further requests back to the peer: the receive loop
+keeps processing responses while handlers run. Factory `OnConnectedAsync`
+callback may also send and await requests, including typed ones using the
+configured serializer. Incoming application handlers wait until that
+initialization callback finishes, but responses do not.
+
+`RpcOptions` configures message limits and concurrency. Defaults are 16 MiB per
+message, 64 KiB per header, 16 payloads, 8 MiB per payload, 64 in-flight requests
+per direction/session, and 128 accepted sessions. Excess outbound requests fail
+locally; excess inbound requests receive 503 and excess accepted sessions are
+closed and reported.
+Inbound capacity tracks unfinished callbacks, including work after a response
+has been written; receipt of a response does not imply the peer's callback has
+already returned.
+Overload replies have a separate queue bounded by the in-flight request limit;
+if it fills before writes complete, the session closes with an error.
+Tune the aggregate memory budget for your deployment. Outbound messages are
+buffered before sending; received messages retain GC-owned frame memory and
+remain valid after disposal. Keep send buffers unchanged until transmission.
+Observe `RpcSession.Completion`; terminal connection errors also propagate through
+disposal. Clean peer EOF with no pending requests completes normally.
+
+### Establishment and reconnect
+
+Configure an explicit list of TCP, Unix or custom `ITransportFactory` providers.
+URI resolution rejects unsupported or ambiguous registrations. Direct
+`ConnectAsync(transportConnection)` and `Listen(transportListener)` bypass
+resolution and transfer ownership. A reusable `RpcConnector` must return a fresh
+connection for each successful attempt.
+
+`ConnectAsync` starts automatically and waits for the first successful
+initialization. Its cancellation token cancels startup, not the returned
+session. For manual startup, use `CreateSession(uri)`, attach `Disconnected`
+observers, call `Start()` once and await `FirstReady`. Direct `new RpcSession`
+construction still auto-starts. Factory `ConfigureSession` runs once before
+traffic; `OnConnectedAsync(session, connectionToken)` runs on every connection.
+Configuration failures surface through startup readiness and completion; owned
+connections are cleaned up asynchronously without blocking `CreateSession`.
+Both peers must avoid awaiting each other's gated handlers during initialization.
+
+Set `Reconnect = new RpcReconnectOptions()` to enable bounded connection retry:
+five retries, exponential delays from 250 ms capped at 10 s, jitter between half
+and full delay, and budget reset after 30 s continuously Ready. Only transient
+transport failures and peer EOF trigger retries. Accepted or directly supplied
+connections are one-shot. Requests fail immediately while offline; pending calls
+fail on disconnect and are never replayed.
+
+The same `RpcSession` survives reconnect, but its physical connection does not.
+Rebind local interfaces during `OnConnectedAsync` and obtain fresh remote proxies.
+Old proxies, exports and flows remain tied to the old connection and fail locally.
+`Completion` spans all attempts; `Disconnected` reports the reason, error and
+retry decision after each connection's cleanup. Optional transport close signals
+complement receive EOF and send/read failures without another reader.
+
+**Breaking migration:** `RpcClient` and `RpcServer` are removed. Replace them with
+factory connect/listen calls, dispose listeners instead of canceling server runs,
+and regenerate binding consumers. See
+[ADR-008](https://github.com/mauve/Mauve.Rpc/blob/v0.1.0/docs/Architecture/ADR-008-Session-Establishment-And-Reconnect.md).
+
+### Long-running requests
+
+The initiator sends `req`; the receiver may send `not` notifications before
+its final `res`. Either connected peer can be the initiator. Configure
+`OnRequestFlowAsync` to receive every request and use `NotifyAsync(0, ...)` and
+`RespondAsync(...)` on its `RpcIncomingRequestFlow`. Notifications are optional;
+ordinary immediate replies use the same handler and send only a final response.
+Configure `OnCancelAsync` to
+inspect a `can` and optionally respond with `201` or a status from `300` to
+`499`. Applications own cancellation authorization and payload semantics.
+
+```csharp
+RpcRequestFlow flow = await client.StartRequestAsync(
+    "/long", "", "", [], ReadOnlyMemory<byte>.Empty, [],
+    onNotification: (message, token) => HandleNotificationAsync(message, token),
+    cancellationToken: cancellationToken);
+RpcCancelResult cancel = await flow.CancelAsync(ReadOnlyMemory<byte>.Empty, [], cancellationToken);
+Message final = await flow.Response;
+```
+
+Each explicit cancel has its own message ID and optional payload. A cancel
+response does not end the flow; notifications can continue. If the final
+response arrives first, the cancel result has `Cancelled == true` and no
+response. A cancellation token cancels only the local wait, not remote work.
+Notifications are delivered in order before `Response` completes. The
+application chooses whether queue overflow fails the flow or drops notifications;
+`DroppedNotifications` exposes losses. `NotificationQueueCapacity` and
+`MaxPendingCancellationsPerFlow` bound per-flow work. Handlers and notification
+callbacks must honor the session cancellation token.
+When no notification callback is supplied, notifications are discarded and
+counted in `DroppedNotifications`.
+Ordered transports separate successive uses of a flow ID. Once an ID is reused,
+the wire format cannot identify a nonconforming late message from its earlier flow.
+
+### Optional object serialization
+
+The [Dahomey adapter example](https://github.com/mauve/Mauve.Rpc/blob/v0.1.0/tests/Mauve.Rpc.Cli.Tests/DahomeyArgumentSerializer.cs)
+and [generated DTO tests](https://github.com/mauve/Mauve.Rpc/blob/v0.1.0/tests/Mauve.Rpc.Cli.Tests/CliTests.cs) are **JIT-only**.
+Dahomey.Cbor 1.28.0 generated contexts still produce trimming/AOT errors in the
+verified path. The dependency is confined to tests, not the runtime or production
+CLI; no warnings are suppressed. Native integration remains
+[planned](https://github.com/mauve/Mauve.Rpc/blob/v0.1.0/docs/Requirements/Planned/FEAT-0006-Diagnostic-Cli.md).
+The CLI command intentionally takes no typed arguments, so it requires no object
+serializer. Applications can supply their own serializer or pre-serialized bytes.
+
+## Generated interface bindings
+
+Reference `Mauve.Rpc.Bindings` for typed proxies and implementation dispatch.
+Its package includes the source generator; when using project references, also
+reference `tools/Mauve.Rpc.Generators` with `OutputItemType="Analyzer"` and
+`ReferenceOutputAssembly="false"` in the project defining your contracts.
+The raw runtime does not acquire a CBOR dependency.
+
+```csharp
+using Mauve.Rpc;
+
+using Mauve.Rpc;
+using Mauve.Rpc.Bindings;
+
+[RpcInterface("example.tools", version: 1)]
+public interface ITools
+{
+    Task<int> DoThingAsync(int a, string b, float c, CancellationToken ct);
+    Task<RpcCall<string, int>> BuildAsync(string name, CancellationToken ct);
+}
+
+// Expose an implementation on either established peer:
+session.BindInterface<ITools>(new Tools());
+
+// On the opposite peer:
+ITools tools = await session.QueryInterfaceAsync<ITools>(ct);
+int value = await tools.DoThingAsync(1, "two", 3f, ct);
+```
+
+Every query invokes `/builtin/0/queryinterface`, negotiating the explicit ID,
+positive version and exact generated schema fingerprint. A changed wire schema
+needs a new version, even for additive methods. Namespace, assembly version,
+parameter names and declaration order do not affect compatibility.
+Negotiation is not authorization: binding exposes its method targets directly.
+Only bind implementations that the connected peer is allowed to invoke.
+
+Use the query overload accepting `RpcBindingOptions` to supply authorization,
+an ASCII traceparent string and headers for negotiation and subsequent proxy calls. Options
+are snapshotted. Bindings remain subject to the raw transport's lack of security.
+Install bindings before awaiting outbound queries during session initialization;
+two unfinished initialization callbacks must not mutually await gated queries.
+Application code owns implementation instances and observes session failures.
+Raw handlers continue receiving unrelated requests and cancellation messages.
+
+The generator supports Task/ValueTask methods, primitive numbers, booleans,
+characters, strings, byte arrays, enums, nullable values, arrays and `List<T>`.
+At most one trailing `CancellationToken` is allowed and is never serialized.
+Explicit DTOs use required positive numeric member IDs:
+
+```csharp
+[RpcDataContract]
+public sealed class WorkItem
+{
+    [RpcMember(1)] public int Id { get; init; }
+    [RpcMember(2)] public string? Label { get; init; }
+}
+```
+
+DTOs require accessible parameterless construction and writable/init properties,
+or a supported positional record constructor. Members remain required even when
+nullable. Unsupported shapes, recursive DTOs, generics and overloaded method
+targets fail compilation rather than falling back to reflection.
+Generated codecs reject malformed, duplicate, missing, unknown and trailing
+values. Depth is bounded to 64 and collections to 65,536 entries, also subject
+to the configured payload byte budget. No reflection serializer is used.
+The [binding design](https://github.com/mauve/Mauve.Rpc/blob/v0.1.0/docs/Architecture/ADR-005-Generated-Interface-Bindings.md)
+describes buffering and compatibility tradeoffs.
+
+### Interface-valued results
+
+A method returning `Task<T>`, `ValueTask<T>` or `Task<RpcCall<T, TProgress>>`,
+where `T` is another `[RpcInterface]`, exports the returned implementation on
+the current session and gives the caller a proxy for that instance. No global
+binding or extra query is needed. Interfaces are not supported as arguments,
+progress or DTO members. Exports last until the physical connection ends and are bounded
+by `RpcOptions.MaxInterfaceExports` (default 1024; exhaustion returns status
+503). The runtime never disposes your implementation. See
+[ADR-007](https://github.com/mauve/Mauve.Rpc/blob/v0.1.0/docs/Architecture/ADR-007-Interface-Result-References.md).
+
+### Typed long-running calls
+
+```csharp
+await using RpcCall<string, int> call = await tools.BuildAsync("release", ct);
+Task progress = ShowProgressAsync(call.Progress, ct);
+string artifact = await call.Completion.WaitAsync(ct);
+await progress;
+
+// Independently, while the call is active:
+// RpcCancelResult cancel = await call.CancelAsync(ct);
+```
+
+The first await returns after sending, not after remote acknowledgement.
+Read `Progress` concurrently with `Completion`; the sequence permits one
+consumer. Both the raw notification queue and typed progress queue are bounded
+by `NotificationQueueCapacity`. Overflow fails the call, not unrelated flows.
+Completion waits for accepted progress to be decoded and queued, not consumed.
+Disposing a handle stops local observation and discards later progress; it does
+not send cancellation or release a still-active wire flow's capacity.
+
+Receiver implementations create deferred operations, executed and awaited by
+the generated dispatcher rather than launched as background tasks:
+
+```csharp
+public Task<RpcCall<string, int>> BuildAsync(string name, CancellationToken ct)
+{
+    ct.ThrowIfCancellationRequested();
+    return Task.FromResult(RpcCall.Run<string, int>(async context =>
+    {
+        await context.ReportAsync(10);
+        await Task.Delay(100, context.CancellationToken);
+        await context.ReportAsync(100);
+        return name + ".zip";
+    }));
+}
+```
+
+Explicit `CancelAsync` sends a `can`; a valid empty cancel requests cooperative
+receiver cancellation and may receive 201. This does not complete the flow or
+guarantee the work stopped. Observed cancellation ends with status 499, surfaced
+as `RpcRemoteException`. An implementation that ignores cancellation can still
+finish normally. Tokens cancel local waits only; use `Completion.WaitAsync(ct)`
+for a cancelable local completion wait.
+
+Typed non-success responses throw `RpcRemoteException` with `StatusCode`.
+Absent or incompatible interfaces throw `RpcInterfaceNotSupportedException`.
+Implementation errors follow the existing error observer/safe-500 behavior.
+There are no automatic retries, implicit timeouts, durable jobs or reconnects.
+Native verification must execute generated codecs and flows, not merely publish
+an unused dependency.
+
+## Reading a message
+
+```csharp
+using Mauve.Rpc.Protocol;
+
+var reader = new MessageReader(new MessageReaderLimits(
+    MaxMessageBytes: 1_000_000, MaxHeaderBytes: 16_384,
+    MaxPayloadCount: 16, MaxPayloadBytes: 500_000));
+Message message = reader.Read(frame);
+```
+
+`frame` is a `ReadOnlyMemory<byte>` containing exactly one message. Invalid
+frames and limit violations throw `FormatException`. Payload content is a
+`ReadOnlySequence<byte>` that borrows
+the frame: keep its backing memory alive and unchanged while using the message.
+The traceparent is an owned ASCII string; empty means no trace context. The
+reader does not validate its W3C semantics or decode CBOR payloads. It rejects
+truncated and non-ASCII traceparent values. The writer rejects non-ASCII and
+oversized values. Choose resource limits for the application.
+Authorization and custom header values may contain sensitive data. The
+[message format](https://github.com/mauve/Mauve.Rpc/blob/v0.1.0/docs/Requirements/FEAT-0001-Message-Format.md) documents the
+wire layout and payload conventions.
+`MessageTypeCodec.ToString`, `Parse`, and `TryParse` convert between message
+types and their case-sensitive wire tokens. The enum's instance `ToString()`
+continues to return its member name.
+
+## Writing a message
+
+```csharp
+var limits = new MessageReaderLimits(1_000_000, 16_384, 16, 500_000);
+var writer = new MessageWriter(outputStream, limits);
+var header = new MessageWriterHeader(
+    MessageType.Request, FlowId: 42, MessageId: 0, StatusCode: 0,
+    TraceParent: "", Target: "example", Authorization: "",
+    Headers: [], Payloads: [new PayloadDescriptor("arguments", "cbor")]);
+await writer.WriteHeaderAsync(header);
+await writer.BeginChunkedPayloadAsync();
+await writer.WritePayloadAsync(payloadChunk);
+await writer.EndPayloadAsync();
+writer.Complete();
+```
+
+For a known payload size, use `BeginSizedPayloadAsync(size)` instead. End
+each payload explicitly, including empty payloads. The writer does not close
+or flush the caller-owned stream. Keep each input buffer unchanged until its
+write completes. Discard output if writing fails or the message is incomplete.
+Callers match flow and message IDs and apply the flow rules.
+
+## Incremental parsing
+
+`FrameParser`, `HeaderParser`, and `MessageParser` accept arbitrary chunks.
+Provide an `IFrameReceiver`, `IHeaderReceiver`, or `IMessageReceiver` to receive
+events synchronously. For example, given `limits`, `receiver`, and `chunk`:
+
+```csharp
+var parser = new MessageParser(limits, receiver);
+ParseResult result = parser.Parse(chunk);
+ReadOnlyMemory<byte> unconsumed = chunk[result.BytesConsumed..];
+```
+
+Feed more bytes while `result.Status` is `NeedMoreData`. Call `Finish()` when
+input ends; incomplete input returns an error code. Completion and errors are
+terminal. Parsing failures return `ParseError`; receiver exceptions propagate.
+Payload and frame chunks are borrowed only during callbacks. Copy them to keep
+them longer. A received header owns its metadata.
+
+The transport supplies the length to `FrameParser`, which does not inspect
+frame contents. `MessageParser` leaves bytes after a message unconsumed; its
+caller must verify the message ends at the frame boundary. Treat receiver
+events as tentative until both checks succeed. `FrameReader`, `HeaderReader`,
+and `MessageReader` adapt the push parsers for contiguous memory and throw
+`FormatException` for invalid input.
+
+The repository is enrolled in Mauve.Governance's `core-requirements` profile.
+The installed managed Governance workflows are opt-in; the separate CI workflow
+runs repository validation. MTP TRX imports may retain the class rather than
+the method as runner identity, so method-level source completeness can remain
+unmatched even when requirement outcomes are imported.
+
+---
+
+Source: FEATURES.md
+
+# Mauve.Rpc features
+
+This guide describes what you can do with Mauve.Rpc, with a runnable example
+for each capability. Commands run from the repository root with the .NET 11
+SDK. Behavior is specified in the [requirements](https://github.com/mauve/Mauve.Rpc/blob/v0.1.0/docs/Requirements/README.md);
+features that are not implemented are listed under [Planned](#planned).
+The [API reference](https://mauve.github.io/Mauve.Rpc/latest/api/Mauve.Rpc.html)
+documents every public type.
+
+## Read and write messages
+
+`MessageWriter` writes one version 1 message to a stream you own, and
+`MessageReader` reads one complete frame. Payloads can be sized or chunked,
+and limits bound header, payload and message sizes. Invalid or oversized
+input throws `FormatException`.
+
+```csharp
+var limits = new MessageReaderLimits(1_000_000, 16_384, 16, 500_000);
+Message message = new MessageReader(limits).Read(frame);
+```
+
+Read payloads borrow the frame memory, so keep it unchanged while you use the
+message. The first payload is always CBOR `arguments`, which may be empty.
+See the [Message framing example](https://mauve.github.io/Mauve.Rpc/0.1.0/examples/01-MessageFraming/README.md) and the
+[message format](https://github.com/mauve/Mauve.Rpc/blob/v0.1.0/docs/Requirements/FEAT-0001-Message-Format.md).
+
+## Parse incrementally
+
+`FrameParser`, `HeaderParser` and `MessageParser` accept arbitrary chunks and
+report events to a receiver, so you need not buffer a whole frame. Parsing
+failures return a `ParseError`; receiver exceptions propagate.
+
+```csharp
+var parser = new MessageParser(limits, receiver);
+ParseResult result = parser.Parse(chunk);
+```
+
+See the [Incremental parsing example](https://mauve.github.io/Mauve.Rpc/0.1.0/examples/02-IncrementalParsing/README.md)
+and the [push-parsing requirements](https://github.com/mauve/Mauve.Rpc/blob/v0.1.0/docs/Requirements/FEAT-0003-Push-Parsing.md).
+
+## Connect over TCP or Unix-domain sockets
+
+Transports provide framed connections and listeners. `TcpTransport` uses numeric
+IP addresses (IPv6 in brackets) and accepts port zero; `UnixTransport` uses
+`unix:///path` endpoints and never unlinks the path for you.
+
+```csharp
+var factory = new RpcSessionFactory(new TcpTransportFactory()) { OnError = ReportError };
+await using var listener = factory.Listen(new Uri("tcp://127.0.0.1:0/"));
+await using var client = await factory.ConnectAsync(listener.Endpoint);
+```
+
+Both transports are raw: no encryption, authentication or authorization.
+See the [Request and response](https://mauve.github.io/Mauve.Rpc/0.1.0/examples/03-RequestResponse/README.md) and
+[Unix sockets](https://mauve.github.io/Mauve.Rpc/0.1.0/examples/08-UnixSockets/README.md) examples, and the
+[transport requirements](https://github.com/mauve/Mauve.Rpc/blob/v0.1.0/docs/Requirements/FEAT-0004-Socket-Transports.md).
+
+## Send and handle requests
+
+`RpcSessionFactory` creates owning listeners and bidirectional `RpcSession`
+objects. Install `OnRequestFlowAsync` to handle incoming requests.
+Non-success statuses are raw responses, not exceptions. Without a handler,
+incoming requests receive 501.
+
+```csharp
+Message response = await client.Request("/hello", "", [], ReadOnlyMemory<byte>.Empty, [], token);
+```
+
+No implicit timeout or request retry is provided. Connection reconnect is opt-in
+and never replays requests. See the
+[Request and response example](https://mauve.github.io/Mauve.Rpc/0.1.0/examples/03-RequestResponse/README.md) and the
+[runtime requirements](https://github.com/mauve/Mauve.Rpc/blob/v0.1.0/docs/Requirements/FEAT-0005-Rpc-Runtime.md).
+
+## Send requests in either direction
+
+After a connection is established, either peer can originate requests,
+regardless of which side connected. Each peer has its own outbound flow ID
+space, so opposite-direction requests can use the same flow ID concurrently.
+Factory `OnConnectedAsync` initializes each physical connection, including after reconnect.
+
+See the [Bidirectional sessions example](https://mauve.github.io/Mauve.Rpc/0.1.0/examples/04-Bidirectional/README.md).
+
+## Report progress and cancel work
+
+A receiver can send ordered notifications before its final response. The
+initiator observes them with `StartRequestAsync`, and can send an explicit
+cancel that the receiver may acknowledge with `OnCancelAsync`.
+
+```csharp
+RpcRequestFlow flow = await client.StartRequestAsync("/work", "", "", [], default, [], onNotification);
+RpcCancelResult cancel = await flow.CancelAsync(default, [], token);
+Message final = await flow.Response;
+```
+
+A cancel does not end the flow, and a cancellation token cancels only the local
+wait. Notification queues are bounded; overflow either fails the flow or drops
+notifications and counts them. See the
+[Long-running requests example](https://mauve.github.io/Mauve.Rpc/0.1.0/examples/05-LongRunning/README.md).
+
+## Call typed interfaces
+
+Declare an `[RpcInterface]` with `[RpcDataContract]` DTOs. A source generator
+creates proxies, dispatchers and CBOR codecs at build time, without reflection.
+Bind an implementation on one peer and query it from the other.
+
+```csharp
+session.BindInterface<ITools>(new Tools());
+ITools tools = await peer.QueryInterfaceAsync<ITools>(token);
+```
+
+Querying negotiates the interface ID, version and schema fingerprint. A call
+returning `RpcCall<TResult, TProgress>` streams typed progress and supports
+cancellation; remote failures throw `RpcRemoteException`. Negotiation is not
+authorization. See the [Generated bindings example](https://mauve.github.io/Mauve.Rpc/0.1.0/examples/06-GeneratedBindings/README.md),
+the [binding requirements](https://github.com/mauve/Mauve.Rpc/blob/v0.1.0/docs/Requirements/FEAT-0008-Generated-Interface-Bindings.md)
+and its [design record](https://github.com/mauve/Mauve.Rpc/blob/v0.1.0/docs/Architecture/ADR-005-Generated-Interface-Bindings.md).
+
+## Trace requests
+
+Requests propagate the current W3C `Activity` context, and servers start
+activities from the received `traceparent`. The runtime creates no exporter;
+subscribe to the `Mauve.Rpc` `ActivitySource` in your application.
+
+See the [Tracing example](https://mauve.github.io/Mauve.Rpc/0.1.0/examples/07-Tracing/README.md) and the
+[tracing requirements](https://github.com/mauve/Mauve.Rpc/blob/v0.1.0/docs/Requirements/FEAT-0007-Distributed-Tracing.md).
+
+## Limit resources
+
+`RpcOptions` configures message, header and payload limits, in-flight requests
+per direction, accepted sessions, pending cancellations and notification queue
+capacity. Excess outbound requests fail locally; excess inbound requests receive
+503 and excess sessions are closed and reported. Choose limits for your
+deployment.
+
+## Diagnose a peer
+
+`Mauve.Rpc.Cli` provides a client and server for hand testing. The server
+answers `/hello`, `/error` and `/echo`. Its echo exposes complete requests, so
+send only non-sensitive data.
+
+```sh
+dotnet run --project src/Mauve.Rpc.Cli -- server tcp://127.0.0.1:8080/
+dotnet run --project src/Mauve.Rpc.Cli -- client tcp://127.0.0.1:8080/ /hello
+```
+
+See the [Diagnostic CLI example](https://mauve.github.io/Mauve.Rpc/0.1.0/examples/09-DiagnosticCli/README.md) and the
+[CLI requirements](https://github.com/mauve/Mauve.Rpc/blob/v0.1.0/docs/Requirements/FEAT-0006-Diagnostic-Cli.md).
+
+## Publish with NativeAOT
+
+The protocol library, runtime and CLI target .NET 11 and are NativeAOT
+compatible. CI publishes the CLI and a smoke host with NativeAOT on
+`linux-x64`, then exercises tracing, typed requests, generated bindings,
+long-running flows and real CLI exchanges. Other platforms are not verified.
+The optional object-serialization adapter test is JIT-only. See the
+[runtime policy](https://github.com/mauve/Mauve.Rpc/blob/v0.1.0/docs/Policies/POL-0001-Runtime-Compatibility-And-Performance.md).
+
+```sh
+dotnet publish src/Mauve.Rpc.Cli -c Release -r linux-x64 -p:PublishAot=true -p:MauveAotPublish=true -p:RestoreLockedMode=false -o artifacts/aot
+```
+
+## Planned
+
+Session middleware is a [planned requirement](https://github.com/mauve/Mauve.Rpc/blob/v0.1.0/docs/Requirements/Planned/FEAT-0009-Rpc-Middleware.md);
+it is not implemented. Native integration for typed CLI arguments is also
+[planned](https://github.com/mauve/Mauve.Rpc/blob/v0.1.0/docs/Requirements/Planned/FEAT-0006-Diagnostic-Cli.md).
+
+## Try the examples
+
+The [examples index](https://mauve.github.io/Mauve.Rpc/0.1.0/examples/README.md) lists every runnable sample.
+`scripts/verify-examples.sh` builds, runs and checks them.
+
+---
+
+Source: CHANGELOG.md
+
+# Changelog
+
+All notable changes to this project will be documented here. The format is
+based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
+versions follow [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-19
+
+### Added
+
+- First release of the bidirectional RPC runtime, versioned message protocol,
+  TCP and Unix-domain socket transports, generated interface bindings, and
+  diagnostic CLI.
+
+---
+
+Source: examples/README.md
+
+# Examples
+
+Each folder is a small console application that runs in-process on loopback
+(or a private Unix socket) and exits. Run examples from the repository root.
+
+| Example | What it shows |
+| --- | --- |
+| [Message framing](https://mauve.github.io/Mauve.Rpc/0.1.0/examples/01-MessageFraming/README.md) | Write a frame with `MessageWriter`, read it with `MessageReader` and reject truncated input |
+| [Incremental parsing](https://mauve.github.io/Mauve.Rpc/0.1.0/examples/02-IncrementalParsing/README.md) | Feed arbitrary chunks to `MessageParser` and observe receiver events |
+| [Request and response](https://mauve.github.io/Mauve.Rpc/0.1.0/examples/03-RequestResponse/README.md) | `RpcSessionFactory`, an owning listener, a raw handler and non-success statuses over TCP |
+| [Bidirectional sessions](https://mauve.github.io/Mauve.Rpc/0.1.0/examples/04-Bidirectional/README.md) | Both peers handle and send requests with independent flow ID spaces |
+| [Long-running requests](https://mauve.github.io/Mauve.Rpc/0.1.0/examples/05-LongRunning/README.md) | Ordered notifications, explicit cancellation and a final response |
+| [Generated bindings](https://mauve.github.io/Mauve.Rpc/0.1.0/examples/06-GeneratedBindings/README.md) | Typed proxies, DTOs, typed progress and remote errors without reflection |
+| [Tracing](https://mauve.github.io/Mauve.Rpc/0.1.0/examples/07-Tracing/README.md) | Automatic W3C trace-context propagation and `Mauve.Rpc` activities |
+| [Unix sockets](https://mauve.github.io/Mauve.Rpc/0.1.0/examples/08-UnixSockets/README.md) | The same request flow over a Unix-domain socket |
+| [Diagnostic CLI](https://mauve.github.io/Mauve.Rpc/0.1.0/examples/09-DiagnosticCli/README.md) | Drive the `Mauve.Rpc.Cli` client and server by hand |
+
+The examples print results without contacting external services. Their
+transports are raw: no encryption, authentication or authorization. The
+diagnostic CLI's `/echo` target exposes complete requests, so use it only with
+non-sensitive data. Examples 01-08 are built, and executed in CI by
+`scripts/verify-examples.sh`.
+
+---
+
+Source: examples/01-MessageFraming/README.md
+
+# 01 - Message framing
+
+Writes one request message with `MessageWriter`, reads it back with
+`MessageReader`, and shows that a truncated frame is rejected. It uses only the
+protocol library and no transport.
+
+```sh
+dotnet run --project examples/01-MessageFraming
+```
+
+The reader's payloads borrow the frame memory, so keep the frame unchanged
+while using the message. Choose `MessageReaderLimits` for your application;
+a violation throws `FormatException`. See the
+[message format](https://github.com/mauve/Mauve.Rpc/blob/v0.1.0/docs/Requirements/FEAT-0001-Message-Format.md).
+
+---
+
+Source: examples/02-IncrementalParsing/README.md
+
+# 02 - Incremental parsing
+
+Feeds one message to `MessageParser` three bytes at a time and prints receiver
+events as they arrive. Use the push parsers when input arrives in arbitrary
+chunks and you do not want to buffer a whole frame first.
+
+```sh
+dotnet run --project examples/02-IncrementalParsing
+```
+
+Chunks passed to receiver callbacks are borrowed only for the callback. The
+parser leaves bytes after a message unconsumed, so the caller must verify the
+message ends at the frame boundary. See [push parsing](https://github.com/mauve/Mauve.Rpc/blob/v0.1.0/docs/Requirements/FEAT-0003-Push-Parsing.md).
+
+---
+
+Source: examples/03-RequestResponse/README.md
+
+# 03 - Request and response
+
+Starts a factory-owned listener on a loopback TCP port, installs a raw request handler,
+and sends two requests with an `RpcSession`: `/hello` returns 200 and a text
+body; an unknown target returns 404.
+
+```sh
+dotnet run --project examples/03-RequestResponse
+```
+
+Non-success statuses are raw responses, not exceptions. There is no implicit
+timeout, retry or reconnect. The TCP transport is raw: no encryption,
+authentication or authorization, so bind to loopback and do not send sensitive
+data. See the [runtime requirements](https://github.com/mauve/Mauve.Rpc/blob/v0.1.0/docs/Requirements/FEAT-0005-Rpc-Runtime.md).
+
+---
+
+Source: examples/04-Bidirectional/README.md
+
+# 04 - Bidirectional sessions
+
+Connects two `RpcSession` instances over loopback TCP. Both install a request
+handler and both send a request, regardless of which side connected.
+
+```sh
+dotnet run --project examples/04-Bidirectional
+```
+
+Each peer owns a separate outbound flow ID space, so the two requests can use
+the same flow ID concurrently. `RpcSessionFactory` also provides establishment
+and an owning `RpcSessionListener` for accepted sessions. See the
+[bidirectional tests](https://github.com/mauve/Mauve.Rpc/blob/v0.1.0/tests/Mauve.Rpc.Tests/BidirectionalTests.cs).
+
+---
+
+Source: examples/05-LongRunning/README.md
+
+# 05 - Long-running requests
+
+A server handler sends notifications before its final response. The client
+starts the flow with `StartRequestAsync`, observes ordered notifications and
+sends an explicit cancel, which the server acknowledges with 201.
+
+```sh
+dotnet run --project examples/05-LongRunning
+```
+
+A cancel response does not end the flow; notifications can continue until the
+final response. Applications own cancellation authorization and semantics. A
+cancellation token cancels only the local wait. See
+[long-running requests](https://mauve.github.io/Mauve.Rpc/0.1.0/index.md#long-running-requests).
+
+---
+
+Source: examples/06-GeneratedBindings/README.md
+
+# 06 - Generated interface bindings
+
+Defines an `[RpcInterface]` with an explicit `[RpcDataContract]` DTO, binds an
+implementation on one session and queries a typed proxy from the other. It
+shows a unary call, a DTO round trip, typed progress with `RpcCall`, and a
+remote failure surfacing as `RpcRemoteException`.
+
+```sh
+dotnet run --project examples/06-GeneratedBindings
+```
+
+The generator runs at build time; there is no reflection serializer. Querying
+negotiates the explicit interface ID, version and exact schema fingerprint, so
+a changed wire schema needs a new version. Negotiation is not authorization:
+bind only implementations the connected peer may invoke. This example is not
+published with NativeAOT; see the [binding design](https://github.com/mauve/Mauve.Rpc/blob/v0.1.0/docs/Architecture/ADR-005-Generated-Interface-Bindings.md)
+and [requirements](https://github.com/mauve/Mauve.Rpc/blob/v0.1.0/docs/Requirements/FEAT-0008-Generated-Interface-Bindings.md).
+
+---
+
+Source: examples/07-Tracing/README.md
+
+# 07 - Distributed tracing
+
+Subscribes to the `Mauve.Rpc` `ActivitySource`, makes a request inside an
+ambient W3C `Activity`, and prints the client and server activities and the
+propagated `traceparent`.
+
+```sh
+dotnet run --project examples/07-Tracing
+```
+
+The runtime creates no listener or exporter, so applications configure their
+own tracing subscriptions. Overloads that accept an explicit `traceParent`
+string keep exact explicit-string behavior. See the
+[tracing requirements](https://github.com/mauve/Mauve.Rpc/blob/v0.1.0/docs/Requirements/FEAT-0007-Distributed-Tracing.md).
+
+---
+
+Source: examples/08-UnixSockets/README.md
+
+# 08 - Unix-domain sockets
+
+Runs the same request flow as the TCP examples over a Unix-domain socket in a
+private temporary directory.
+
+```sh
+dotnet run --project examples/08-UnixSockets
+```
+
+The example exits with an error where Unix-domain sockets are unsupported.
+Unix listeners never unlink endpoint paths, even on disposal: remove your own
+stale socket after verifying shutdown and ownership. A pre-existing path makes
+bind fail. Unix sockets are raw transports with no authentication; protect the
+directory with file-system permissions. See the
+[socket transport requirements](https://github.com/mauve/Mauve.Rpc/blob/v0.1.0/docs/Requirements/FEAT-0004-Socket-Transports.md).
+
+---
+
+Source: examples/09-DiagnosticCli/README.md
+
+# 09 - Diagnostic CLI
+
+`Mauve.Rpc.Cli` is a NativeAOT-publishable client and server for exercising a
+peer. This example uses it directly; it has no separate source folder.
+
+Start a server in one terminal:
+
+```sh
+dotnet run --project src/Mauve.Rpc.Cli -- server tcp://127.0.0.1:8080/
+```
+
+Send requests from another:
+
+```sh
+dotnet run --project src/Mauve.Rpc.Cli -- client tcp://127.0.0.1:8080/ /hello
+dotnet run --project src/Mauve.Rpc.Cli -- client tcp://127.0.0.1:8080/ /echo "some text"
+dotnet run --project src/Mauve.Rpc.Cli -- client tcp://127.0.0.1:8080/ /error
+```
+
+Stop the server with Ctrl+C. Unix endpoints use `unix:///path/to/rpc.sock`.
+
+**Warning:** `/echo` prints authorization, custom headers and complete
+payloads. Never send sensitive data to this diagnostic server; its transports
+are raw and unauthenticated. The [CLI requirements](https://github.com/mauve/Mauve.Rpc/blob/v0.1.0/docs/Requirements/FEAT-0006-Diagnostic-Cli.md)
+define targets, output escaping and exit codes.
+
+---
+
+# Example sources
+
+Each example is a self-contained console application.
+
+## examples/01-MessageFraming/Program.cs
+
+```csharp
+using System.Text;
+using Mauve.Rpc.Protocol;
+
+var limits = new MessageReaderLimits(
+    MaxMessageBytes: 1_000_000, MaxHeaderBytes: 16_384, MaxPayloadCount: 16, MaxPayloadBytes: 500_000);
+
+// Write one request message with a sized "arguments" payload and a chunked text payload.
+using var frame = new MemoryStream();
+var writer = new MessageWriter(frame, limits);
+await writer.WriteHeaderAsync(new MessageWriterHeader(
+    MessageType.Request, FlowId: 42, MessageId: 0, StatusCode: 0,
+    TraceParent: "", Target: "/greet", Authorization: "",
+    Headers: [new("x-example", "framing")],
+    Payloads: [new PayloadDescriptor("arguments", "cbor"), new PayloadDescriptor("body", "text/plain")]));
+await writer.BeginSizedPayloadAsync(1);
+await writer.WritePayloadAsync(new byte[] { 0xa0 });
+await writer.EndPayloadAsync();
+await writer.BeginChunkedPayloadAsync();
+await writer.WritePayloadAsync(Encoding.UTF8.GetBytes("Hello, "));
+await writer.WritePayloadAsync(Encoding.UTF8.GetBytes("RPC"));
+await writer.EndPayloadAsync();
+writer.Complete();
+
+Console.WriteLine($"Wrote a {frame.Length}-byte frame.");
+
+// Read the same frame back. The message borrows the frame memory, so keep it alive while reading.
+ReadOnlyMemory<byte> bytes = frame.ToArray();
+Message message = new MessageReader(limits).Read(bytes);
+Console.WriteLine($"{message.MessageType} flow {message.FlowId} to {message.Target}");
+Console.WriteLine($"x-example: {message.Headers["x-example"]}");
+foreach (Payload payload in message.Payloads)
+{
+    Console.WriteLine($"{payload.Name} ({payload.ContentType}): {payload.Content.Length} bytes");
+}
+
+Console.WriteLine($"body text: {Encoding.UTF8.GetString(message.Payloads[1].Content)}");
+
+// Invalid input fails closed with FormatException.
+try
+{
+    _ = new MessageReader(limits).Read(bytes[..^3]);
+}
+catch (FormatException)
+{
+    Console.WriteLine("A truncated frame was rejected.");
+}
+```
+
+## examples/02-IncrementalParsing/Program.cs
+
+```csharp
+using Mauve.Rpc.Protocol;
+
+var limits = new MessageReaderLimits(
+    MaxMessageBytes: 1_000_000, MaxHeaderBytes: 16_384, MaxPayloadCount: 16, MaxPayloadBytes: 500_000);
+
+using var frame = new MemoryStream();
+var writer = new MessageWriter(frame, limits);
+await writer.WriteHeaderAsync(new MessageWriterHeader(
+    MessageType.Request, FlowId: 7, MessageId: 0, StatusCode: 0,
+    TraceParent: "", Target: "/stream", Authorization: "", Headers: [],
+    Payloads: [new PayloadDescriptor("arguments", "cbor"), new PayloadDescriptor("body", "application/octet-stream")]));
+await writer.BeginSizedPayloadAsync(1);
+await writer.WritePayloadAsync(new byte[] { 0xa0 });
+await writer.EndPayloadAsync();
+await writer.BeginSizedPayloadAsync(10);
+await writer.WritePayloadAsync(new byte[10]);
+await writer.EndPayloadAsync();
+writer.Complete();
+
+var receiver = new PrintingReceiver();
+var parser = new MessageParser(limits, receiver);
+byte[] bytes = frame.ToArray();
+
+// Feed arbitrary three-byte chunks, as a socket might deliver them.
+const int chunkSize = 3;
+ParseResult result = default;
+for (int offset = 0; offset < bytes.Length && result.Status != ParseStatus.Completed; offset += chunkSize)
+{
+    ReadOnlyMemory<byte> chunk = bytes.AsMemory(offset, Math.Min(chunkSize, bytes.Length - offset));
+    result = parser.Parse(chunk);
+    if (result.Status == ParseStatus.Error)
+    {
+        throw new InvalidOperationException($"Parsing failed with {result.Error}.");
+    }
+}
+
+Console.WriteLine($"Status: {result.Status}; payload bytes seen: {receiver.PayloadBytes}.");
+
+internal sealed class PrintingReceiver : IMessageReceiver
+{
+    public long PayloadBytes { get; private set; }
+
+    public void OnHeader(MessageHeader header) =>
+        Console.WriteLine($"Header: {header.MessageType} flow {header.FlowId} to {header.Target}");
+
+    public void OnPayloadStart(PayloadDescriptor payload) =>
+        Console.WriteLine($"Payload start: {payload.Name} ({payload.ContentType})");
+
+    // The chunk is borrowed for this call only; copy it to keep it.
+    public void OnPayloadChunk(ReadOnlyMemory<byte> chunk) => PayloadBytes += chunk.Length;
+
+    public void OnPayloadEnd() => Console.WriteLine("Payload end");
+}
+```
+
+## examples/03-RequestResponse/Program.cs
+
+```csharp
+using System.Buffers;
+using System.Text;
+using Mauve.Rpc;
+using Mauve.Rpc.Protocol;
+using Mauve.Rpc.Transport.Tcp;
+
+using var lifetime = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+CancellationToken token = lifetime.Token;
+
+// Port zero asks the operating system for a free loopback port.
+var factory = new RpcSessionFactory(new TcpTransportFactory())
+{
+    OnError = error => Console.Error.WriteLine($"Session failed: {error.Message}"),
+    ConfigureSession = session =>
+    {
+        session.OnRequestFlowAsync = (flow, cancellationToken) => flow.Request.Target switch
+        {
+            "/hello" => flow.RespondAsync(200, TextPayloads("hello"), [], cancellationToken),
+            _ => flow.RespondAsync(404, [], [], cancellationToken)
+        };
+    }
+};
+await using var server = factory.Listen(new Uri("tcp://127.0.0.1:0/"));
+Console.WriteLine($"Listening on {server.Endpoint}");
+
+await using (var client = await factory.ConnectAsync(server.Endpoint, token))
+{
+    foreach (string target in new[] { "/hello", "/missing" })
+    {
+        Message response = await client.Request(target, authorization: "", headers: [],
+            arguments: ReadOnlyMemory<byte>.Empty, otherPayloads: [], cancellationToken: token);
+        string body = response.Payloads.Count > 1 ? Encoding.UTF8.GetString(response.Payloads[1].Content) : "";
+        Console.WriteLine($"{target} -> {response.StatusCode} {body}".TrimEnd());
+    }
+}
+
+await server.DisposeAsync();
+
+// The first payload is always the (here empty) CBOR arguments; further payloads follow it.
+static List<Payload> TextPayloads(string text) =>
+[
+    new("arguments", "cbor", ReadOnlySequence<byte>.Empty),
+    new("body", "text/plain", new ReadOnlySequence<byte>(Encoding.UTF8.GetBytes(text)))
+];
+```
+
+## examples/04-Bidirectional/Program.cs
+
+```csharp
+using System.Buffers;
+using System.Text;
+using Mauve.Rpc;
+using Mauve.Rpc.Protocol;
+using Mauve.Rpc.Transport;
+using Mauve.Rpc.Transport.Tcp;
+
+using var lifetime = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+CancellationToken token = lifetime.Token;
+
+await using ITransportListener listener = TcpTransport.Listen(new Uri("tcp://127.0.0.1:0/"));
+ITransportConnection connector = await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: token);
+ITransportConnection acceptor = await listener.AcceptAsync(token);
+
+// After connection, neither side is "the server": both install a handler and both send requests.
+await using var first = new RpcSession(connector, onRequestFlowAsync: (flow, cancellationToken) =>
+    flow.RespondAsync(200, Text("first answers " + flow.Request.Target), [], cancellationToken));
+await using var second = new RpcSession(acceptor, onRequestFlowAsync: (flow, cancellationToken) =>
+    flow.RespondAsync(200, Text("second answers " + flow.Request.Target), [], cancellationToken));
+
+// Both requests use the first outbound flow ID of their own peer, and the ID spaces are independent.
+Message toSecond = await first.Request("/from-first", "", [], default, [], token);
+Message toFirst = await second.Request("/from-second", "", [], default, [], token);
+Console.WriteLine($"first asked: {Read(toSecond)} (flow {toSecond.FlowId})");
+Console.WriteLine($"second asked: {Read(toFirst)} (flow {toFirst.FlowId})");
+
+static List<Payload> Text(string text) =>
+[
+    new("arguments", "cbor", ReadOnlySequence<byte>.Empty),
+    new("body", "text/plain", new ReadOnlySequence<byte>(Encoding.UTF8.GetBytes(text)))
+];
+
+static string Read(Message message) => Encoding.UTF8.GetString(message.Payloads[1].Content);
+```
+
+## examples/05-LongRunning/Program.cs
+
+```csharp
+using Mauve.Rpc;
+using Mauve.Rpc.Protocol;
+using Mauve.Rpc.Transport.Tcp;
+
+using var lifetime = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+CancellationToken token = lifetime.Token;
+
+var cancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+var factory = new RpcSessionFactory(new TcpTransportFactory())
+{
+    OnError = error => Console.Error.WriteLine($"Session failed: {error.Message}"),
+    ConfigureSession = session =>
+    {
+        // The handler sends notifications, waits for cancellation and then sends the final response.
+        session.OnRequestFlowAsync = async (flow, cancellationToken) =>
+        {
+            await flow.NotifyAsync(0, [], [], cancellationToken);
+            await cancelled.Task.WaitAsync(cancellationToken);
+            await flow.NotifyAsync(0, [], [], cancellationToken);
+            await flow.RespondAsync(200, [], [], cancellationToken);
+        };
+        session.OnCancelAsync = async (_, _, respond, cancellationToken) =>
+        {
+            await respond(201, [], [], cancellationToken);
+            cancelled.TrySetResult();
+        };
+    }
+};
+await using var server = factory.Listen(new Uri("tcp://127.0.0.1:0/"));
+
+await using (var client = await factory.ConnectAsync(server.Endpoint, token))
+{
+    int notifications = 0;
+    RpcRequestFlow flow = await client.StartRequestAsync("/work", "", "", [], default, [],
+        (_, _) =>
+        {
+            Console.WriteLine($"Notification {Interlocked.Increment(ref notifications)}");
+            return Task.CompletedTask;
+        },
+        cancellationToken: token);
+
+    // A cancel message has its own ID and does not end the flow.
+    RpcCancelResult cancel = await flow.CancelAsync(default, [], token);
+    Console.WriteLine($"Cancel response: {cancel.Response?.StatusCode}");
+    Message final = await flow.Response.WaitAsync(token);
+    Console.WriteLine($"Final status: {final.StatusCode}, notifications: {notifications}");
+}
+
+await server.DisposeAsync();
+```
+
+## examples/06-GeneratedBindings/Program.cs
+
+```csharp
+using Mauve.Rpc;
+using Mauve.Rpc.Bindings;
+using Mauve.Rpc.Transport;
+using Mauve.Rpc.Transport.Tcp;
+
+using var lifetime = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+CancellationToken token = lifetime.Token;
+
+await using ITransportListener listener = TcpTransport.Listen(new Uri("tcp://127.0.0.1:0/"));
+ITransportConnection connector = await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: token);
+ITransportConnection acceptor = await listener.AcceptAsync(token);
+await using var provider = new RpcSession(acceptor, onError: error => Console.Error.WriteLine(error.Message));
+await using var consumer = new RpcSession(connector, onError: error => Console.Error.WriteLine(error.Message));
+
+// Expose an implementation on one peer; query it, with schema negotiation, from the other.
+provider.BindInterface<ITools>(new Tools());
+ITools tools = await consumer.QueryInterfaceAsync<ITools>(token);
+
+Console.WriteLine($"Sum: {await tools.AddAsync(40, 2, token)}");
+Toolbox echoed = await tools.EchoAsync(new Toolbox { Name = "hammer", Sizes = [1, 2, 3] }, token);
+Console.WriteLine($"Echo: {echoed.Name} [{string.Join(", ", echoed.Sizes)}]");
+
+// A typed long-running call: read progress while awaiting the result.
+await using RpcCall<string, int> call = await tools.BuildAsync("release", token);
+await foreach (int percent in call.Progress.WithCancellation(token))
+{
+    Console.WriteLine($"Progress: {percent}%");
+}
+
+Console.WriteLine($"Artifact: {await call.Completion.WaitAsync(token)}");
+
+try
+{
+    _ = await tools.FailAsync(token);
+}
+catch (RpcRemoteException error)
+{
+    Console.WriteLine($"Remote error status: {error.StatusCode}");
+}
+
+[RpcDataContract]
+public sealed class Toolbox
+{
+    [RpcMember(1)]
+    public string Name { get; set; } = "";
+
+    [RpcMember(2)]
+    public List<int> Sizes { get; set; } = [];
+}
+
+[RpcInterface("example.tools", version: 1)]
+public interface ITools
+{
+    Task<int> AddAsync(int a, int b, CancellationToken cancellationToken);
+
+    Task<Toolbox> EchoAsync(Toolbox value, CancellationToken cancellationToken);
+
+    Task<RpcCall<string, int>> BuildAsync(string name, CancellationToken cancellationToken);
+
+    Task<int> FailAsync(CancellationToken cancellationToken);
+}
+
+public sealed class Tools : ITools
+{
+    public Task<int> AddAsync(int a, int b, CancellationToken cancellationToken) => Task.FromResult(a + b);
+
+    public Task<Toolbox> EchoAsync(Toolbox value, CancellationToken cancellationToken) => Task.FromResult(value);
+
+    public Task<RpcCall<string, int>> BuildAsync(string name, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(RpcCall.Run<string, int>(async context =>
+        {
+            await context.ReportAsync(10);
+            await context.ReportAsync(100);
+            return name + ".zip";
+        }));
+    }
+
+    public Task<int> FailAsync(CancellationToken cancellationToken) =>
+        Task.FromException<int>(new InvalidOperationException("The example implementation always fails."));
+}
+```
+
+## examples/07-Tracing/Program.cs
+
+```csharp
+using System.Diagnostics;
+using Mauve.Rpc;
+using Mauve.Rpc.Protocol;
+using Mauve.Rpc.Transport;
+using Mauve.Rpc.Transport.Tcp;
+
+using var lifetime = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+CancellationToken token = lifetime.Token;
+
+// The runtime creates no exporter; the application subscribes to the "Mauve.Rpc" ActivitySource.
+using var listenerOptions = new ActivityListener
+{
+    ShouldListenTo = source => source.Name == "Mauve.Rpc",
+    Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+    ActivityStopped = activity =>
+        Console.WriteLine($"{activity.Kind} activity {activity.OperationName}: trace {activity.TraceId}, parent {activity.ParentSpanId}")
+};
+ActivitySource.AddActivityListener(listenerOptions);
+
+using Activity ambient = new Activity("example-parent").SetIdFormat(ActivityIdFormat.W3C).Start();
+Console.WriteLine($"Ambient trace {ambient.TraceId}, span {ambient.SpanId}");
+
+await using ITransportListener listener = TcpTransport.Listen(new Uri("tcp://127.0.0.1:0/"));
+ITransportConnection connector = await TcpTransport.ConnectAsync(listener.Endpoint, cancellationToken: token);
+ITransportConnection acceptor = await listener.AcceptAsync(token);
+await using var server = new RpcSession(acceptor, onRequestFlowAsync: (flow, cancellationToken) =>
+{
+    Console.WriteLine($"Handler received traceparent {flow.Request.TraceParent}");
+    return flow.RespondAsync(200, [], [], cancellationToken);
+});
+await using var client = new RpcSession(connector);
+
+// This overload omits the traceparent argument and propagates the current usable Activity context.
+Message response = await client.Request("/traced", "", [], ReadOnlyMemory<byte>.Empty, [], token);
+Console.WriteLine($"Response status {response.StatusCode}, echoed traceparent {response.TraceParent}");
+```
+
+## examples/08-UnixSockets/Program.cs
+
+```csharp
+using System.Net.Sockets;
+using Mauve.Rpc;
+using Mauve.Rpc.Protocol;
+using Mauve.Rpc.Transport.Unix;
+
+if (!Socket.OSSupportsUnixDomainSockets)
+{
+    Console.Error.WriteLine("This example requires Unix-domain socket support.");
+    return 1;
+}
+
+using var lifetime = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+CancellationToken token = lifetime.Token;
+
+// Use a private directory: Unix listeners never unlink endpoint paths, and shared temporary paths are risky.
+string directory = Directory.CreateTempSubdirectory("mauve-rpc-example-").FullName;
+string path = Path.Combine(directory, "rpc.sock");
+try
+{
+    var factory = new RpcSessionFactory(new UnixTransportFactory())
+    {
+        OnError = error => Console.Error.WriteLine($"Session failed: {error.Message}"),
+        ConfigureSession = session =>
+        {
+            session.OnRequestFlowAsync = (flow, cancellationToken) => flow.RespondAsync(200, [], [], cancellationToken);
+        }
+    };
+    await using var server = factory.Listen(new Uri($"unix://{path}"));
+
+    await using (var client = await factory.ConnectAsync(server.Endpoint, token))
+    {
+        Message response = await client.Request("/ping", "", [], ReadOnlyMemory<byte>.Empty, [], token);
+        Console.WriteLine($"Status {response.StatusCode} over {server.Endpoint}");
+    }
+
+    await server.DisposeAsync();
+}
+finally
+{
+    // The example owns this private directory and has verified the server has shut down.
+    Directory.Delete(directory, recursive: true);
+}
+
+return 0;
+```
+
+---
+
+# Public API summary
+
+Generated from the Mauve.Rpc assemblies. Full API pages: https://mauve.github.io/Mauve.Rpc/0.1.0/api/Mauve.Rpc.html
+
+## Class FrameParser
+
+Delivers one frame whose byte length is supplied by the caller.
+
+```csharp
+public sealed class FrameParser
+```
+
+### Remarks
+
+This parser does not interpret frame contents. Create a new instance for each frame;
+
+### Constructors
+
+#### FrameParser(int, int, IFrameReceiver)
+
+Creates a frame parser with an explicit length and maximum size.
+
+```csharp
+public FrameParser(int frameLength, int maxFrameBytes, IFrameReceiver receiver)
+```
+
+### Methods
+
+#### Finish()
+
+Signals end of input; an incomplete frame becomes an <xref href="Mauve.Rpc.Protocol.ParseError.UnexpectedEnd" data-throw-if-not-resolved="false"></xref> error.
+
+```csharp
+public ParseResult Finish()
+```
+
+#### Parse(ReadOnlyMemory<byte>)
+
+Consumes up to the remaining frame length and synchronously emits borrowed chunks.
+
+```csharp
+public ParseResult Parse(ReadOnlyMemory<byte> chunk)
+```
+
+## Class FrameReader
+
+Reads a caller-delimited frame from contiguous memory.
+
+```csharp
+public sealed class FrameReader
+```
+
+### Constructors
+
+#### FrameReader(int)
+
+Creates a frame reader with a nonnegative maximum frame size.
+
+```csharp
+public FrameReader(int maxFrameBytes)
+```
+
+### Methods
+
+#### Read(ReadOnlyMemory<byte>, int)
+
+Reads the requested number of bytes, leaving any subsequent bytes outside the result.
+
+```csharp
+public ReadOnlyMemory<byte> Read(ReadOnlyMemory<byte> input, int frameLength)
+```
+
+## Class HeaderParser
+
+Incrementally parses and validates one message header.
+
+```csharp
+public sealed class HeaderParser
+```
+
+### Remarks
+
+The parser copies the header into a bounded temporary buffer; the emitted header owns its data.
+
+### Constructors
+
+#### HeaderParser(MessageReaderLimits, IHeaderReceiver)
+
+Creates a single-use header parser.
+
+```csharp
+public HeaderParser(MessageReaderLimits limits, IHeaderReceiver receiver)
+```
+
+### Methods
+
+#### Finish()
+
+Signals end of input; an incomplete header becomes an <xref href="Mauve.Rpc.Protocol.ParseError.UnexpectedEnd" data-throw-if-not-resolved="false"></xref> error.
+
+```csharp
+public ParseResult Finish()
+```
+
+#### Parse(ReadOnlyMemory<byte>)
+
+Consumes header bytes and emits the header once it is complete and valid.
+
+```csharp
+public ParseResult Parse(ReadOnlyMemory<byte> chunk)
+```
+
+## Class HeaderReader
+
+Reads exactly one complete message header from contiguous memory.
+
+```csharp
+public sealed class HeaderReader
+```
+
+### Constructors
+
+#### HeaderReader(MessageReaderLimits)
+
+Creates a reader with nonnegative resource limits.
+
+```csharp
+public HeaderReader(MessageReaderLimits limits)
+```
+
+### Methods
+
+#### Read(ReadOnlyMemory<byte>)
+
+Reads and validates one complete header.
+
+```csharp
+public MessageHeader Read(ReadOnlyMemory<byte> bytes)
+```
+
+## Interface IFrameReceiver
+
+Receives the portions of a caller-delimited frame.
+
+```csharp
+public interface IFrameReceiver
+```
+
+### Remarks
+
+Chunks are tentative until the frame parser reports completion.
+
+### Methods
+
+#### OnFrameChunk(ReadOnlyMemory<byte>)
+
+Receives nonempty frame bytes, borrowed only until this callback returns.
+
+```csharp
+void OnFrameChunk(ReadOnlyMemory<byte> chunk)
+```
+
+## Interface IHeaderReceiver
+
+Receives a validated message header.
+
+```csharp
+public interface IHeaderReceiver
+```
+
+### Methods
+
+#### OnHeader(MessageHeader)
+
+Receives the complete, owned header once.
+
+```csharp
+void OnHeader(MessageHeader header)
+```
+
+## Interface IMessageReceiver
+
+Receives a message header and its uninterpreted payloads in wire order.
+
+```csharp
+public interface IMessageReceiver : IHeaderReceiver
+```
+
+### Remarks
+
+Events are tentative until the parser completes and the caller verifies the frame boundary.
+
+### Methods
+
+#### OnPayloadChunk(ReadOnlyMemory<byte>)
+
+Receives nonempty payload bytes, borrowed only until this callback returns.
+
+```csharp
+void OnPayloadChunk(ReadOnlyMemory<byte> chunk)
+```
+
+#### OnPayloadEnd()
+
+Ends the current payload. Zero-sized payloads have no chunk callback.
+
+```csharp
+void OnPayloadEnd()
+```
+
+#### OnPayloadStart(PayloadDescriptor)
+
+Starts a payload, including one whose size is zero.
+
+```csharp
+void OnPayloadStart(PayloadDescriptor payload)
+```
+
+## Class Message
+
+A parsed message whose payloads borrow the input frame.
+
+```csharp
+public sealed class Message
+```
+
+### Remarks
+
+The caller must keep the frame alive and unchanged while using this message.
+
+### Properties
+
+#### Authorization
+
+Gets the ASCII authorization value, which may be empty and may contain sensitive data.
+
+```csharp
+public string Authorization { get; }
+```
+
+#### FlowId
+
+Gets the unsigned 32-bit flow identifier associated with this message.
+
+```csharp
+public uint FlowId { get; }
+```
+
+#### Headers
+
+Gets custom headers with ASCII case-insensitive key lookup.
+
+```csharp
+public IReadOnlyDictionary<string, string> Headers { get; }
+```
+
+#### MessageId
+
+Gets the unsigned 16-bit identifier for correlating messages within a flow.
+
+```csharp
+public ushort MessageId { get; }
+```
+
+#### MessageType
+
+Gets the message type.
+
+```csharp
+public MessageType MessageType { get; }
+```
+
+#### Payloads
+
+Gets payloads in wire order. When present, the first is <code>arguments</code>;
+
+```csharp
+public IReadOnlyList<Payload> Payloads { get; }
+```
+
+#### StatusCode
+
+Gets the unsigned 16-bit status code.
+
+```csharp
+public ushort StatusCode { get; }
+```
+
+#### Target
+
+Gets the nonempty ASCII target.
+
+```csharp
+public string Target { get; }
+```
+
+#### TraceParent
+
+Gets the ASCII traceparent value, or an empty string when absent.
+
+```csharp
+public string TraceParent { get; }
+```
+
+## Class MessageHeader
+
+A validated header and its payload descriptors.
+
+```csharp
+public sealed class MessageHeader
+```
+
+### Remarks
+
+All data in this object is owned and remains valid after the callback returns.
+
+### Properties
+
+#### Authorization
+
+Gets the authorization value, which may contain sensitive data.
+
+```csharp
+public string Authorization { get; }
+```
+
+#### FlowId
+
+Gets the unsigned 32-bit flow identifier associated with this message.
+
+```csharp
+public uint FlowId { get; }
+```
+
+#### Headers
+
+Gets custom headers with case-insensitive ASCII key lookup.
+
+```csharp
+public IReadOnlyDictionary<string, string> Headers { get; }
+```
+
+#### MessageId
+
+Gets the unsigned 16-bit identifier for correlating messages within a flow.
+
+```csharp
+public ushort MessageId { get; }
+```
+
+#### MessageType
+
+Gets the message type.
+
+```csharp
+public MessageType MessageType { get; }
+```
+
+#### Payloads
+
+Gets the payload descriptors in wire order.
+
+```csharp
+public IReadOnlyList<PayloadDescriptor> Payloads { get; }
+```
+
+#### Size
+
+Gets the total encoded header size, including version and size fields.
+
+```csharp
+public int Size { get; }
+```
+
+#### StatusCode
+
+Gets the unsigned 16-bit status code.
+
+```csharp
+public ushort StatusCode { get; }
+```
+
+#### Target
+
+Gets the nonempty ASCII target.
+
+```csharp
+public string Target { get; }
+```
+
+#### TraceParent
+
+Gets the ASCII traceparent value, or an empty string when absent.
+
+```csharp
+public string TraceParent { get; }
+```
+
+## Class MessageParser
+
+Incrementally parses one message and emits payload chunks without buffering payloads.
+
+```csharp
+public sealed class MessageParser
+```
+
+### Remarks
+
+The caller must enforce the enclosing frame boundary. Receiver events are tentative until
+
+### Constructors
+
+#### MessageParser(MessageReaderLimits, IMessageReceiver)
+
+Creates a single-use message parser.
+
+```csharp
+public MessageParser(MessageReaderLimits limits, IMessageReceiver receiver)
+```
+
+### Methods
+
+#### Finish()
+
+Signals end of input; an incomplete message becomes an <xref href="Mauve.Rpc.Protocol.ParseError.UnexpectedEnd" data-throw-if-not-resolved="false"></xref> error.
+
+```csharp
+public ParseResult Finish()
+```
+
+#### Parse(ReadOnlyMemory<byte>)
+
+Consumes bytes for one message and synchronously emits borrowed payload chunks.
+
+```csharp
+public ParseResult Parse(ReadOnlyMemory<byte> chunk)
+```
+
+## Class MessageReader
+
+Reads one complete version 1 message frame with explicit resource limits.
+
+```csharp
+public sealed class MessageReader
+```
+
+### Constructors
+
+#### MessageReader(MessageReaderLimits)
+
+Creates a reader with nonnegative resource limits.
+
+```csharp
+public MessageReader(MessageReaderLimits limits)
+```
+
+### Methods
+
+#### Read(ReadOnlyMemory<byte>)
+
+Reads exactly one complete frame without decoding payload contents.
+
+```csharp
+public Message Read(ReadOnlyMemory<byte> frame)
+```
+
+## Class MessageReaderLimits
+
+Resource limits applied to one complete message frame.
+
+```csharp
+public sealed record MessageReaderLimits : IEquatable<MessageReaderLimits>
+```
+
+### Constructors
+
+#### MessageReaderLimits(int, int, int, int)
+
+Resource limits applied to one complete message frame.
+
+```csharp
+public MessageReaderLimits(int MaxMessageBytes, int MaxHeaderBytes, int MaxPayloadCount, int MaxPayloadBytes)
+```
+
+### Properties
+
+#### MaxHeaderBytes
+
+Maximum total header size in bytes, including version and size.
+
+```csharp
+public int MaxHeaderBytes { get; init; }
+```
+
+#### MaxMessageBytes
+
+Maximum frame size in wire bytes, including payload framing.
+
+```csharp
+public int MaxMessageBytes { get; init; }
+```
+
+#### MaxPayloadBytes
+
+Maximum content bytes of each payload, excluding framing.
+
+```csharp
+public int MaxPayloadBytes { get; init; }
+```
+
+#### MaxPayloadCount
+
+Maximum number of payloads.
+
+```csharp
+public int MaxPayloadCount { get; init; }
+```
+
+### Methods
+
+#### <Clone>$()
+
+```csharp
+public MessageReaderLimits <Clone>$()
+```
+
+#### Deconstruct(out int, out int, out int, out int)
+
+```csharp
+public void Deconstruct(out int MaxMessageBytes, out int MaxHeaderBytes, out int MaxPayloadCount, out int MaxPayloadBytes)
+```
+
+#### Equals(object?)
+
+```csharp
+public override bool Equals(object? obj)
+```
+
+#### Equals(MessageReaderLimits?)
+
+```csharp
+public bool Equals(MessageReaderLimits? other)
+```
+
+#### GetHashCode()
+
+```csharp
+public override int GetHashCode()
+```
+
+#### ToString()
+
+```csharp
+public override string ToString()
+```
+
+### Operators
+
+#### operator ==(MessageReaderLimits?, MessageReaderLimits?)
+
+```csharp
+public static bool operator ==(MessageReaderLimits? left, MessageReaderLimits? right)
+```
+
+#### operator !=(MessageReaderLimits?, MessageReaderLimits?)
+
+```csharp
+public static bool operator !=(MessageReaderLimits? left, MessageReaderLimits? right)
+```
+
+## Enum MessageType
+
+Identifies the kind of message.
+
+```csharp
+public enum MessageType
+```
+
+### Fields
+
+- `Cancel = 3`
+A cancellation request, encoded as <code>can</code>.
+
+- `CancelResponse = 4`
+A cancellation response, encoded as <code>crs</code>.
+
+- `Notification = 2`
+A notification, encoded as <code>not</code>.
+
+- `Request = 0`
+A request, encoded as <code>req</code>.
+
+- `Response = 1`
+A response, encoded as <code>res</code>.
+
+## Class MessageTypeCodec
+
+Converts message types to and from their case-sensitive wire tokens.
+
+```csharp
+public static class MessageTypeCodec
+```
+
+### Methods
+
+#### Parse(string)
+
+Parses a case-sensitive three-character wire token.
+
+```csharp
+public static MessageType Parse(string token)
+```
+
+#### ToString(MessageType)
+
+Returns the three-character wire token for a message type.
+
+```csharp
+public static string ToString(MessageType messageType)
+```
+
+#### TryParse(string?, out MessageType)
+
+Attempts to parse a case-sensitive three-character wire token.
+
+```csharp
+public static bool TryParse(string? token, out MessageType messageType)
+```
+
+## Class MessageWriter
+
+Writes one version 1 message to a caller-owned stream.
+
+```csharp
+public sealed class MessageWriter
+```
+
+### Remarks
+
+Instances are single-use and not thread-safe. The stream remains open. Input memory must
+
+### Constructors
+
+#### MessageWriter(Stream, MessageReaderLimits)
+
+Creates a writer with explicit nonnegative resource limits.
+
+```csharp
+public MessageWriter(Stream stream, MessageReaderLimits limits)
+```
+
+### Methods
+
+#### BeginChunkedPayloadAsync(CancellationToken)
+
+Starts the next payload without a predeclared content size.
+
+```csharp
+public ValueTask BeginChunkedPayloadAsync(CancellationToken cancellationToken = default)
+```
+
+#### BeginSizedPayloadAsync(uint, CancellationToken)
+
+Starts the next payload with a known content size.
+
+```csharp
+public ValueTask BeginSizedPayloadAsync(uint size, CancellationToken cancellationToken = default)
+```
+
+#### Complete()
+
+Completes the message after every declared payload has ended.
+
+```csharp
+public void Complete()
+```
+
+#### EndPayloadAsync(CancellationToken)
+
+Ends the current payload, requiring its declared size or writing a chunk terminator.
+
+```csharp
+public ValueTask EndPayloadAsync(CancellationToken cancellationToken = default)
+```
+
+#### WriteHeaderAsync(MessageWriterHeader, CancellationToken)
+
+Validates and writes the complete header before any payloads.
+
+```csharp
+public ValueTask WriteHeaderAsync(MessageWriterHeader header, CancellationToken cancellationToken = default)
+```
+
+#### WritePayloadAsync(ReadOnlyMemory<byte>, CancellationToken)
+
+Writes payload content, splitting chunked writes into uint16-sized chunks.
+
+```csharp
+public ValueTask WritePayloadAsync(ReadOnlyMemory<byte> content, CancellationToken cancellationToken = default)
+```
+
+## Class MessageWriterHeader
+
+Metadata for a message to be written in version 1 format.
+
+```csharp
+public sealed record MessageWriterHeader : IEquatable<MessageWriterHeader>
+```
+
+### Constructors
+
+#### MessageWriterHeader(MessageType, uint, ushort, ushort, string, string, string, IReadOnlyList<KeyValuePair<string, string>>, IReadOnlyList<PayloadDescriptor>)
+
+Metadata for a message to be written in version 1 format.
+
+```csharp
+public MessageWriterHeader(MessageType MessageType, uint FlowId, ushort MessageId, ushort StatusCode, string TraceParent, string Target, string Authorization, IReadOnlyList<KeyValuePair<string, string>> Headers, IReadOnlyList<PayloadDescriptor> Payloads)
+```
+
+### Properties
+
+#### Authorization
+
+ASCII authorization value, possibly empty.
+
+```csharp
+public string Authorization { get; init; }
+```
+
+#### FlowId
+
+Unsigned 32-bit flow identifier associated with the message.
+
+```csharp
+public uint FlowId { get; init; }
+```
+
+#### Headers
+
+Ordered custom header names and values.
+
+```csharp
+public IReadOnlyList<KeyValuePair<string, string>> Headers { get; init; }
+```
+
+#### MessageId
+
+Unsigned 16-bit identifier for correlating messages within a flow.
+
+```csharp
+public ushort MessageId { get; init; }
+```
+
+#### MessageType
+
+The kind of message.
+
+```csharp
+public MessageType MessageType { get; init; }
+```
+
+#### Payloads
+
+Ordered payload descriptors without sizes.
+
+```csharp
+public IReadOnlyList<PayloadDescriptor> Payloads { get; init; }
+```
+
+#### StatusCode
+
+Unsigned status code.
+
+```csharp
+public ushort StatusCode { get; init; }
+```
+
+#### Target
+
+Nonempty ASCII target.
+
+```csharp
+public string Target { get; init; }
+```
+
+#### TraceParent
+
+ASCII traceparent value, or empty when absent.
+
+```csharp
+public string TraceParent { get; init; }
+```
+
+### Methods
+
+#### <Clone>$()
+
+```csharp
+public MessageWriterHeader <Clone>$()
+```
+
+#### Deconstruct(out MessageType, out uint, out ushort, out ushort, out string, out string, out string, out IReadOnlyList<KeyValuePair<string, string>>, out IReadOnlyList<PayloadDescriptor>)
+
+```csharp
+public void Deconstruct(out MessageType MessageType, out uint FlowId, out ushort MessageId, out ushort StatusCode, out string TraceParent, out string Target, out string Authorization, out IReadOnlyList<KeyValuePair<string, string>> Headers, out IReadOnlyList<PayloadDescriptor> Payloads)
+```
+
+#### Equals(object?)
+
+```csharp
+public override bool Equals(object? obj)
+```
+
+#### Equals(MessageWriterHeader?)
+
+```csharp
+public bool Equals(MessageWriterHeader? other)
+```
+
+#### GetHashCode()
+
+```csharp
+public override int GetHashCode()
+```
+
+#### ToString()
+
+```csharp
+public override string ToString()
+```
+
+### Operators
+
+#### operator ==(MessageWriterHeader?, MessageWriterHeader?)
+
+```csharp
+public static bool operator ==(MessageWriterHeader? left, MessageWriterHeader? right)
+```
+
+#### operator !=(MessageWriterHeader?, MessageWriterHeader?)
+
+```csharp
+public static bool operator !=(MessageWriterHeader? left, MessageWriterHeader? right)
+```
+
+## Enum ParseError
+
+Identifies a parsing failure without exposing input contents.
+
+```csharp
+public enum ParseError
+```
+
+### Fields
+
+- `DuplicateHeaderName = 12`
+A custom header name occurs more than once with identical spelling.
+
+- `FrameTooLarge = 2`
+The supplied frame length exceeds its configured limit.
+
+- `HeaderTooLarge = 6`
+The header size exceeds its configured limit.
+
+- `InvalidArguments = 17`
+The arguments descriptor has an invalid name or content type.
+
+- `InvalidAscii = 9`
+A header string contains non-ASCII bytes.
+
+- `InvalidConfiguration = 1`
+A supplied limit, frame length, or receiver is invalid.
+
+- `InvalidHeader = 7`
+The header is truncated internally or has trailing bytes.
+
+- `InvalidHeaderName = 11`
+A custom header name is not a nonempty HTTP token.
+
+- `InvalidHeaderSize = 5`
+The header size is smaller than the fixed prefix.
+
+- `InvalidMessageType = 8`
+The message type is not supported.
+
+- `InvalidPayloadName = 16`
+A payload name is empty or duplicated.
+
+- `InvalidTarget = 10`
+The target is empty.
+
+- `MessageTooLarge = 3`
+The declared or parsed message exceeds its configured limit.
+
+- `None = 0`
+No error occurred.
+
+- `PayloadTooLarge = 14`
+A payload size exceeds its configured limit.
+
+- `TooManyPayloads = 13`
+The payload count exceeds its configured limit.
+
+- `UnexpectedEnd = 18`
+End of input was declared before the item was complete.
+
+- `UnsupportedPayloadVersion = 15`
+The payload framing version is not supported.
+
+- `UnsupportedVersion = 4`
+The header version is not supported.
+
+## Struct ParseResult
+
+The result of consuming a chunk or declaring end of input.
+
+```csharp
+public readonly struct ParseResult : IEquatable<ParseResult>
+```
+
+### Constructors
+
+#### ParseResult(ParseStatus, int, ParseError)
+
+The result of consuming a chunk or declaring end of input.
+
+```csharp
+public ParseResult(ParseStatus Status, int BytesConsumed, ParseError Error)
+```
+
+### Properties
+
+#### BytesConsumed
+
+The number of bytes consumed from this call's chunk.
+
+```csharp
+public int BytesConsumed { get; init; }
+```
+
+#### Error
+
+The error code, or <xref href="Mauve.Rpc.Protocol.ParseError.None" data-throw-if-not-resolved="false"></xref> on success.
+
+```csharp
+public ParseError Error { get; init; }
+```
+
+#### Status
+
+The state after this operation.
+
+```csharp
+public ParseStatus Status { get; init; }
+```
+
+### Methods
+
+#### Deconstruct(out ParseStatus, out int, out ParseError)
+
+```csharp
+public void Deconstruct(out ParseStatus Status, out int BytesConsumed, out ParseError Error)
+```
+
+#### Equals(object)
+
+```csharp
+public override bool Equals(object obj)
+```
+
+#### Equals(ParseResult)
+
+```csharp
+public bool Equals(ParseResult other)
+```
+
+#### GetHashCode()
+
+```csharp
+public override int GetHashCode()
+```
+
+#### ToString()
+
+```csharp
+public override string ToString()
+```
+
+### Operators
+
+#### operator ==(ParseResult, ParseResult)
+
+```csharp
+public static bool operator ==(ParseResult left, ParseResult right)
+```
+
+#### operator !=(ParseResult, ParseResult)
+
+```csharp
+public static bool operator !=(ParseResult left, ParseResult right)
+```
+
+## Enum ParseStatus
+
+Describes whether an incremental parser needs more input, completed, or failed.
+
+```csharp
+public enum ParseStatus
+```
+
+### Fields
+
+- `Completed = 1`
+The item is complete; subsequent input was not consumed.
+
+- `Error = 2`
+The item is invalid and the parser cannot continue.
+
+- `NeedMoreData = 0`
+More input is needed.
+
+## Class Payload
+
+A named payload whose content borrows memory from the input frame.
+
+```csharp
+public sealed record Payload : IEquatable<Payload>
+```
+
+### Constructors
+
+#### Payload(string, string, ReadOnlySequence<byte>)
+
+A named payload whose content borrows memory from the input frame.
+
+```csharp
+public Payload(string Name, string ContentType, ReadOnlySequence<byte> Content)
+```
+
+### Properties
+
+#### Content
+
+The uninterpreted payload bytes.
+
+```csharp
+public ReadOnlySequence<byte> Content { get; init; }
+```
+
+#### ContentType
+
+The ASCII content type, possibly empty except for arguments.
+
+```csharp
+public string ContentType { get; init; }
+```
+
+#### Name
+
+The case-sensitive payload name.
+
+```csharp
+public string Name { get; init; }
+```
+
+### Methods
+
+#### <Clone>$()
+
+```csharp
+public Payload <Clone>$()
+```
+
+#### Deconstruct(out string, out string, out ReadOnlySequence<byte>)
+
+```csharp
+public void Deconstruct(out string Name, out string ContentType, out ReadOnlySequence<byte> Content)
+```
+
+#### Equals(object?)
+
+```csharp
+public override bool Equals(object? obj)
+```
+
+#### Equals(Payload?)
+
+```csharp
+public bool Equals(Payload? other)
+```
+
+#### GetHashCode()
+
+```csharp
+public override int GetHashCode()
+```
+
+#### ToString()
+
+```csharp
+public override string ToString()
+```
+
+### Operators
+
+#### operator ==(Payload?, Payload?)
+
+```csharp
+public static bool operator ==(Payload? left, Payload? right)
+```
+
+#### operator !=(Payload?, Payload?)
+
+```csharp
+public static bool operator !=(Payload? left, Payload? right)
+```
+
+## Class PayloadDescriptor
+
+Describes one payload in the message header.
+
+```csharp
+public sealed record PayloadDescriptor : IEquatable<PayloadDescriptor>
+```
+
+### Constructors
+
+#### PayloadDescriptor(string, string)
+
+Describes one payload in the message header.
+
+```csharp
+public PayloadDescriptor(string Name, string ContentType)
+```
+
+### Properties
+
+#### ContentType
+
+The content type, possibly empty except for arguments.
+
+```csharp
+public string ContentType { get; init; }
+```
+
+#### Name
+
+The case-sensitive payload name.
+
+```csharp
+public string Name { get; init; }
+```
+
+### Methods
+
+#### <Clone>$()
+
+```csharp
+public PayloadDescriptor <Clone>$()
+```
+
+#### Deconstruct(out string, out string)
+
+```csharp
+public void Deconstruct(out string Name, out string ContentType)
+```
+
+#### Equals(object?)
+
+```csharp
+public override bool Equals(object? obj)
+```
+
+#### Equals(PayloadDescriptor?)
+
+```csharp
+public bool Equals(PayloadDescriptor? other)
+```
+
+#### GetHashCode()
+
+```csharp
+public override int GetHashCode()
+```
+
+#### ToString()
+
+```csharp
+public override string ToString()
+```
+
+### Operators
+
+#### operator ==(PayloadDescriptor?, PayloadDescriptor?)
+
+```csharp
+public static bool operator ==(PayloadDescriptor? left, PayloadDescriptor? right)
+```
+
+#### operator !=(PayloadDescriptor?, PayloadDescriptor?)
+
+```csharp
+public static bool operator !=(PayloadDescriptor? left, PayloadDescriptor? right)
+```
+
+## Interface ITransportConnection
+
+A reliable, ordered duplex framed connection with one reader and serialized writers.
+
+```csharp
+public interface ITransportConnection : IAsyncDisposable
+```
+
+### Remarks
+
+Received frames are not duplicated and preserve the order of serialized sends.
+
+### Methods
+
+#### ReceiveAsync(CancellationToken)
+
+Reads an owned, stable frame, or null for clean EOF between frames.
+
+```csharp
+ValueTask<ReadOnlyMemory<byte>?> ReceiveAsync(CancellationToken cancellationToken)
+```
+
+#### SendAsync(ReadOnlyMemory<byte>, CancellationToken)
+
+Sends one frame. Keep its memory unchanged until completion.
+
+```csharp
+ValueTask SendAsync(ReadOnlyMemory<byte> frame, CancellationToken cancellationToken)
+```
+
+## Interface ITransportDisconnectSource
+
+Optional sticky close signal. Does not consume frames or require another reader.
+
+```csharp
+public interface ITransportDisconnectSource
+```
+
+### Properties
+
+#### Disconnected
+
+```csharp
+Task<TransportDisconnect> Disconnected { get; }
+```
+
+## Interface ITransportFactory
+
+Creates owned connections and listeners for explicitly supported URI schemes.
+
+```csharp
+public interface ITransportFactory
+```
+
+### Methods
+
+#### ConnectAsync(Uri, int, CancellationToken)
+
+```csharp
+ValueTask<ITransportConnection> ConnectAsync(Uri endpoint, int maxFrameBytes, CancellationToken cancellationToken)
+```
+
+#### Listen(Uri, int)
+
+```csharp
+ITransportListener Listen(Uri endpoint, int maxFrameBytes)
+```
+
+#### SupportsUri(Uri)
+
+```csharp
+bool SupportsUri(Uri endpoint)
+```
+
+## Interface ITransportListener
+
+A listener that transfers ownership of each accepted connection to its caller.
+
+```csharp
+public interface ITransportListener : IAsyncDisposable
+```
+
+### Properties
+
+#### Endpoint
+
+Gets the actual listening endpoint, including an assigned ephemeral port.
+
+```csharp
+Uri Endpoint { get; }
+```
+
+### Methods
+
+#### AcceptAsync(CancellationToken)
+
+Accepts a connection, or throws on cancellation or listener failure.
+
+```csharp
+ValueTask<ITransportConnection> AcceptAsync(CancellationToken cancellationToken)
+```
+
+## Class StreamTransportConnection
+
+Owns a stream framed by uint32 little-endian lengths excluding the prefix.
+
+```csharp
+public sealed class StreamTransportConnection : ITransportConnection, IAsyncDisposable, ITransportDisconnectSource
+```
+
+### Remarks
+
+Received frames own their arrays and remain valid after disposal. One reader is permitted.
+
+### Constructors
+
+#### StreamTransportConnection(Stream, int)
+
+```csharp
+public StreamTransportConnection(Stream stream, int maxFrameBytes = 16777216)
+```
+
+### Properties
+
+#### Disconnected
+
+```csharp
+public Task<TransportDisconnect> Disconnected { get; }
+```
+
+### Methods
+
+#### DisposeAsync()
+
+```csharp
+public ValueTask DisposeAsync()
+```
+
+#### ReceiveAsync(CancellationToken)
+
+Reads an owned, stable frame, or null for clean EOF between frames.
+
+```csharp
+public ValueTask<ReadOnlyMemory<byte>?> ReceiveAsync(CancellationToken cancellationToken)
+```
+
+#### SendAsync(ReadOnlyMemory<byte>, CancellationToken)
+
+Sends one frame. Keep its memory unchanged until completion.
+
+```csharp
+public ValueTask SendAsync(ReadOnlyMemory<byte> frame, CancellationToken cancellationToken)
+```
+
+## Class TcpTransport
+
+Raw TCP transport, without encryption or authentication.
+
+```csharp
+public static class TcpTransport
+```
+
+### Methods
+
+#### ConnectAsync(Uri, int, CancellationToken)
+
+```csharp
+public static ValueTask<ITransportConnection> ConnectAsync(Uri url, int maxFrameBytes = 16777216, CancellationToken cancellationToken = default)
+```
+
+#### Listen(Uri, int)
+
+```csharp
+public static ITransportListener Listen(Uri url, int maxFrameBytes = 16777216)
+```
+
+## Class TcpTransportFactory
+
+```csharp
+public sealed class TcpTransportFactory : ITransportFactory
+```
+
+### Constructors
+
+#### TcpTransportFactory()
+
+```csharp
+public TcpTransportFactory()
+```
+
+### Methods
+
+#### ConnectAsync(Uri, int, CancellationToken)
+
+```csharp
+public ValueTask<ITransportConnection> ConnectAsync(Uri endpoint, int maxFrameBytes, CancellationToken cancellationToken)
+```
+
+#### Listen(Uri, int)
+
+```csharp
+public ITransportListener Listen(Uri endpoint, int maxFrameBytes)
+```
+
+#### SupportsUri(Uri)
+
+```csharp
+public bool SupportsUri(Uri endpoint)
+```
+
+## Class TransportDisconnect
+
+```csharp
+public sealed record TransportDisconnect : IEquatable<TransportDisconnect>
+```
+
+### Constructors
+
+#### TransportDisconnect(TransportDisconnectReason, Exception?)
+
+```csharp
+public TransportDisconnect(TransportDisconnectReason Reason, Exception? Error = null)
+```
+
+### Properties
+
+#### Error
+
+```csharp
+public Exception? Error { get; init; }
+```
+
+#### Reason
+
+```csharp
+public TransportDisconnectReason Reason { get; init; }
+```
+
+### Methods
+
+#### <Clone>$()
+
+```csharp
+public TransportDisconnect <Clone>$()
+```
+
+#### Deconstruct(out TransportDisconnectReason, out Exception?)
+
+```csharp
+public void Deconstruct(out TransportDisconnectReason Reason, out Exception? Error)
+```
+
+#### Equals(object?)
+
+```csharp
+public override bool Equals(object? obj)
+```
+
+#### Equals(TransportDisconnect?)
+
+```csharp
+public bool Equals(TransportDisconnect? other)
+```
+
+#### GetHashCode()
+
+```csharp
+public override int GetHashCode()
+```
+
+#### ToString()
+
+```csharp
+public override string ToString()
+```
+
+### Operators
+
+#### operator ==(TransportDisconnect?, TransportDisconnect?)
+
+```csharp
+public static bool operator ==(TransportDisconnect? left, TransportDisconnect? right)
+```
+
+#### operator !=(TransportDisconnect?, TransportDisconnect?)
+
+```csharp
+public static bool operator !=(TransportDisconnect? left, TransportDisconnect? right)
+```
+
+## Enum TransportDisconnectReason
+
+```csharp
+public enum TransportDisconnectReason
+```
+
+### Fields
+
+- `Disposed = 2`
+- `Failure = 1`
+- `PeerClosed = 0`
+## Class TransportEndpoints
+
+Strict URL conventions shared by socket transports.
+
+```csharp
+public static class TransportEndpoints
+```
+
+### Methods
+
+#### Tcp(Uri, bool)
+
+```csharp
+public static IPEndPoint Tcp(Uri uri, bool listening)
+```
+
+#### Unix(Uri)
+
+```csharp
+public static string Unix(Uri uri)
+```
+
+## Class TransportSendCanceledException
+
+Indicates a frame was canceled before any bytes were written.
+
+```csharp
+public sealed class TransportSendCanceledException : OperationCanceledException, ISerializable
+```
+
+### Constructors
+
+#### TransportSendCanceledException(OperationCanceledException, CancellationToken)
+
+```csharp
+public TransportSendCanceledException(OperationCanceledException innerException, CancellationToken cancellationToken)
+```
+
+## Class UnixTransport
+
+Raw Unix-domain sockets; filesystem permissions control access.
+
+```csharp
+public static class UnixTransport
+```
+
+### Remarks
+
+Never unlinks a path, including on disposal. The caller must remove its own stale socket
+
+### Methods
+
+#### ConnectAsync(Uri, int, CancellationToken)
+
+```csharp
+public static ValueTask<ITransportConnection> ConnectAsync(Uri url, int maxFrameBytes = 16777216, CancellationToken cancellationToken = default)
+```
+
+#### Listen(Uri, int)
+
+```csharp
+public static ITransportListener Listen(Uri url, int maxFrameBytes = 16777216)
+```
+
+## Class UnixTransportFactory
+
+```csharp
+public sealed class UnixTransportFactory : ITransportFactory
+```
+
+### Constructors
+
+#### UnixTransportFactory()
+
+```csharp
+public UnixTransportFactory()
+```
+
+### Methods
+
+#### ConnectAsync(Uri, int, CancellationToken)
+
+```csharp
+public ValueTask<ITransportConnection> ConnectAsync(Uri endpoint, int maxFrameBytes, CancellationToken cancellationToken)
+```
+
+#### Listen(Uri, int)
+
+```csharp
+public ITransportListener Listen(Uri endpoint, int maxFrameBytes)
+```
+
+#### SupportsUri(Uri)
+
+```csharp
+public bool SupportsUri(Uri endpoint)
+```
+
+## Class RpcBindingOptions
+
+Metadata sent during negotiation and all calls through the returned proxy.
+
+```csharp
+public sealed record RpcBindingOptions : IEquatable<RpcBindingOptions>
+```
+
+### Constructors
+
+#### RpcBindingOptions()
+
+```csharp
+public RpcBindingOptions()
+```
+
+### Properties
+
+#### Authorization
+
+```csharp
+public string Authorization { get; init; }
+```
+
+#### Headers
+
+```csharp
+public IReadOnlyList<KeyValuePair<string, string>> Headers { get; init; }
+```
+
+#### TraceParent
+
+```csharp
+public string TraceParent { get; init; }
+```
+
+### Methods
+
+#### <Clone>$()
+
+```csharp
+public RpcBindingOptions <Clone>$()
+```
+
+#### Equals(object?)
+
+```csharp
+public override bool Equals(object? obj)
+```
+
+#### Equals(RpcBindingOptions?)
+
+```csharp
+public bool Equals(RpcBindingOptions? other)
+```
+
+#### GetHashCode()
+
+```csharp
+public override int GetHashCode()
+```
+
+#### ToString()
+
+```csharp
+public override string ToString()
+```
+
+### Operators
+
+#### operator ==(RpcBindingOptions?, RpcBindingOptions?)
+
+```csharp
+public static bool operator ==(RpcBindingOptions? left, RpcBindingOptions? right)
+```
+
+#### operator !=(RpcBindingOptions?, RpcBindingOptions?)
+
+```csharp
+public static bool operator !=(RpcBindingOptions? left, RpcBindingOptions? right)
+```
+
+## Class RpcBindings
+
+Generated interface discovery and exposure on either connected peer.
+
+```csharp
+public static class RpcBindings
+```
+
+### Methods
+
+#### BindInterface<T>(RpcSession, T)
+
+```csharp
+public static void BindInterface<T>(this RpcSession session, T implementation) where T : class
+```
+
+#### QueryInterfaceAsync<T>(RpcSession, CancellationToken)
+
+```csharp
+public static Task<T> QueryInterfaceAsync<T>(this RpcSession session, CancellationToken cancellationToken = default) where T : class
+```
+
+#### QueryInterfaceAsync<T>(RpcSession, RpcBindingOptions, CancellationToken)
+
+```csharp
+public static Task<T> QueryInterfaceAsync<T>(this RpcSession session, RpcBindingOptions options, CancellationToken cancellationToken = default) where T : class
+```
+
+## Class RpcCall<TResult, TProgress>
+
+A connection-scoped call. Tokens stop local waits; CancelAsync requests remote cancellation.
+
+```csharp
+public sealed class RpcCall<TResult, TProgress> : IAsyncDisposable
+```
+
+### Remarks
+
+Consume progress concurrently with Completion. Disposal does not cancel remote work.
+
+### Properties
+
+#### Completion
+
+```csharp
+public Task<TResult> Completion { get; }
+```
+
+#### DroppedNotifications
+
+```csharp
+public long DroppedNotifications { get; }
+```
+
+#### Progress
+
+```csharp
+public IAsyncEnumerable<TProgress> Progress { get; }
+```
+
+### Methods
+
+#### CancelAsync(CancellationToken)
+
+```csharp
+public Task<RpcCancelResult> CancelAsync(CancellationToken cancellationToken = default)
+```
+
+#### DisposeAsync()
+
+```csharp
+public ValueTask DisposeAsync()
+```
+
+## Class RpcCall
+
+Creates deferred receiver-side operations for generated dispatch.
+
+```csharp
+public static class RpcCall
+```
+
+### Methods
+
+#### Run<TResult, TProgress>(Func<RpcCallContext<TProgress>, Task<TResult>>)
+
+```csharp
+public static RpcCall<TResult, TProgress> Run<TResult, TProgress>(Func<RpcCallContext<TProgress>, Task<TResult>> operation)
+```
+
+## Class RpcCallContext<TProgress>
+
+Receiver-side progress reporting and cooperative request cancellation.
+
+```csharp
+public sealed class RpcCallContext<TProgress>
+```
+
+### Properties
+
+#### CancellationToken
+
+```csharp
+public CancellationToken CancellationToken { get; }
+```
+
+### Methods
+
+#### ReportAsync(TProgress, CancellationToken)
+
+```csharp
+public Task ReportAsync(TProgress value, CancellationToken cancellationToken = default)
+```
+
+## Class RpcDataContractAttribute
+
+```csharp
+[AttributeUsage(AttributeTargets.Class|AttributeTargets.Struct)]
+public sealed class RpcDataContractAttribute : Attribute
+```
+
+### Constructors
+
+#### RpcDataContractAttribute()
+
+```csharp
+public RpcDataContractAttribute()
+```
+
+## Class RpcInterfaceAttribute
+
+```csharp
+[AttributeUsage(AttributeTargets.Interface)]
+public sealed class RpcInterfaceAttribute : Attribute
+```
+
+### Constructors
+
+#### RpcInterfaceAttribute(string, int)
+
+```csharp
+public RpcInterfaceAttribute(string id, int version = 1)
+```
+
+### Properties
+
+#### Id
+
+```csharp
+public string Id { get; }
+```
+
+#### Version
+
+```csharp
+public int Version { get; }
+```
+
+## Class RpcInterfaceNotSupportedException
+
+```csharp
+public sealed class RpcInterfaceNotSupportedException : RpcRemoteException, ISerializable
+```
+
+### Constructors
+
+#### RpcInterfaceNotSupportedException(string, int, ushort)
+
+```csharp
+public RpcInterfaceNotSupportedException(string id, int version, ushort statusCode)
+```
+
+### Properties
+
+#### InterfaceId
+
+```csharp
+public string InterfaceId { get; }
+```
+
+#### Version
+
+```csharp
+public int Version { get; }
+```
+
+## Class RpcMemberAttribute
+
+```csharp
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class RpcMemberAttribute : Attribute
+```
+
+### Constructors
+
+#### RpcMemberAttribute(int)
+
+```csharp
+public RpcMemberAttribute(int id)
+```
+
+### Properties
+
+#### Id
+
+```csharp
+public int Id { get; }
+```
+
+## Class RpcRemoteException
+
+```csharp
+public class RpcRemoteException : Exception, ISerializable
+```
+
+### Constructors
+
+#### RpcRemoteException(ushort, string)
+
+```csharp
+public RpcRemoteException(ushort statusCode, string message)
+```
+
+### Properties
+
+#### StatusCode
+
+```csharp
+public ushort StatusCode { get; }
+```
+
+## Interface IArgumentSerializer
+
+Application-owned argument serialization, independent of any concrete CBOR library.
+
+```csharp
+public interface IArgumentSerializer
+```
+
+### Methods
+
+#### Serialize<T>(T)
+
+Returns a complete CBOR value whose memory remains stable until the request is sent.
+
+```csharp
+ReadOnlyMemory<byte> Serialize<T>(T value)
+```
+
+## Class RpcCancelResult
+
+The result of a wire cancellation request.
+
+```csharp
+public sealed record RpcCancelResult : IEquatable<RpcCancelResult>
+```
+
+### Constructors
+
+#### RpcCancelResult(Message?, bool)
+
+The result of a wire cancellation request.
+
+```csharp
+public RpcCancelResult(Message? Response, bool Cancelled)
+```
+
+### Properties
+
+#### Cancelled
+
+Whether the flow ended before a cancellation response arrived.
+
+```csharp
+public bool Cancelled { get; init; }
+```
+
+#### Response
+
+The received cancellation response, if one arrived before the final response.
+
+```csharp
+public Message? Response { get; init; }
+```
+
+### Methods
+
+#### <Clone>$()
+
+```csharp
+public RpcCancelResult <Clone>$()
+```
+
+#### Deconstruct(out Message?, out bool)
+
+```csharp
+public void Deconstruct(out Message? Response, out bool Cancelled)
+```
+
+#### Equals(object?)
+
+```csharp
+public override bool Equals(object? obj)
+```
+
+#### Equals(RpcCancelResult?)
+
+```csharp
+public bool Equals(RpcCancelResult? other)
+```
+
+#### GetHashCode()
+
+```csharp
+public override int GetHashCode()
+```
+
+#### ToString()
+
+```csharp
+public override string ToString()
+```
+
+### Operators
+
+#### operator ==(RpcCancelResult?, RpcCancelResult?)
+
+```csharp
+public static bool operator ==(RpcCancelResult? left, RpcCancelResult? right)
+```
+
+#### operator !=(RpcCancelResult?, RpcCancelResult?)
+
+```csharp
+public static bool operator !=(RpcCancelResult? left, RpcCancelResult? right)
+```
+
+## Delegate RpcConnector
+
+```csharp
+public delegate ValueTask<ITransportConnection> RpcConnector(CancellationToken cancellationToken)
+```
+
+## Class RpcDisconnectInfo
+
+```csharp
+public sealed record RpcDisconnectInfo : IEquatable<RpcDisconnectInfo>
+```
+
+### Constructors
+
+#### RpcDisconnectInfo(RpcDisconnectReason, Exception?, int, bool)
+
+```csharp
+public RpcDisconnectInfo(RpcDisconnectReason Reason, Exception? Error, int RetryAttempt, bool WillRetry)
+```
+
+### Properties
+
+#### Error
+
+```csharp
+public Exception? Error { get; init; }
+```
+
+#### Reason
+
+```csharp
+public RpcDisconnectReason Reason { get; init; }
+```
+
+#### RetryAttempt
+
+```csharp
+public int RetryAttempt { get; init; }
+```
+
+#### WillRetry
+
+```csharp
+public bool WillRetry { get; init; }
+```
+
+### Methods
+
+#### <Clone>$()
+
+```csharp
+public RpcDisconnectInfo <Clone>$()
+```
+
+#### Deconstruct(out RpcDisconnectReason, out Exception?, out int, out bool)
+
+```csharp
+public void Deconstruct(out RpcDisconnectReason Reason, out Exception? Error, out int RetryAttempt, out bool WillRetry)
+```
+
+#### Equals(object?)
+
+```csharp
+public override bool Equals(object? obj)
+```
+
+#### Equals(RpcDisconnectInfo?)
+
+```csharp
+public bool Equals(RpcDisconnectInfo? other)
+```
+
+#### GetHashCode()
+
+```csharp
+public override int GetHashCode()
+```
+
+#### ToString()
+
+```csharp
+public override string ToString()
+```
+
+### Operators
+
+#### operator ==(RpcDisconnectInfo?, RpcDisconnectInfo?)
+
+```csharp
+public static bool operator ==(RpcDisconnectInfo? left, RpcDisconnectInfo? right)
+```
+
+#### operator !=(RpcDisconnectInfo?, RpcDisconnectInfo?)
+
+```csharp
+public static bool operator !=(RpcDisconnectInfo? left, RpcDisconnectInfo? right)
+```
+
+## Enum RpcDisconnectReason
+
+```csharp
+public enum RpcDisconnectReason
+```
+
+### Fields
+
+- `Failure = 2`
+- `LocalStop = 3`
+- `PeerClosed = 0`
+- `TransportFailure = 1`
+## Class RpcIncomingRequestFlow
+
+Methods available to the receiver of an incoming request.
+
+```csharp
+public sealed class RpcIncomingRequestFlow
+```
+
+### Properties
+
+#### NotifyAsync
+
+```csharp
+public RpcRespondAsync NotifyAsync { get; }
+```
+
+#### Request
+
+```csharp
+public Message Request { get; }
+```
+
+#### RespondAsync
+
+```csharp
+public RpcRespondAsync RespondAsync { get; }
+```
+
+## Enum RpcNotificationOverflowPolicy
+
+Controls how a full notification queue is handled.
+
+```csharp
+public enum RpcNotificationOverflowPolicy
+```
+
+### Fields
+
+- `Drop = 1`
+- `FailFlow = 0`
+## Class RpcOptions
+
+Per-message and concurrency limits. Raw transports provide no authentication.
+
+```csharp
+public sealed record RpcOptions : IEquatable<RpcOptions>
+```
+
+### Constructors
+
+#### RpcOptions()
+
+```csharp
+public RpcOptions()
+```
+
+### Properties
+
+#### MaxInFlightRequests
+
+```csharp
+public int MaxInFlightRequests { get; init; }
+```
+
+#### MaxInterfaceExports
+
+Maximum interface-valued result exports this peer creates on one session.
+
+```csharp
+public int MaxInterfaceExports { get; init; }
+```
+
+#### MaxPendingCancellationsPerFlow
+
+```csharp
+public int MaxPendingCancellationsPerFlow { get; init; }
+```
+
+#### MaxSessions
+
+```csharp
+public int MaxSessions { get; init; }
+```
+
+#### MessageLimits
+
+```csharp
+public MessageReaderLimits MessageLimits { get; init; }
+```
+
+#### NotificationQueueCapacity
+
+```csharp
+public int NotificationQueueCapacity { get; init; }
+```
+
+### Methods
+
+#### <Clone>$()
+
+```csharp
+public RpcOptions <Clone>$()
+```
+
+#### Equals(object?)
+
+```csharp
+public override bool Equals(object? obj)
+```
+
+#### Equals(RpcOptions?)
+
+```csharp
+public bool Equals(RpcOptions? other)
+```
+
+#### GetHashCode()
+
+```csharp
+public override int GetHashCode()
+```
+
+#### ToString()
+
+```csharp
+public override string ToString()
+```
+
+### Operators
+
+#### operator ==(RpcOptions?, RpcOptions?)
+
+```csharp
+public static bool operator ==(RpcOptions? left, RpcOptions? right)
+```
+
+#### operator !=(RpcOptions?, RpcOptions?)
+
+```csharp
+public static bool operator !=(RpcOptions? left, RpcOptions? right)
+```
+
+## Class RpcReconnectOptions
+
+Retries connections, never RPC requests. Null disables reconnect.
+
+```csharp
+public sealed record RpcReconnectOptions : IEquatable<RpcReconnectOptions>
+```
+
+### Constructors
+
+#### RpcReconnectOptions()
+
+```csharp
+public RpcReconnectOptions()
+```
+
+### Properties
+
+#### InitialDelay
+
+```csharp
+public TimeSpan InitialDelay { get; init; }
+```
+
+#### MaxDelay
+
+```csharp
+public TimeSpan MaxDelay { get; init; }
+```
+
+#### MaxRetries
+
+```csharp
+public int MaxRetries { get; init; }
+```
+
+#### ResetAfter
+
+```csharp
+public TimeSpan ResetAfter { get; init; }
+```
+
+### Methods
+
+#### <Clone>$()
+
+```csharp
+public RpcReconnectOptions <Clone>$()
+```
+
+#### Equals(object?)
+
+```csharp
+public override bool Equals(object? obj)
+```
+
+#### Equals(RpcReconnectOptions?)
+
+```csharp
+public bool Equals(RpcReconnectOptions? other)
+```
+
+#### GetHashCode()
+
+```csharp
+public override int GetHashCode()
+```
+
+#### ToString()
+
+```csharp
+public override string ToString()
+```
+
+### Operators
+
+#### operator ==(RpcReconnectOptions?, RpcReconnectOptions?)
+
+```csharp
+public static bool operator ==(RpcReconnectOptions? left, RpcReconnectOptions? right)
+```
+
+#### operator !=(RpcReconnectOptions?, RpcReconnectOptions?)
+
+```csharp
+public static bool operator !=(RpcReconnectOptions? left, RpcReconnectOptions? right)
+```
+
+## Class RpcRequestFlow
+
+An outbound flow and its notifications, cancellation requests, and final response.
+
+```csharp
+public sealed class RpcRequestFlow
+```
+
+### Properties
+
+#### DroppedNotifications
+
+Gets the number of notifications dropped due to the configured overflow policy.
+
+```csharp
+public long DroppedNotifications { get; }
+```
+
+#### FlowId
+
+```csharp
+public uint FlowId { get; }
+```
+
+#### Response
+
+Completes after the final response and all accepted notifications have been delivered.
+
+```csharp
+public Task<Message> Response { get; }
+```
+
+### Methods
+
+#### CancelAsync(ReadOnlyMemory<byte>, IReadOnlyList<Payload>, CancellationToken)
+
+Sends a separately correlated cancellation request and waits for its outcome.
+
+```csharp
+public Task<RpcCancelResult> CancelAsync(ReadOnlyMemory<byte> arguments, IReadOnlyList<Payload> otherPayloads, CancellationToken cancellationToken = default)
+```
+
+#### CancelAsync(ReadOnlyMemory<byte>, IReadOnlyList<Payload>, Func<RpcCancelResult, Task>, CancellationToken)
+
+Sends a cancellation request and invokes the callback once its outcome is known.
+
+```csharp
+public Task CancelAsync(ReadOnlyMemory<byte> arguments, IReadOnlyList<Payload> otherPayloads, Func<RpcCancelResult, Task> onResult, CancellationToken cancellationToken = default)
+```
+
+## Delegate RpcRequestFlowHandlerAsync
+
+Handles an incoming request flow.
+
+```csharp
+public delegate Task RpcRequestFlowHandlerAsync(RpcIncomingRequestFlow flow, CancellationToken cancellationToken)
+```
+
+## Delegate RpcRespondAsync
+
+Sends one final response, supplying correlation fields from its request.
+
+```csharp
+public delegate Task RpcRespondAsync(ushort statusCode, IReadOnlyList<Payload> payloads, IReadOnlyList<KeyValuePair<string, string>> headers, CancellationToken cancellationToken)
+```
+
+## Class RpcSession
+
+A bidirectional relationship. Each connection has isolated flows and interface references.
+
+```csharp
+public class RpcSession : IAsyncDisposable
+```
+
+### Constructors
+
+#### RpcSession(ITransportConnection, RpcOptions?, IArgumentSerializer?, RpcRequestFlowHandlerAsync?, Action<Exception>?, Func<Message, Message, RpcRespondAsync, CancellationToken, Task>?)
+
+Takes ownership and starts a one-shot session immediately.
+
+```csharp
+public RpcSession(ITransportConnection connection, RpcOptions? options = null, IArgumentSerializer? serializer = null, RpcRequestFlowHandlerAsync? onRequestFlowAsync = null, Action<Exception>? onError = null, Func<Message, Message, RpcRespondAsync, CancellationToken, Task>? onCancelAsync = null)
+```
+
+### Properties
+
+#### Completion
+
+Ends after final shutdown and cleanup, not after an intermediate disconnect.
+
+```csharp
+public Task Completion { get; }
+```
+
+#### FirstReady
+
+```csharp
+public Task FirstReady { get; }
+```
+
+#### OnCancelAsync
+
+```csharp
+public Func<Message, Message, RpcRespondAsync, CancellationToken, Task>? OnCancelAsync { get; set; }
+```
+
+#### OnError
+
+```csharp
+public Action<Exception>? OnError { get; set; }
+```
+
+#### OnRequestFlowAsync
+
+```csharp
+public RpcRequestFlowHandlerAsync? OnRequestFlowAsync { get; set; }
+```
+
+#### State
+
+```csharp
+public RpcSessionState State { get; }
+```
+
+### Methods
+
+#### DisposeAsync()
+
+Stops the session and awaits cleanup. Its own initializer stops without joining itself.
+
+```csharp
+public ValueTask DisposeAsync()
+```
+
+#### Request<T>(string, string, string, IReadOnlyList<KeyValuePair<string, string>>, T?, List<Payload>, CancellationToken)
+
+```csharp
+public Task<Message> Request<T>(string target, string authorization, string traceParent, IReadOnlyList<KeyValuePair<string, string>> headers, T? arguments, List<Payload> otherPayloads, CancellationToken cancellationToken)
+```
+
+#### Request<T>(string, string, IReadOnlyList<KeyValuePair<string, string>>, T?, List<Payload>, CancellationToken)
+
+```csharp
+public Task<Message> Request<T>(string target, string authorization, IReadOnlyList<KeyValuePair<string, string>> headers, T? arguments, List<Payload> otherPayloads, CancellationToken cancellationToken)
+```
+
+#### Request(string, string, string, IReadOnlyList<KeyValuePair<string, string>>, ReadOnlyMemory<byte>, List<Payload>, CancellationToken)
+
+```csharp
+public Task<Message> Request(string target, string authorization, string traceParent, IReadOnlyList<KeyValuePair<string, string>> headers, ReadOnlyMemory<byte> arguments, List<Payload> otherPayloads, CancellationToken cancellationToken)
+```
+
+#### Request(string, string, IReadOnlyList<KeyValuePair<string, string>>, ReadOnlyMemory<byte>, List<Payload>, CancellationToken)
+
+```csharp
+public Task<Message> Request(string target, string authorization, IReadOnlyList<KeyValuePair<string, string>> headers, ReadOnlyMemory<byte> arguments, List<Payload> otherPayloads, CancellationToken cancellationToken)
+```
+
+#### Start()
+
+```csharp
+public void Start()
+```
+
+#### StartRequestAsync(string, string, string, IReadOnlyList<KeyValuePair<string, string>>, ReadOnlyMemory<byte>, List<Payload>, Func<Message, CancellationToken, Task>?, RpcNotificationOverflowPolicy, CancellationToken)
+
+```csharp
+public Task<RpcRequestFlow> StartRequestAsync(string target, string authorization, string traceParent, IReadOnlyList<KeyValuePair<string, string>> headers, ReadOnlyMemory<byte> arguments, List<Payload> otherPayloads, Func<Message, CancellationToken, Task>? onNotification, RpcNotificationOverflowPolicy overflow = RpcNotificationOverflowPolicy.FailFlow, CancellationToken cancellationToken = default)
+```
+
+#### Disconnected
+
+```csharp
+public event Action<RpcSession, RpcDisconnectInfo>? Disconnected
+```
+
+## Class RpcSessionFactory
+
+Explicit transport registration and defaults shared by established and accepted sessions.
+
+```csharp
+public sealed class RpcSessionFactory
+```
+
+### Constructors
+
+#### RpcSessionFactory(params ITransportFactory[])
+
+```csharp
+public RpcSessionFactory(params ITransportFactory[] transports)
+```
+
+### Properties
+
+#### ConfigureSession
+
+```csharp
+public Action<RpcSession>? ConfigureSession { get; init; }
+```
+
+#### OnConnectedAsync
+
+```csharp
+public Func<RpcSession, CancellationToken, Task>? OnConnectedAsync { get; init; }
+```
+
+#### OnError
+
+```csharp
+public Action<Exception>? OnError { get; init; }
+```
+
+#### Options
+
+```csharp
+public RpcOptions Options { get; init; }
+```
+
+#### Reconnect
+
+```csharp
+public RpcReconnectOptions? Reconnect { get; init; }
+```
+
+#### Serializer
+
+```csharp
+public IArgumentSerializer? Serializer { get; init; }
+```
+
+#### TimeProvider
+
+```csharp
+public TimeProvider TimeProvider { get; init; }
+```
+
+### Methods
+
+#### ConnectAsync(Uri, CancellationToken)
+
+```csharp
+public Task<RpcSession> ConnectAsync(Uri endpoint, CancellationToken cancellationToken = default)
+```
+
+#### ConnectAsync(RpcConnector, CancellationToken)
+
+```csharp
+public Task<RpcSession> ConnectAsync(RpcConnector connector, CancellationToken cancellationToken = default)
+```
+
+#### ConnectAsync(ITransportConnection, CancellationToken)
+
+```csharp
+public Task<RpcSession> ConnectAsync(ITransportConnection connection, CancellationToken cancellationToken = default)
+```
+
+#### CreateSession(Uri)
+
+```csharp
+public RpcSession CreateSession(Uri endpoint)
+```
+
+#### CreateSession(RpcConnector)
+
+The connector transfers a fresh connection on every successful call.
+
+```csharp
+public RpcSession CreateSession(RpcConnector connector)
+```
+
+#### CreateSession(ITransportConnection)
+
+Takes ownership of a supplied one-shot connection.
+
+```csharp
+public RpcSession CreateSession(ITransportConnection connection)
+```
+
+#### Listen(Uri)
+
+```csharp
+public RpcSessionListener Listen(Uri endpoint)
+```
+
+#### Listen(ITransportListener)
+
+Takes ownership and starts accepting sessions immediately.
+
+```csharp
+public RpcSessionListener Listen(ITransportListener listener)
+```
+
+## Class RpcSessionListener
+
+Owns a listener and its accepted sessions. Run once and await shutdown.
+
+```csharp
+public sealed class RpcSessionListener : IAsyncDisposable
+```
+
+### Constructors
+
+#### RpcSessionListener(ITransportListener, RpcOptions?, IArgumentSerializer?)
+
+```csharp
+public RpcSessionListener(ITransportListener listener, RpcOptions? options = null, IArgumentSerializer? serializer = null)
+```
+
+### Properties
+
+#### Completion
+
+```csharp
+public Task Completion { get; }
+```
+
+#### ConfigureSession
+
+```csharp
+public Action<RpcSession>? ConfigureSession { get; set; }
+```
+
+#### Endpoint
+
+```csharp
+public Uri Endpoint { get; }
+```
+
+#### OnError
+
+Required observer for safe reporting of handler and session failures.
+
+```csharp
+public Action<Exception>? OnError { get; set; }
+```
+
+#### OnSessionAsync
+
+```csharp
+public Func<RpcSession, CancellationToken, Task>? OnSessionAsync { get; set; }
+```
+
+### Methods
+
+#### DisposeAsync()
+
+```csharp
+public ValueTask DisposeAsync()
+```
+
+#### RunAsync(CancellationToken)
+
+```csharp
+public Task RunAsync(CancellationToken cancellationToken = default)
+```
+
+## Enum RpcSessionState
+
+```csharp
+public enum RpcSessionState
+```
+
+### Fields
+
+- `Closed = 5`
+- `Connecting = 1`
+- `Created = 0`
+- `Faulted = 6`
+- `Initializing = 2`
+- `Ready = 3`
+- `Reconnecting = 4`

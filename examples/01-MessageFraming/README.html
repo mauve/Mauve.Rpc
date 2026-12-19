@@ -43,7 +43,7 @@
         document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
       </script>
 
-  <link rel="canonical" href="https://mauve.github.io/Mauve.Rpc/main/examples/01-MessageFraming/README.html">
+  <link rel="canonical" href="https://mauve.github.io/Mauve.Rpc/0.1.0/examples/01-MessageFraming/README.html">
 </head>
 
   <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
@@ -95,7 +95,7 @@
 <h1 id="01---message-framing">01 - Message framing</h1>
 
 <blockquote>
-<p>Source code: <a href="https://github.com/mauve/Mauve.Rpc/tree/b07d220909a2897152fa18187e9cc0e366fd8364/examples/01-MessageFraming">examples/01-MessageFraming</a></p>
+<p>Source code: <a href="https://github.com/mauve/Mauve.Rpc/tree/v0.1.0/examples/01-MessageFraming">examples/01-MessageFraming</a></p>
 </blockquote>
 <p>Writes one request message with <code>MessageWriter</code>, reads it back with
 <code>MessageReader</code>, and shows that a truncated frame is rejected. It uses only the
@@ -105,7 +105,7 @@ protocol library and no transport.</p>
 <p>The reader's payloads borrow the frame memory, so keep the frame unchanged
 while using the message. Choose <code>MessageReaderLimits</code> for your application;
 a violation throws <code>FormatException</code>. See the
-<a href="https://github.com/mauve/Mauve.Rpc/blob/b07d220909a2897152fa18187e9cc0e366fd8364/docs/Requirements/FEAT-0001-Message-Format.md">message format</a>.</p>
+<a href="https://github.com/mauve/Mauve.Rpc/blob/v0.1.0/docs/Requirements/FEAT-0001-Message-Format.md">message format</a>.</p>
 
 </article>
 

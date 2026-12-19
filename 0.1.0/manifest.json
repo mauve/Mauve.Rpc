@@ -1,0 +1,1133 @@
+{
+  "docfx_version": "2.82.0+313077c44426d596596696a799f0d672bf347920",
+  "source_base_path": "/home/runner/work/_temp/docs/staging",
+  "xrefmap": "xrefmap.yml",
+  "files": [
+    {
+      "type": "Resource",
+      "output": {
+        "resource": {
+          "relative_path": "index.json"
+        }
+      }
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "CHANGELOG.md",
+      "output": {
+        ".html": {
+          "relative_path": "CHANGELOG.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "FEATURES.md",
+      "output": {
+        ".html": {
+          "relative_path": "FEATURES.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Bindings.RpcBindingOptions.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Bindings.RpcBindingOptions.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Bindings.RpcBindingOptions",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.Bindings.RpcBindingOptions.yml\" sourcestartlinenumber=\"1\">Metadata sent during negotiation and all calls through the returned proxy.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Bindings.RpcBindings.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Bindings.RpcBindings.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Bindings.RpcBindings",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.Bindings.RpcBindings.yml\" sourcestartlinenumber=\"1\">Generated interface discovery and exposure on either connected peer.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Bindings.RpcCall-2.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Bindings.RpcCall-2.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Bindings.RpcCall<TResult, TProgress>",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.Bindings.RpcCall-2.yml\" sourcestartlinenumber=\"1\">A connection-scoped call. Tokens stop local waits; CancelAsync requests remote cancellation.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Bindings.RpcCall.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Bindings.RpcCall.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Bindings.RpcCall",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.Bindings.RpcCall.yml\" sourcestartlinenumber=\"1\">Creates deferred receiver-side operations for generated dispatch.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Bindings.RpcCallContext-1.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Bindings.RpcCallContext-1.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Bindings.RpcCallContext<TProgress>",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.Bindings.RpcCallContext-1.yml\" sourcestartlinenumber=\"1\">Receiver-side progress reporting and cooperative request cancellation.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Bindings.RpcDataContractAttribute.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Bindings.RpcDataContractAttribute.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Bindings.RpcDataContractAttribute",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Bindings.RpcInterfaceAttribute.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Bindings.RpcInterfaceAttribute.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Bindings.RpcInterfaceAttribute",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Bindings.RpcInterfaceNotSupportedException.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Bindings.RpcInterfaceNotSupportedException.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Bindings.RpcInterfaceNotSupportedException",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Bindings.RpcMemberAttribute.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Bindings.RpcMemberAttribute.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Bindings.RpcMemberAttribute",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Bindings.RpcRemoteException.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Bindings.RpcRemoteException.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Bindings.RpcRemoteException",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Bindings.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Bindings.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Bindings",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.IArgumentSerializer.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.IArgumentSerializer.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.IArgumentSerializer",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.IArgumentSerializer.yml\" sourcestartlinenumber=\"1\">Application-owned argument serialization, independent of any concrete CBOR library.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Protocol.FrameParser.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Protocol.FrameParser.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Protocol.FrameParser",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.Protocol.FrameParser.yml\" sourcestartlinenumber=\"1\">Delivers one frame whose byte length is supplied by the caller.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Protocol.FrameReader.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Protocol.FrameReader.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Protocol.FrameReader",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.Protocol.FrameReader.yml\" sourcestartlinenumber=\"1\">Reads a caller-delimited frame from contiguous memory.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Protocol.HeaderParser.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Protocol.HeaderParser.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Protocol.HeaderParser",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.Protocol.HeaderParser.yml\" sourcestartlinenumber=\"1\">Incrementally parses and validates one message header.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Protocol.HeaderReader.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Protocol.HeaderReader.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Protocol.HeaderReader",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.Protocol.HeaderReader.yml\" sourcestartlinenumber=\"1\">Reads exactly one complete message header from contiguous memory.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Protocol.IFrameReceiver.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Protocol.IFrameReceiver.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Protocol.IFrameReceiver",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.Protocol.IFrameReceiver.yml\" sourcestartlinenumber=\"1\">Receives the portions of a caller-delimited frame.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Protocol.IHeaderReceiver.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Protocol.IHeaderReceiver.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Protocol.IHeaderReceiver",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.Protocol.IHeaderReceiver.yml\" sourcestartlinenumber=\"1\">Receives a validated message header.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Protocol.IMessageReceiver.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Protocol.IMessageReceiver.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Protocol.IMessageReceiver",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.Protocol.IMessageReceiver.yml\" sourcestartlinenumber=\"1\">Receives a message header and its uninterpreted payloads in wire order.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Protocol.Message.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Protocol.Message.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Protocol.Message",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.Protocol.Message.yml\" sourcestartlinenumber=\"1\">A parsed message whose payloads borrow the input frame.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Protocol.MessageHeader.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Protocol.MessageHeader.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Protocol.MessageHeader",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.Protocol.MessageHeader.yml\" sourcestartlinenumber=\"1\">A validated header and its payload descriptors.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Protocol.MessageParser.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Protocol.MessageParser.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Protocol.MessageParser",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.Protocol.MessageParser.yml\" sourcestartlinenumber=\"1\">Incrementally parses one message and emits payload chunks without buffering payloads.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Protocol.MessageReader.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Protocol.MessageReader.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Protocol.MessageReader",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.Protocol.MessageReader.yml\" sourcestartlinenumber=\"1\">Reads one complete version 1 message frame with explicit resource limits.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Protocol.MessageReaderLimits.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Protocol.MessageReaderLimits.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Protocol.MessageReaderLimits",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.Protocol.MessageReaderLimits.yml\" sourcestartlinenumber=\"1\">Resource limits applied to one complete message frame.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Protocol.MessageType.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Protocol.MessageType.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Protocol.MessageType",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.Protocol.MessageType.yml\" sourcestartlinenumber=\"1\">Identifies the kind of message.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Protocol.MessageTypeCodec.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Protocol.MessageTypeCodec.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Protocol.MessageTypeCodec",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.Protocol.MessageTypeCodec.yml\" sourcestartlinenumber=\"1\">Converts message types to and from their case-sensitive wire tokens.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Protocol.MessageWriter.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Protocol.MessageWriter.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Protocol.MessageWriter",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.Protocol.MessageWriter.yml\" sourcestartlinenumber=\"1\">Writes one version 1 message to a caller-owned stream.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Protocol.MessageWriterHeader.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Protocol.MessageWriterHeader.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Protocol.MessageWriterHeader",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.Protocol.MessageWriterHeader.yml\" sourcestartlinenumber=\"1\">Metadata for a message to be written in version 1 format.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Protocol.ParseError.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Protocol.ParseError.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Protocol.ParseError",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.Protocol.ParseError.yml\" sourcestartlinenumber=\"1\">Identifies a parsing failure without exposing input contents.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Protocol.ParseResult.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Protocol.ParseResult.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Protocol.ParseResult",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.Protocol.ParseResult.yml\" sourcestartlinenumber=\"1\">The result of consuming a chunk or declaring end of input.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Protocol.ParseStatus.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Protocol.ParseStatus.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Protocol.ParseStatus",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.Protocol.ParseStatus.yml\" sourcestartlinenumber=\"1\">Describes whether an incremental parser needs more input, completed, or failed.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Protocol.Payload.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Protocol.Payload.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Protocol.Payload",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.Protocol.Payload.yml\" sourcestartlinenumber=\"1\">A named payload whose content borrows memory from the input frame.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Protocol.PayloadDescriptor.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Protocol.PayloadDescriptor.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Protocol.PayloadDescriptor",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.Protocol.PayloadDescriptor.yml\" sourcestartlinenumber=\"1\">Describes one payload in the message header.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Protocol.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Protocol.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Protocol",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.RpcCancelResult.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.RpcCancelResult.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.RpcCancelResult",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.RpcCancelResult.yml\" sourcestartlinenumber=\"1\">The result of a wire cancellation request.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.RpcConnector.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.RpcConnector.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.RpcConnector",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.RpcDisconnectInfo.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.RpcDisconnectInfo.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.RpcDisconnectInfo",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.RpcDisconnectReason.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.RpcDisconnectReason.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.RpcDisconnectReason",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.RpcIncomingRequestFlow.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.RpcIncomingRequestFlow.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.RpcIncomingRequestFlow",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.RpcIncomingRequestFlow.yml\" sourcestartlinenumber=\"1\">Methods available to the receiver of an incoming request.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.RpcNotificationOverflowPolicy.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.RpcNotificationOverflowPolicy.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.RpcNotificationOverflowPolicy",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.RpcNotificationOverflowPolicy.yml\" sourcestartlinenumber=\"1\">Controls how a full notification queue is handled.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.RpcOptions.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.RpcOptions.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.RpcOptions",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.RpcOptions.yml\" sourcestartlinenumber=\"1\">Per-message and concurrency limits. Raw transports provide no authentication.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.RpcReconnectOptions.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.RpcReconnectOptions.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.RpcReconnectOptions",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.RpcReconnectOptions.yml\" sourcestartlinenumber=\"1\">Retries connections, never RPC requests. Null disables reconnect.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.RpcRequestFlow.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.RpcRequestFlow.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.RpcRequestFlow",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.RpcRequestFlow.yml\" sourcestartlinenumber=\"1\">An outbound flow and its notifications, cancellation requests, and final response.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.RpcRequestFlowHandlerAsync.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.RpcRequestFlowHandlerAsync.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.RpcRequestFlowHandlerAsync",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.RpcRequestFlowHandlerAsync.yml\" sourcestartlinenumber=\"1\">Handles an incoming request flow.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.RpcRespondAsync.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.RpcRespondAsync.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.RpcRespondAsync",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.RpcRespondAsync.yml\" sourcestartlinenumber=\"1\">Sends one final response, supplying correlation fields from its request.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.RpcSession.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.RpcSession.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.RpcSession",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.RpcSession.yml\" sourcestartlinenumber=\"1\">A bidirectional relationship. Each connection has isolated flows and interface references.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.RpcSessionFactory.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.RpcSessionFactory.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.RpcSessionFactory",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.RpcSessionFactory.yml\" sourcestartlinenumber=\"1\">Explicit transport registration and defaults shared by established and accepted sessions.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.RpcSessionListener.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.RpcSessionListener.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.RpcSessionListener",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.RpcSessionListener.yml\" sourcestartlinenumber=\"1\">Owns a listener and its accepted sessions. Run once and await shutdown.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.RpcSessionState.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.RpcSessionState.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.RpcSessionState",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Transport.ITransportConnection.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Transport.ITransportConnection.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Transport.ITransportConnection",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.Transport.ITransportConnection.yml\" sourcestartlinenumber=\"1\">A reliable, ordered duplex framed connection with one reader and serialized writers.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Transport.ITransportDisconnectSource.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Transport.ITransportDisconnectSource.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Transport.ITransportDisconnectSource",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.Transport.ITransportDisconnectSource.yml\" sourcestartlinenumber=\"1\">Optional sticky close signal. Does not consume frames or require another reader.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Transport.ITransportFactory.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Transport.ITransportFactory.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Transport.ITransportFactory",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.Transport.ITransportFactory.yml\" sourcestartlinenumber=\"1\">Creates owned connections and listeners for explicitly supported URI schemes.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Transport.ITransportListener.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Transport.ITransportListener.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Transport.ITransportListener",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.Transport.ITransportListener.yml\" sourcestartlinenumber=\"1\">A listener that transfers ownership of each accepted connection to its caller.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Transport.StreamTransportConnection.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Transport.StreamTransportConnection.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Transport.StreamTransportConnection",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.Transport.StreamTransportConnection.yml\" sourcestartlinenumber=\"1\">Owns a stream framed by uint32 little-endian lengths excluding the prefix.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Transport.Tcp.TcpTransport.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Transport.Tcp.TcpTransport.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Transport.Tcp.TcpTransport",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.Transport.Tcp.TcpTransport.yml\" sourcestartlinenumber=\"1\">Raw TCP transport, without encryption or authentication.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Transport.Tcp.TcpTransportFactory.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Transport.Tcp.TcpTransportFactory.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Transport.Tcp.TcpTransportFactory",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Transport.Tcp.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Transport.Tcp.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Transport.Tcp",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Transport.TransportDisconnect.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Transport.TransportDisconnect.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Transport.TransportDisconnect",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Transport.TransportDisconnectReason.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Transport.TransportDisconnectReason.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Transport.TransportDisconnectReason",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Transport.TransportEndpoints.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Transport.TransportEndpoints.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Transport.TransportEndpoints",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.Transport.TransportEndpoints.yml\" sourcestartlinenumber=\"1\">Strict URL conventions shared by socket transports.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Transport.TransportSendCanceledException.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Transport.TransportSendCanceledException.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Transport.TransportSendCanceledException",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.Transport.TransportSendCanceledException.yml\" sourcestartlinenumber=\"1\">Indicates a frame was canceled before any bytes were written.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Transport.Unix.UnixTransport.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Transport.Unix.UnixTransport.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Transport.Unix.UnixTransport",
+      "Summary": "<p sourcefile=\"api/Mauve.Rpc.Transport.Unix.UnixTransport.yml\" sourcestartlinenumber=\"1\">Raw Unix-domain sockets; filesystem permissions control access.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Transport.Unix.UnixTransportFactory.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Transport.Unix.UnixTransportFactory.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Transport.Unix.UnixTransportFactory",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Transport.Unix.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Transport.Unix.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Transport.Unix",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.Transport.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.Transport.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc.Transport",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Mauve.Rpc.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Mauve.Rpc.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Mauve.Rpc",
+      "Summary": null
+    },
+    {
+      "type": "Toc",
+      "source_relative_path": "api/toc.yml",
+      "output": {
+        ".json": {
+          "relative_path": "api/toc.json"
+        },
+        ".html": {
+          "relative_path": "api/toc.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "examples/01-MessageFraming/README.md",
+      "output": {
+        ".html": {
+          "relative_path": "examples/01-MessageFraming/README.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "examples/02-IncrementalParsing/README.md",
+      "output": {
+        ".html": {
+          "relative_path": "examples/02-IncrementalParsing/README.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "examples/03-RequestResponse/README.md",
+      "output": {
+        ".html": {
+          "relative_path": "examples/03-RequestResponse/README.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "examples/04-Bidirectional/README.md",
+      "output": {
+        ".html": {
+          "relative_path": "examples/04-Bidirectional/README.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "examples/05-LongRunning/README.md",
+      "output": {
+        ".html": {
+          "relative_path": "examples/05-LongRunning/README.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "examples/06-GeneratedBindings/README.md",
+      "output": {
+        ".html": {
+          "relative_path": "examples/06-GeneratedBindings/README.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "examples/07-Tracing/README.md",
+      "output": {
+        ".html": {
+          "relative_path": "examples/07-Tracing/README.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "examples/08-UnixSockets/README.md",
+      "output": {
+        ".html": {
+          "relative_path": "examples/08-UnixSockets/README.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "examples/09-DiagnosticCli/README.md",
+      "output": {
+        ".html": {
+          "relative_path": "examples/09-DiagnosticCli/README.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "examples/README.md",
+      "output": {
+        ".html": {
+          "relative_path": "examples/README.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Toc",
+      "source_relative_path": "examples/toc.yml",
+      "output": {
+        ".json": {
+          "relative_path": "examples/toc.json"
+        },
+        ".html": {
+          "relative_path": "examples/toc.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "index.md",
+      "output": {
+        ".html": {
+          "relative_path": "index.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Resource",
+      "source_relative_path": "llms-full.txt",
+      "output": {
+        "resource": {
+          "relative_path": "llms-full.txt"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Resource",
+      "source_relative_path": "llms.txt",
+      "output": {
+        "resource": {
+          "relative_path": "llms.txt"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Toc",
+      "source_relative_path": "toc.yml",
+      "output": {
+        ".json": {
+          "relative_path": "toc.json"
+        },
+        ".html": {
+          "relative_path": "toc.html"
+        }
+      },
+      "version": ""
+    }
+  ],
+  "groups": [
+    {
+      "xrefmap": "xrefmap.yml"
+    }
+  ]
+}

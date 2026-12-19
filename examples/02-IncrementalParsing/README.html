@@ -43,7 +43,7 @@
         document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
       </script>
 
-  <link rel="canonical" href="https://mauve.github.io/Mauve.Rpc/main/examples/02-IncrementalParsing/README.html">
+  <link rel="canonical" href="https://mauve.github.io/Mauve.Rpc/0.1.0/examples/02-IncrementalParsing/README.html">
 </head>
 
   <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
@@ -95,7 +95,7 @@
 <h1 id="02---incremental-parsing">02 - Incremental parsing</h1>
 
 <blockquote>
-<p>Source code: <a href="https://github.com/mauve/Mauve.Rpc/tree/b07d220909a2897152fa18187e9cc0e366fd8364/examples/02-IncrementalParsing">examples/02-IncrementalParsing</a></p>
+<p>Source code: <a href="https://github.com/mauve/Mauve.Rpc/tree/v0.1.0/examples/02-IncrementalParsing">examples/02-IncrementalParsing</a></p>
 </blockquote>
 <p>Feeds one message to <code>MessageParser</code> three bytes at a time and prints receiver
 events as they arrive. Use the push parsers when input arrives in arbitrary
@@ -104,7 +104,7 @@ chunks and you do not want to buffer a whole frame first.</p>
 </code></pre>
 <p>Chunks passed to receiver callbacks are borrowed only for the callback. The
 parser leaves bytes after a message unconsumed, so the caller must verify the
-message ends at the frame boundary. See <a href="https://github.com/mauve/Mauve.Rpc/blob/b07d220909a2897152fa18187e9cc0e366fd8364/docs/Requirements/FEAT-0003-Push-Parsing.md">push parsing</a>.</p>
+message ends at the frame boundary. See <a href="https://github.com/mauve/Mauve.Rpc/blob/v0.1.0/docs/Requirements/FEAT-0003-Push-Parsing.md">push parsing</a>.</p>
 
 </article>
 

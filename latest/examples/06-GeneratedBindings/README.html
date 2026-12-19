@@ -43,7 +43,7 @@
         document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
       </script>
 
-  <link rel="canonical" href="https://mauve.github.io/Mauve.Rpc/main/examples/06-GeneratedBindings/README.html">
+  <link rel="canonical" href="https://mauve.github.io/Mauve.Rpc/0.1.0/examples/06-GeneratedBindings/README.html">
 </head>
 
   <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
@@ -95,7 +95,7 @@
 <h1 id="06---generated-interface-bindings">06 - Generated interface bindings</h1>
 
 <blockquote>
-<p>Source code: <a href="https://github.com/mauve/Mauve.Rpc/tree/b07d220909a2897152fa18187e9cc0e366fd8364/examples/06-GeneratedBindings">examples/06-GeneratedBindings</a></p>
+<p>Source code: <a href="https://github.com/mauve/Mauve.Rpc/tree/v0.1.0/examples/06-GeneratedBindings">examples/06-GeneratedBindings</a></p>
 </blockquote>
 <p>Defines an <code>[RpcInterface]</code> with an explicit <code>[RpcDataContract]</code> DTO, binds an
 implementation on one session and queries a typed proxy from the other. It
@@ -107,8 +107,8 @@ remote failure surfacing as <code>RpcRemoteException</code>.</p>
 negotiates the explicit interface ID, version and exact schema fingerprint, so
 a changed wire schema needs a new version. Negotiation is not authorization:
 bind only implementations the connected peer may invoke. This example is not
-published with NativeAOT; see the <a href="https://github.com/mauve/Mauve.Rpc/blob/b07d220909a2897152fa18187e9cc0e366fd8364/docs/Architecture/ADR-005-Generated-Interface-Bindings.md">binding design</a>
-and <a href="https://github.com/mauve/Mauve.Rpc/blob/b07d220909a2897152fa18187e9cc0e366fd8364/docs/Requirements/FEAT-0008-Generated-Interface-Bindings.md">requirements</a>.</p>
+published with NativeAOT; see the <a href="https://github.com/mauve/Mauve.Rpc/blob/v0.1.0/docs/Architecture/ADR-005-Generated-Interface-Bindings.md">binding design</a>
+and <a href="https://github.com/mauve/Mauve.Rpc/blob/v0.1.0/docs/Requirements/FEAT-0008-Generated-Interface-Bindings.md">requirements</a>.</p>
 
 </article>
 
