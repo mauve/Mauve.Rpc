@@ -903,7 +903,7 @@ internal sealed class RpcSessionConnection : IAsyncDisposable
 
     private void RecordTransportFailure(Exception error)
     {
-        if (error is IOException or System.Net.Sockets.SocketException)
+        if (error is IOException or System.Net.Sockets.SocketException or ObjectDisposedException)
         {
             TransportFailed = true;
             transportErrors.GetValue(error, static value => value);

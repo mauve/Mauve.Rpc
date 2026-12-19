@@ -561,15 +561,17 @@ public sealed class SessionFactoryTests
     }
 
     [TestMethod]
-    [DataRow(false)]
-    [DataRow(true)]
+    [DataRow(false, false)]
+    [DataRow(true, false)]
+    [DataRow(true, true)]
     [TestProperty("Requirement", "FEAT-0005/FEAT-0005-008")]
     [TestProperty("Requirement", "FEAT-0005/FEAT-0005-009")]
-    public async Task InitializationCleanupFailureSurvivesLocalDisposalAndIdlePeerEof(bool peerEof)
+    public async Task InitializationCleanupFailureSurvivesLocalDisposalAndIdlePeerEof(bool peerEof, bool disposedFailure)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var cleanupError = new InvalidOperationException("initialization cleanup");
+        Exception cleanupError = disposedFailure ? new ObjectDisposedException("initialization cleanup") :
+            new InvalidOperationException("initialization cleanup");
         var transport = new ControlledConnection();
         int dials = 0;
         var factory = new RpcSessionFactory
@@ -591,11 +593,11 @@ public sealed class SessionFactoryTests
         }
         else
         {
-            Assert.AreSame(cleanupError, await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => session.DisposeAsync().AsTask()));
+            Assert.AreSame(cleanupError, await Assert.ThrowsAsync<Exception>(() => session.DisposeAsync().AsTask()));
         }
-        Assert.AreSame(cleanupError, await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => session.Completion.WaitAsync(timeout.Token)));
-        Assert.AreSame(cleanupError, await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => session.FirstReady));
-        Assert.AreSame(cleanupError, await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => session.DisposeAsync().AsTask()));
+        Assert.AreSame(cleanupError, await Assert.ThrowsAsync<Exception>(() => session.Completion.WaitAsync(timeout.Token)));
+        Assert.AreSame(cleanupError, await Assert.ThrowsAsync<Exception>(() => session.FirstReady));
+        Assert.AreSame(cleanupError, await Assert.ThrowsAsync<Exception>(() => session.DisposeAsync().AsTask()));
         Assert.AreEqual(RpcSessionState.Faulted, session.State);
         Assert.AreEqual(1, dials);
     }
@@ -718,13 +720,17 @@ public sealed class SessionFactoryTests
     }
 
     [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
     [TestProperty("Requirement", "FEAT-0005/FEAT-0005-003")]
     [TestProperty("Requirement", "FEAT-0005/FEAT-0005-008")]
-    public async Task IdlePeerEofSuppressesOnlyTheLateTransportWriteAbortedByCleanup()
+    public async Task IdlePeerEofSuppressesOnlyTheLateTransportWriteAbortedByCleanup(bool disposedFailure)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var disposed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var transport = new LateSendFailureConnection { OnDispose = () => disposed.TrySetResult() };
+        Exception sendError = disposedFailure ? new ObjectDisposedException("transport") :
+            new IOException("Write aborted by peer-close cleanup.");
+        var transport = new LateSendFailureConnection(sendError) { OnDispose = () => disposed.TrySetResult() };
         var factory = new RpcSessionFactory
         {
             ConfigureSession = session => session.OnRequestFlowAsync = (flow, token) =>
@@ -1098,7 +1104,7 @@ public sealed class SessionFactoryTests
         }
     }
 
-    private sealed class LateSendFailureConnection : ControlledConnection
+    private sealed class LateSendFailureConnection(Exception error) : ControlledConnection
     {
         public TaskCompletionSource Sending { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -1106,7 +1112,7 @@ public sealed class SessionFactoryTests
         {
             Sending.SetResult();
             await Release.Task;
-            throw new IOException("Write aborted by peer-close cleanup.");
+            throw error;
         }
     }
 
