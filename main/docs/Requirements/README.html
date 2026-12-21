@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Feature specification lifecycle | Mauve.Rpc </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Feature specification lifecycle | Mauve.Rpc ">
+      
+      
+      <link rel="icon" href="../../favicon.ico">
+      <link rel="stylesheet" href="../../public/docfx.min.css">
+      <link rel="stylesheet" href="../../public/main.css">
+      <meta name="docfx:navrel" content="../../toc.html">
+      <meta name="docfx:tocrel" content="../../toc.html">
+      
+      <meta name="docfx:rel" content="../../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../../index.html">
+            <img id="logo" class="svg" src="../../logo.svg" alt="Mauve.Rpc">
+            Mauve.Rpc
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="feature-specification-lifecycle">Feature specification lifecycle</h1>
+
+<p><strong>Contributor guide:</strong> Use this folder to describe and review repository
+features. For setup and day-to-day use of Mauve.Governance, start with the
+<a href="https://github.com/mauve/Mauve.Governance/tree/main/docs">user documentation</a>.</p>
+<p>This editable guide starts from a Mauve.Governance template. Adapt it to this
+repository without weakening the installed
+<a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/governance.md">policy</a> or the
+<a href="https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md">original Mauve.Governance Policy</a>.
+It is not manifest-owned; updates do not replace it.</p>
+<h2 id="writing-requirements">Writing requirements</h2>
+<p>Follow the canonical policy's
+<a href="https://github.com/mauve/Mauve.Governance/blob/main/src/Mauve.Governance.Templates/templates/docs/governance.md#requirement-language">requirement language</a>.
+Use short, direct sentences and common words. Use consistent terms; define
+necessary technical terms or link to their definitions. State one rule per
+sentence with its actor, condition and observable result. Use the specified
+uppercase BCP 14 keywords for requirement strength. Do not change the
+meaning of an existing rule to simplify it. Reviewers check prose; the Tool
+does not validate language quality.</p>
+<h2 id="active-features">Active features</h2>
+<p>Keep implemented and partially implemented features in
+<code>docs/Requirements/FEAT-&lt;id&gt;-&lt;name&gt;.md</code>. Each document records Status,
+Capability, Context, Requirements, Metrics Impact, Verification and Diagrams.
+Each active requirement has a unique <code>### FEAT-&lt;id&gt;-&lt;requirement&gt;</code> heading
+with explicit <strong>Acceptance:</strong> and <strong>Security:</strong> evidence. Link its validation
+method in <code>docs/validation-gaps.md</code>; a documented test is not proof it ran.
+In <code>Status</code>, an optional <code>**Validation targets:**</code> line lists comma-separated
+backticked IDs from <code>docs/validation-targets.md</code>. Omission means every
+configured target applies. The same optional line under a requirement heading
+selects a subset of the feature's targets; omission inherits the feature's
+targets. Test <code>ValidationTarget</code> metadata restricts the feature targets on
+which a test applies; each linked requirement uses the intersection with its
+own targets.</p>
+<p>Two optional sections, <code>Design</code> then <code>Implementation Plan</code>, may appear once
+each between <code>Requirements</code> and <code>Metrics Impact</code>; no other extra sections are
+accepted. A minimal skeleton: <code># FEAT-&lt;id&gt;: &lt;title&gt;</code>, then <code>## Status</code>
+(<strong>PLANNED</strong> for drafts), <code>## Capability</code>, <code>## Context</code>, <code>## Requirements</code>
+(with <code>### FEAT-&lt;id&gt;-&lt;n&gt; - &lt;title&gt;</code> plus <strong>Security:</strong> and <strong>Acceptance:</strong>
+lines), <code>## Metrics Impact</code> (with <code>**Instruments:** none - &lt;reason&gt;</code> or a
+top-level list of backticked instrument names, followed by Emission points,
+Tags, Privacy, Dashboards and Tests labels; keep tags and descriptions outside
+the instrument list. Values may span paragraphs or lists until the next metric
+label. Optional <code>**Diagnostics:**</code> lines list backticked codes, and names and
+codes must be unique across documents), <code>## Verification</code>, <code>## Diagrams</code>.
+Start new documents from the editable
+<a href="FEATURE_TEMPLATE.html"><code>FEATURE_TEMPLATE.md</code></a> scaffold. It is created when
+missing and is never replaced by a Governance update.</p>
+<h2 id="planned-work-and-decisions">Planned work and decisions</h2>
+<p>Keep proposals and unimplemented requirements in <code>Planned/</code> with an explicit
+<strong>PLANNED</strong> status. Promote a requirement or whole feature to its active
+owner in the same change as implementation, behavioral tests, traceability,
+metrics/diagnostics, architecture and the applicable gate. Keep remaining
+drafts under <code>Planned/</code> without reusing requirement IDs. Record material
+decisions in <code>docs/Architecture/ADR-ZZZ-*.md</code> and link affected requirements.
+Document retirement and supersession rather than presenting planned or
+retired work as current evidence.</p>
+<p>The Tool validates present lifecycle files and basic active/planned document
+structure; it does not validate promotion evidence or test coverage.</p>
+
+</article>
+
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          Mauve.Rpc documentation
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

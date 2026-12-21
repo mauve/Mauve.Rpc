@@ -1,6 +1,6 @@
 # 08 - Unix-domain sockets
 
-> Source code: [examples/08-UnixSockets](https://github.com/mauve/Mauve.Rpc/tree/b07d220909a2897152fa18187e9cc0e366fd8364/examples/08-UnixSockets)
+> Source code: [examples/08-UnixSockets](https://github.com/mauve/Mauve.Rpc/tree/286bf604fef3a942f9183d3dd8f1fa1d73a38608/examples/08-UnixSockets)
 
 Runs the same request flow as the TCP examples over a Unix-domain socket in a
 private temporary directory.
@@ -14,4 +14,4 @@ Unix listeners never unlink endpoint paths, even on disposal: remove your own
 stale socket after verifying shutdown and ownership. A pre-existing path makes
 bind fail. Unix sockets are raw transports with no authentication; protect the
 directory with file-system permissions. See the
-[socket transport requirements](https://github.com/mauve/Mauve.Rpc/blob/b07d220909a2897152fa18187e9cc0e366fd8364/docs/Requirements/FEAT-0004-Socket-Transports.md).
+[socket transport requirements](../../docs/Requirements/FEAT-0004-Socket-Transports.md).

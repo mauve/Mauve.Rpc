@@ -1,6 +1,6 @@
 # 09 - Diagnostic CLI
 
-> Source code: [examples/09-DiagnosticCli](https://github.com/mauve/Mauve.Rpc/tree/b07d220909a2897152fa18187e9cc0e366fd8364/examples/09-DiagnosticCli)
+> Source code: [examples/09-DiagnosticCli](https://github.com/mauve/Mauve.Rpc/tree/286bf604fef3a942f9183d3dd8f1fa1d73a38608/examples/09-DiagnosticCli)
 
 `Mauve.Rpc.Cli` is a NativeAOT-publishable client and server for exercising a
 peer. This example uses it directly; it has no separate source folder.
@@ -23,5 +23,5 @@ Stop the server with Ctrl+C. Unix endpoints use `unix:///path/to/rpc.sock`.
 
 **Warning:** `/echo` prints authorization, custom headers and complete
 payloads. Never send sensitive data to this diagnostic server; its transports
-are raw and unauthenticated. The [CLI requirements](https://github.com/mauve/Mauve.Rpc/blob/b07d220909a2897152fa18187e9cc0e366fd8364/docs/Requirements/FEAT-0006-Diagnostic-Cli.md)
+are raw and unauthenticated. The [CLI requirements](../../docs/Requirements/FEAT-0006-Diagnostic-Cli.md)
 define targets, output escaping and exit codes.

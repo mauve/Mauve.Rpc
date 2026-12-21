@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>FEAT-0006: Diagnostic CLI | Mauve.Rpc </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="FEAT-0006: Diagnostic CLI | Mauve.Rpc ">
+      
+      
+      <link rel="icon" href="../../favicon.ico">
+      <link rel="stylesheet" href="../../public/docfx.min.css">
+      <link rel="stylesheet" href="../../public/main.css">
+      <meta name="docfx:navrel" content="../../toc.html">
+      <meta name="docfx:tocrel" content="../../toc.html">
+      
+      <meta name="docfx:rel" content="../../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../../index.html">
+            <img id="logo" class="svg" src="../../logo.svg" alt="Mauve.Rpc">
+            Mauve.Rpc
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="feat-0006-diagnostic-cli">FEAT-0006: Diagnostic CLI</h1>
+
+<h2 id="status">Status</h2>
+<p><strong>PARTIAL</strong> - native generated-Dahomey integration remains
+<a href="Planned/FEAT-0006-Diagnostic-Cli.html">planned</a>.</p>
+<h2 id="capability">Capability</h2>
+<p>The CLI acts as a simple RPC server or a single-request client over TCP and Unix
+sockets.</p>
+<h2 id="context">Context</h2>
+<p>Commands use Mauve.Cli's declarative API. The CLI may depend on Dahomey.Cbor;
+the runtime may not. See
+<a href="../Architecture/ADR-003-Rpc-Runtime-And-Transports.html">ADR-003</a>.</p>
+<h2 id="requirements">Requirements</h2>
+<h3 id="feat-0006-001---commands-and-targets">FEAT-0006-001 - Commands and targets</h3>
+<p>The CLI MUST accept <code>server &lt;url&gt;</code> and <code>client &lt;url&gt; &lt;target&gt; [payload]</code>.
+The server MUST return 500 for <code>/error</code>, 200 with <code>hello</code> for <code>/hello</code>, and
+404 for unknown targets. The optional client payload MUST be UTF-8 <code>text/plain</code>
+named <code>body</code> in position two after empty arguments. An explicitly empty payload
+MUST remain distinct from an absent payload. Client output MUST identify status
+and payloads. Non-2xx and local failures MUST return a nonzero exit code.</p>
+<p><strong>Security:</strong> Raw sockets do not provide authentication. Terminal output MUST
+escape untrusted control characters. Errors MUST use safe messages.</p>
+<p><strong>Acceptance:</strong> Real-process checks cover both transports, every target,
+optional Unicode and empty text, invalid endpoints, and exit codes.</p>
+<h3 id="feat-0006-002---complete-diagnostic-echo">FEAT-0006-002 - Complete diagnostic echo</h3>
+<p><code>/echo</code> MUST return 200 and a text description of every parsed message field and
+every payload's name, content type, length, and complete bytes. Binary bytes MUST
+use a lossless encoding. If the description exceeds response limits, the server
+MUST return 413 rather than a truncated success.</p>
+<p><strong>Security:</strong> Echo deliberately exposes authorization, headers, and payloads.
+Server startup and help MUST warn against sensitive input. Routine diagnostics
+MUST NOT include these values.</p>
+<p><strong>Acceptance:</strong> Tests decode the description and compare fields and binary data,
+including oversized-response rejection.</p>
+<h3 id="feat-0006-003---serializer-boundary-and-native-execution">FEAT-0006-003 - Serializer boundary and native execution</h3>
+<p>The CLI commands and serializer-neutral typed request path MUST work in a
+NativeAOT executable.
+Ctrl+C MUST initiate cancellation and clean process termination.</p>
+<p><strong>Security:</strong> The runtime and production CLI MUST remain independent of
+serializer implementation packages that do not pass their native build.</p>
+<p><strong>Acceptance:</strong> A native smoke host exercises typed serializer injection and real
+CLI exchanges. The JIT-only Dahomey example is not evidence of native support.</p>
+<h2 id="design">Design</h2>
+<p>The normal client command omits typed arguments; it does not invent an extra
+DTO or CLI argument. A JIT-only Dahomey adapter example under the CLI tests
+verifies generated records and nested collections against an independent CBOR
+reader. Dahomey 1.28.0 generated contexts still produce trimming/AOT warnings;
+the example and its dependency are excluded from production projects and the
+native host. No warnings are suppressed. Null arguments use the protocol's
+empty placeholder, not an encoded CBOR null.</p>
+<p>Diagnostics use the <code>RPC1001</code> through <code>RPC1007</code> namespace documented in the
+<a href="../diagnostics.html">catalog</a>. These are safe CLI diagnostics, not a claim that
+the logging analyzer validates Console output. No automatic retries occur.
+The application's error boundary maps expected failures through Mauve.Cli.</p>
+<h2 id="metrics-impact">Metrics Impact</h2>
+<p><strong>Instruments:</strong> none - this diagnostic executable reports status directly.</p>
+<p><strong>Emission points:</strong> none.</p>
+<p><strong>Tags:</strong> none.</p>
+<p><strong>Privacy:</strong> Full message data is confined to explicitly requested echo and
+client output; routine errors use fixed safe messages.</p>
+<p><strong>Dashboards:</strong> none.</p>
+<p><strong>Tests:</strong> none for metrics.</p>
+<h2 id="verification">Verification</h2>
+<p>See <a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Cli.Tests/CliTests.cs">CLI tests</a>, the
+<a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Smoke/Program.cs">native smoke host</a>, and the
+<a href="../validation-gaps.html">validation ledger</a>. A native publish alone is not
+execution evidence.</p>
+<h2 id="diagrams">Diagrams</h2>
+<pre><code class="lang-text">CLI client -&gt; TCP or Unix -&gt; RpcSession -&gt; /hello, /error, /echo
+JIT-only example -&gt; generated Dahomey metadata -&gt; serializer-neutral interface
+</code></pre>
+
+</article>
+
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          Mauve.Rpc documentation
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

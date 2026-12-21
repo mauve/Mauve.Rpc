@@ -970,6 +970,346 @@
     },
     {
       "type": "Conceptual",
+      "source_relative_path": "docs/AGENT_INSTRUCTIONS.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/AGENT_INSTRUCTIONS.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/Architecture/ADR-001-Parser-Fuzzing.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/Architecture/ADR-001-Parser-Fuzzing.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/Architecture/ADR-002-Push-Parsing.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/Architecture/ADR-002-Push-Parsing.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/Architecture/ADR-003-Rpc-Runtime-And-Transports.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/Architecture/ADR-003-Rpc-Runtime-And-Transports.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/Architecture/ADR-004-Distributed-Tracing.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/Architecture/ADR-004-Distributed-Tracing.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/Architecture/ADR-005-Generated-Interface-Bindings.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/Architecture/ADR-005-Generated-Interface-Bindings.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/Architecture/ADR-006-Rpc-Session-Middleware.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/Architecture/ADR-006-Rpc-Session-Middleware.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/Architecture/ADR-007-Interface-Result-References.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/Architecture/ADR-007-Interface-Result-References.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/Architecture/ADR-008-Session-Establishment-And-Reconnect.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/Architecture/ADR-008-Session-Establishment-And-Reconnect.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/NuGet.README.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/NuGet.README.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/Policies/POL-0001-Runtime-Compatibility-And-Performance.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/Policies/POL-0001-Runtime-Compatibility-And-Performance.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/Policies/README.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/Policies/README.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/Requirements/FEAT-0001-Message-Format.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/Requirements/FEAT-0001-Message-Format.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/Requirements/FEAT-0002-Fuzzing.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/Requirements/FEAT-0002-Fuzzing.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/Requirements/FEAT-0003-Push-Parsing.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/Requirements/FEAT-0003-Push-Parsing.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/Requirements/FEAT-0004-Socket-Transports.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/Requirements/FEAT-0004-Socket-Transports.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/Requirements/FEAT-0005-Rpc-Runtime.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/Requirements/FEAT-0005-Rpc-Runtime.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/Requirements/FEAT-0006-Diagnostic-Cli.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/Requirements/FEAT-0006-Diagnostic-Cli.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/Requirements/FEAT-0007-Distributed-Tracing.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/Requirements/FEAT-0007-Distributed-Tracing.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/Requirements/FEAT-0008-Generated-Interface-Bindings.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/Requirements/FEAT-0008-Generated-Interface-Bindings.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/Requirements/FEATURE_TEMPLATE.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/Requirements/FEATURE_TEMPLATE.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/Requirements/Planned/FEAT-0006-Diagnostic-Cli.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/Requirements/Planned/FEAT-0006-Diagnostic-Cli.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/Requirements/Planned/FEAT-0009-Rpc-Middleware.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/Requirements/Planned/FEAT-0009-Rpc-Middleware.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/Requirements/Planned/README.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/Requirements/Planned/README.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/Requirements/README.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/Requirements/README.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/diagnostics.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/diagnostics.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/guides/cli.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/guides/cli.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/guides/runtime.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/guides/runtime.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/internals/README.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/internals/README.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/internals/contributing.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/internals/contributing.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/internals/protocol.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/internals/protocol.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/releasing.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/releasing.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/validation-gaps.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/validation-gaps.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/validation-targets.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/validation-targets.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
       "source_relative_path": "examples/01-MessageFraming/README.md",
       "output": {
         ".html": {

@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Protocol and parsing internals | Mauve.Rpc </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Protocol and parsing internals | Mauve.Rpc ">
+      
+      
+      <link rel="icon" href="../../favicon.ico">
+      <link rel="stylesheet" href="../../public/docfx.min.css">
+      <link rel="stylesheet" href="../../public/main.css">
+      <meta name="docfx:navrel" content="../../toc.html">
+      <meta name="docfx:tocrel" content="../../toc.html">
+      
+      <meta name="docfx:rel" content="../../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../../index.html">
+            <img id="logo" class="svg" src="../../logo.svg" alt="Mauve.Rpc">
+            Mauve.Rpc
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="protocol-and-parsing-internals">Protocol and parsing internals</h1>
+
+<p>These low-level APIs underpin the session runtime. Most applications should use
+<a href="../guides/runtime.html">typed bindings and sessions</a> instead.</p>
+<h2 id="read-and-write-messages">Read and write messages</h2>
+<p><code>MessageWriter</code> writes one version 1 message to a stream you own, and
+<code>MessageReader</code> reads one complete frame. Payloads can be sized or chunked,
+and limits bound header, payload and message sizes. Invalid or oversized
+input throws <code>FormatException</code>.</p>
+<pre><code class="lang-csharp">var limits = new MessageReaderLimits(1_000_000, 16_384, 16, 500_000);
+Message message = new MessageReader(limits).Read(frame);
+</code></pre>
+<p>Read payloads borrow the frame memory, so keep it unchanged while you use the
+message. The first payload is always CBOR <code>arguments</code>, which may be empty.
+See the <a href="../../examples/01-MessageFraming/README.html">Message framing example</a> and the
+<a href="../Requirements/FEAT-0001-Message-Format.html">message format</a>.</p>
+<h2 id="parse-incrementally">Parse incrementally</h2>
+<p><code>FrameParser</code>, <code>HeaderParser</code> and <code>MessageParser</code> accept arbitrary chunks and
+report events to a receiver, so you need not buffer a whole frame. Parsing
+failures return a <code>ParseError</code>; receiver exceptions propagate.</p>
+<pre><code class="lang-csharp">var parser = new MessageParser(limits, receiver);
+ParseResult result = parser.Parse(chunk);
+</code></pre>
+<p>See the <a href="../../examples/02-IncrementalParsing/README.html">Incremental parsing example</a>
+and the <a href="../Requirements/FEAT-0003-Push-Parsing.html">push-parsing requirements</a>.</p>
+<h2 id="reading-a-message">Reading a message</h2>
+<pre><code class="lang-csharp">using Mauve.Rpc.Protocol;
+
+var reader = new MessageReader(new MessageReaderLimits(
+    MaxMessageBytes: 1_000_000, MaxHeaderBytes: 16_384,
+    MaxPayloadCount: 16, MaxPayloadBytes: 500_000));
+Message message = reader.Read(frame);
+</code></pre>
+<p><code>frame</code> is a <code>ReadOnlyMemory&lt;byte&gt;</code> containing exactly one message. Invalid
+frames and limit violations throw <code>FormatException</code>. Payload content is a
+<code>ReadOnlySequence&lt;byte&gt;</code> that borrows
+the frame: keep its backing memory alive and unchanged while using the message.
+The traceparent is an owned ASCII string; empty means no trace context. The
+reader does not validate its W3C semantics or decode CBOR payloads. It rejects
+truncated and non-ASCII traceparent values. The writer rejects non-ASCII and
+oversized values. Choose resource limits for the application.
+Authorization and custom header values may contain sensitive data. The
+<a href="../Requirements/FEAT-0001-Message-Format.html">message format</a> documents the
+wire layout and payload conventions.
+<code>MessageTypeCodec.ToString</code>, <code>Parse</code>, and <code>TryParse</code> convert between message
+types and their case-sensitive wire tokens. The enum's instance <code>ToString()</code>
+continues to return its member name.</p>
+<h2 id="writing-a-message">Writing a message</h2>
+<pre><code class="lang-csharp">var limits = new MessageReaderLimits(1_000_000, 16_384, 16, 500_000);
+var writer = new MessageWriter(outputStream, limits);
+var header = new MessageWriterHeader(
+    MessageType.Request, FlowId: 42, MessageId: 0, StatusCode: 0,
+    TraceParent: &quot;&quot;, Target: &quot;example&quot;, Authorization: &quot;&quot;,
+    Headers: [], Payloads: [new PayloadDescriptor(&quot;arguments&quot;, &quot;cbor&quot;)]);
+await writer.WriteHeaderAsync(header);
+await writer.BeginChunkedPayloadAsync();
+await writer.WritePayloadAsync(payloadChunk);
+await writer.EndPayloadAsync();
+writer.Complete();
+</code></pre>
+<p>For a known payload size, use <code>BeginSizedPayloadAsync(size)</code> instead. End
+each payload explicitly, including empty payloads. The writer does not close
+or flush the caller-owned stream. Keep each input buffer unchanged until its
+write completes. Discard output if writing fails or the message is incomplete.
+Callers match flow and message IDs and apply the flow rules.</p>
+<h2 id="incremental-parsing">Incremental parsing</h2>
+<p><code>FrameParser</code>, <code>HeaderParser</code>, and <code>MessageParser</code> accept arbitrary chunks.
+Provide an <code>IFrameReceiver</code>, <code>IHeaderReceiver</code>, or <code>IMessageReceiver</code> to receive
+events synchronously. For example, given <code>limits</code>, <code>receiver</code>, and <code>chunk</code>:</p>
+<pre><code class="lang-csharp">var parser = new MessageParser(limits, receiver);
+ParseResult result = parser.Parse(chunk);
+ReadOnlyMemory&lt;byte&gt; unconsumed = chunk[result.BytesConsumed..];
+</code></pre>
+<p>Feed more bytes while <code>result.Status</code> is <code>NeedMoreData</code>. Call <code>Finish()</code> when
+input ends; incomplete input returns an error code. Completion and errors are
+terminal. Parsing failures return <code>ParseError</code>; receiver exceptions propagate.
+Payload and frame chunks are borrowed only during callbacks. Copy them to keep
+them longer. A received header owns its metadata.</p>
+<p>The transport supplies the length to <code>FrameParser</code>, which does not inspect
+frame contents. <code>MessageParser</code> leaves bytes after a message unconsumed; its
+caller must verify the message ends at the frame boundary. Treat receiver
+events as tentative until both checks succeed. <code>FrameReader</code>, <code>HeaderReader</code>,
+and <code>MessageReader</code> adapt the push parsers for contiguous memory and throw
+<code>FormatException</code> for invalid input.</p>
+
+</article>
+
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          Mauve.Rpc documentation
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

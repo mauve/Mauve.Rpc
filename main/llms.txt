@@ -1,6 +1,6 @@
 # Mauve.Rpc
 
-> Mauve.Rpc is a NativeAOT-compatible, bidirectional binary RPC library for .NET 11: a CBOR/multipart message format, a push parser, TCP and Unix-socket transports, a session runtime with distributed tracing, and a source generator for typed interface bindings.
+> Mauve.Rpc is a NativeAOT-compatible, bidirectional RPC library for .NET 11 components sharing a repository and deployment lifecycle, not a general-purpose framework for independently deployed services.
 
 This file is for AI coding agents. Read the rules below before writing or reviewing code that uses Mauve.Rpc. The linked pages describe the same version as this file. A single-file version with full guides, example sources and an API summary is available as [llms-full.txt](https://mauve.github.io/Mauve.Rpc/main/llms-full.txt).
 
@@ -17,21 +17,23 @@ This file is for AI coding agents. Read the rules below before writing or review
 
 ## Docs
 
-- [README](https://mauve.github.io/Mauve.Rpc/main/README.md): overview, build and verification.
-- [Features guide](https://mauve.github.io/Mauve.Rpc/main/FEATURES.md): every capability with runnable examples.
+- [README](https://mauve.github.io/Mauve.Rpc/main/README.md): overview and getting started.
+- [Features guide](https://mauve.github.io/Mauve.Rpc/main/FEATURES.md): application-facing capabilities and runnable examples.
+- [Runtime guide](https://mauve.github.io/Mauve.Rpc/main/docs/guides/runtime.md): session and typed binding usage.
+- [Internals](https://mauve.github.io/Mauve.Rpc/main/docs/internals/README.md): protocol and contributor documentation.
 - [Documentation site](https://mauve.github.io/Mauve.Rpc/main/): rendered guides and API reference.
 
 ## Examples
 
-- [01 - Message framing](https://mauve.github.io/Mauve.Rpc/main/examples/01-MessageFraming/README.md)
-- [02 - Incremental parsing](https://mauve.github.io/Mauve.Rpc/main/examples/02-IncrementalParsing/README.md)
+- [06 - Generated interface bindings](https://mauve.github.io/Mauve.Rpc/main/examples/06-GeneratedBindings/README.md)
 - [03 - Request and response](https://mauve.github.io/Mauve.Rpc/main/examples/03-RequestResponse/README.md)
 - [04 - Bidirectional sessions](https://mauve.github.io/Mauve.Rpc/main/examples/04-Bidirectional/README.md)
 - [05 - Long-running requests](https://mauve.github.io/Mauve.Rpc/main/examples/05-LongRunning/README.md)
-- [06 - Generated interface bindings](https://mauve.github.io/Mauve.Rpc/main/examples/06-GeneratedBindings/README.md)
 - [07 - Distributed tracing](https://mauve.github.io/Mauve.Rpc/main/examples/07-Tracing/README.md)
 - [08 - Unix-domain sockets](https://mauve.github.io/Mauve.Rpc/main/examples/08-UnixSockets/README.md)
 - [09 - Diagnostic CLI](https://mauve.github.io/Mauve.Rpc/main/examples/09-DiagnosticCli/README.md)
+- [01 - Message framing](https://mauve.github.io/Mauve.Rpc/main/examples/01-MessageFraming/README.md)
+- [02 - Incremental parsing](https://mauve.github.io/Mauve.Rpc/main/examples/02-IncrementalParsing/README.md)
 
 ## API reference
 

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Releasing Mauve.Rpc | Mauve.Rpc </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Releasing Mauve.Rpc | Mauve.Rpc ">
+      
+      
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="../toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="Mauve.Rpc">
+            Mauve.Rpc
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="releasing-mauverpc">Releasing Mauve.Rpc</h1>
+
+<h2 id="nuget-releases">NuGet releases</h2>
+<p>The <a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/.github/workflows/release.yml">release workflow</a> stages the six library
+packages; it does not package the CLI or directly publish packages. It runs
+when an annotated SemVer tag matching <code>v*</code> is pushed and
+<code>RELEASE_HOSTED_ENABLED</code> is <code>true</code>. The workflow validates release notes against
+<code>CHANGELOG.md</code>, restores locked dependencies, builds and tests the solution,
+runs Governance validation, verifies NativeAOT smoke tests and examples, then
+packs and checks the packages.</p>
+<p>Before pushing the tag:</p>
+<ul>
+<li>Add the release notes under the matching dated version heading in
+<code>CHANGELOG.md</code>.</li>
+<li>Enable the Actions variable <code>RELEASE_HOSTED_ENABLED</code>.</li>
+<li>Confirm the NuGet trusted-publishing policy names repository
+<code>mauve/Mauve.Rpc</code>, workflow file <code>release.yml</code>, NuGet user <code>mauvezero</code>, and
+environment <code>nuget-staging</code>.</li>
+<li>Ensure the tag points to the reviewed commit. Package versions are immutable;
+the workflow deliberately does not ignore duplicate-version errors.</li>
+</ul>
+<p>The workflow creates a dependency inventory, vulnerability report, license
+inventory, and SPDX SBOM, then records checksums and build-provenance
+attestations in a retained release bundle. It stages the packages and symbols
+as one <code>mauve-rpc-&lt;version&gt;</code> group using a short-lived NuGet credential; the
+<code>nuget-staging</code> GitHub environment has no required-reviewer gate. Review the
+retained license and dependency evidence as part of release verification.</p>
+<p>After staging succeeds, the workflow creates a GitHub Release with the release
+bundle and dispatches the documentation workflow for that tag. For a later
+release, add its dated changelog section and update the default local package
+version and consumer installation examples.</p>
+<h2 id="release-evidence">Release evidence</h2>
+<p>The workflow retains package and review artifacts for 90 days and verifies
+checksums and attestations before staging. This evidence is not a substitute
+for review of the code or package contents.</p>
+
+</article>
+
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          Mauve.Rpc documentation
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

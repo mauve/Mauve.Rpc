@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Contributor verification and publishing | Mauve.Rpc </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Contributor verification and publishing | Mauve.Rpc ">
+      
+      
+      <link rel="icon" href="../../favicon.ico">
+      <link rel="stylesheet" href="../../public/docfx.min.css">
+      <link rel="stylesheet" href="../../public/main.css">
+      <meta name="docfx:navrel" content="../../toc.html">
+      <meta name="docfx:tocrel" content="../../toc.html">
+      
+      <meta name="docfx:rel" content="../../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../../index.html">
+            <img id="logo" class="svg" src="../../logo.svg" alt="Mauve.Rpc">
+            Mauve.Rpc
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="contributor-verification-and-publishing">Contributor verification and publishing</h1>
+
+<h2 id="local-verification">Local verification</h2>
+<p>Install .NET SDK 11.0.100 and a NativeAOT toolchain for your platform. On Linux,
+NativeAOT needs a C compiler, linker and development libraries. Then run:</p>
+<pre><code class="lang-sh">dotnet tool restore
+dotnet restore Mauve.Rpc.slnx --locked-mode
+dotnet build Mauve.Rpc.slnx -c Release --no-restore
+dotnet test --solution Mauve.Rpc.slnx -c Release --no-build
+dotnet tool run governance -- repo validate .
+dotnet publish src/Mauve.Rpc.Cli -c Release -r linux-x64 -p:PublishAot=true -p:MauveAotPublish=true -p:RestoreLockedMode=false -o artifacts/aot
+dotnet publish tests/Mauve.Rpc.Smoke -c Release -r linux-x64 -p:PublishAot=true -p:MauveAotPublish=true -p:RestoreLockedMode=false -o artifacts/smoke-aot
+./artifacts/smoke-aot/Mauve.Rpc.Smoke &quot;$(pwd)/artifacts/aot/Mauve.Rpc.Cli&quot;
+bash scripts/verify-examples.sh
+bash scripts/verify-docs.sh
+</code></pre>
+<p><code>scripts/verify-examples.sh</code> runs every example and checks its output.
+<code>scripts/verify-docs.sh</code> builds the documentation site (needs <code>python3</code>, <code>jq</code>
+and network access to restore DocFX) and checks versioned publishing in a
+scratch Pages tree. See <a href="#documentation-publishing">Documentation publishing</a>.</p>
+<p>Use the runtime identifier for your machine instead of <code>linux-x64</code> when
+publishing locally. The AOT publish uses an unlocked, RID-specific restore in
+<code>obj/</code>; it does not change the checked-in solution lock files. The normal
+test run includes a reproducible bounded mutation and random-input fuzz test.
+The smoke host checks automatic trace propagation and sampled client/server
+Activity parentage in-process, then checks actual CLI exchanges over both
+transports, the generic request injection boundary, and a long-running flow,
+and shuts down its server processes. It also exercises negotiated interfaces
+across a separate contract assembly, generated DTO codecs, reverse calls,
+ordered progress and explicit cancellation. It requires Unix-domain socket
+support. A native publish alone is not execution evidence.</p>
+<h2 id="documentation-publishing">Documentation publishing</h2>
+<p>The site at <a href="https://mauve.github.io/Mauve.Rpc/">https://mauve.github.io/Mauve.Rpc/</a> is built by DocFX from
+<code>README.md</code>, <code>FEATURES.md</code>, the guides, internals, requirements, example READMEs
+and the XML documentation of the
+runtime assemblies, using <code>scripts/build-docs.sh</code> and <code>eng/docs/</code>. The
+<code>Publish documentation</code> workflow (<code>.github/workflows/docs.yml</code>) pushes to the
+<code>gh-pages</code> branch when the repository variable <code>DOCS_HOSTED_ENABLED</code> is <code>true</code>:</p>
+<ul>
+<li>a push to <code>main</code> publishes the <code>/main/</code> preview;</li>
+<li>a published release <code>vX.Y.Z</code> publishes <code>/X.Y.Z/</code> and refreshes <code>/latest/</code> and the
+root mirror (the newest stable version, else the newest prerelease);</li>
+<li>a manual run with a release <code>tag</code> backfills an existing version.</li>
+</ul>
+<p>Build one version locally with
+<code>bash scripts/build-docs.sh --version main --out artifacts/docs</code>; the site is
+written to <code>artifacts/docs/site</code>. GitHub Pages must serve the <code>gh-pages</code> branch
+from <code>/</code>.</p>
+<p>The repository is enrolled in Mauve.Governance's <code>core-requirements</code> profile.
+The installed managed Governance workflows are opt-in; the separate CI workflow
+runs repository validation. MTP TRX imports may retain the class rather than
+the method as runner identity, so method-level source completeness can remain
+unmatched even when requirement outcomes are imported.</p>
+
+</article>
+
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          Mauve.Rpc documentation
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

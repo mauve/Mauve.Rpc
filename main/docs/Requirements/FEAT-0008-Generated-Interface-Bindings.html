@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>FEAT-0008: Generated interface bindings | Mauve.Rpc </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="FEAT-0008: Generated interface bindings | Mauve.Rpc ">
+      
+      
+      <link rel="icon" href="../../favicon.ico">
+      <link rel="stylesheet" href="../../public/docfx.min.css">
+      <link rel="stylesheet" href="../../public/main.css">
+      <meta name="docfx:navrel" content="../../toc.html">
+      <meta name="docfx:tocrel" content="../../toc.html">
+      
+      <meta name="docfx:rel" content="../../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../../index.html">
+            <img id="logo" class="svg" src="../../logo.svg" alt="Mauve.Rpc">
+            Mauve.Rpc
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="feat-0008-generated-interface-bindings">FEAT-0008: Generated interface bindings</h1>
+
+<h2 id="status">Status</h2>
+<p><strong>ACTIVE</strong></p>
+<h2 id="capability">Capability</h2>
+<p>Either connected peer can negotiate a C# interface and invoke it through a
+generated proxy. Implementations use generated dispatch and CBOR codecs.
+Long-running calls expose typed progress, explicit cancellation and a final result.
+A typed method can also return an interface implemented by the receiving peer;
+the caller receives a generated proxy for that implementation over the same session.</p>
+<h2 id="context">Context</h2>
+<p>This feature builds on <a href="FEAT-0005-Rpc-Runtime.html">FEAT-0005</a>.
+<a href="../Architecture/ADR-005-Generated-Interface-Bindings.html">ADR-005</a> records
+the optional serialization boundary and compatibility choices.
+<a href="../Architecture/ADR-007-Interface-Result-References.html">ADR-007</a> records the
+session-local reference and lifetime boundary for interface-valued results.</p>
+<p>An <em>exporter</em> is the peer returning an implementation. An <em>importer</em> is the
+peer receiving its reference. Either session peer can have either role. An
+<em>export</em> is a session-local route to one implementation through one declared
+RPC interface. A <em>reference</em> is the typed result that identifies an export.
+In binding lifetime rules, a session means one physical connection. A reconnecting
+<code>RpcSession</code> object can outlive that connection, but its old proxies and exports
+MUST NOT become valid again. Applications rebind local interfaces during
+connection initialization and query fresh remote interfaces. See
+<a href="../Architecture/ADR-008-Session-Establishment-And-Reconnect.html">ADR-008</a>.</p>
+<h2 id="requirements">Requirements</h2>
+<h3 id="feat-0008-001---interface-negotiation">FEAT-0008-001 - Interface negotiation</h3>
+<p>Each <code>QueryInterfaceAsync&lt;T&gt;</code> invocation MUST request
+<code>/builtin/0/queryinterface</code>. The request MUST identify an explicit interface ID,
+positive version and 32-byte structural schema fingerprint. A successful response
+MUST echo those values and supply a valid method base target. The caller MUST
+validate the whole response before returning a proxy. Unknown interfaces MUST
+return 404. Schema mismatches MUST return 409. Malformed queries MUST return 400.
+Missing local generated metadata MUST fail before transmission.</p>
+<p><strong>Security:</strong> Negotiation is discovery, not authentication or authorization.
+Malformed or incompatible successful responses MUST NOT create a proxy.
+Errors MUST NOT expose credentials or implementation details.</p>
+<p><strong>Acceptance:</strong> Tests observe every negotiation target and fields, unsupported
+and mismatched contracts, legacy peers, malformed responses and missing metadata.</p>
+<h3 id="feat-0008-002---compile-time-contracts">FEAT-0008-002 - Compile-time contracts</h3>
+<p>An interface MUST declare its explicit ID and version with <code>RpcInterface</code>.
+The generator MUST produce concrete proxies and dispatchers without runtime
+reflection or code generation. It MUST reject unsupported signatures and
+ambiguous wire definitions at compilation. Fingerprints MUST be deterministic
+and describe wire types, method targets, DTO member IDs and nullability.
+Changes that do not affect the wire MUST NOT change the fingerprint.
+The generator MUST reuse completed models for the same type and nullability.
+It MUST reject recursive contracts. Generation MUST reject contracts exceeding
+4,096 wire-type models, 128 nested types or 1,048,576 expanded fingerprint
+characters with <code>RPCGEN001</code>, without emitting code.</p>
+<p><strong>Security:</strong> Generated registration MUST NOT scan assemblies or instantiate
+arbitrary types received from a peer. Unsupported types MUST NOT fall back to
+reflection serialization.</p>
+<p><strong>Acceptance:</strong> Generator tests compile supported contracts, reject unsupported
+ones and compare fingerprints across irrelevant and wire-affecting changes.
+Cross-assembly consumers exercise generated factory registration. Compilation
+tests cover metadata-only positional records and interface methods whose names
+overlap generated implementation members.
+Shared-graph tests check bounded codec output, complexity rejection and unchanged
+fingerprints for existing contracts.</p>
+<h3 id="feat-0008-003---generated-bounded-cbor-codecs">FEAT-0008-003 - Generated bounded CBOR codecs</h3>
+<p>Generated codecs MUST support declared primitive, nullable, enum, array, list
+and explicit DTO types. DTO members MUST use unique positive numeric IDs.
+Codecs MUST enforce nullability, integer ranges, required members, container
+boundaries, byte budgets and full input consumption. Invalid arguments MUST
+return 400 without invoking an implementation. Invalid results or progress MUST
+fail the typed call explicitly. Serialization failure MUST precede transmission.</p>
+<p><strong>Security:</strong> Input depth and collection counts MUST be bounded before
+allocation. Unknown and duplicate DTO members MUST be rejected.</p>
+<p><strong>Acceptance:</strong> Tests round-trip nested DTOs and exercise malformed, oversized,
+missing, duplicate, null and out-of-range values. Native execution exercises
+actual generated codecs rather than an unused serializer dependency.</p>
+<h3 id="feat-0008-004---symmetric-dispatch-and-coexistence">FEAT-0008-004 - Symmetric dispatch and coexistence</h3>
+<p>Either connected peer MUST be able to bind and query interfaces. Binding MUST
+be atomic per session. Duplicate identity/version registrations MUST fail.
+Typed dispatch MUST preserve the raw runtime's correlation, initialization,
+limits and safe failure behavior. Existing raw handlers MUST remain the fallback
+for unrelated traffic. Non-success typed calls MUST expose their status in
+<code>RpcRemoteException</code>. Raw calls MUST retain raw response semantics.</p>
+<p><strong>Security:</strong> Applications own implementation instances and decide which peers
+may access a binding. Dispatch MUST NOT execute inside the receive loop.</p>
+<p><strong>Acceptance:</strong> Tests exercise reverse and concurrent calls, raw coexistence,
+implementation failures, duplicate binding, shutdown and disconnect.</p>
+<h3 id="feat-0008-005---typed-long-running-calls">FEAT-0008-005 - Typed long-running calls</h3>
+<p>A long-running method MUST return <code>Task&lt;RpcCall&lt;TResult,TProgress&gt;&gt;</code>.
+The outgoing handle MUST expose ordered bounded progress, final completion and
+explicit wire cancellation. A cancellation response MUST NOT complete the call.
+Local tokens and disposal MUST NOT implicitly send remote cancellation.
+Disposal MUST stop local observation without releasing a live wire flow ID.
+Accepted cooperative cancellation MUST signal a per-call receiver token.
+Concurrent dispatch and cancellation MUST initialize that request's context only
+once, without linking abandoned contexts to the session lifetime.
+Observed remote cancellation MUST produce final status 499.
+Queue overflow MUST fail explicitly without blocking unrelated flows.
+Accepted progress MUST use the session lifetime for transmission.
+Per-call cancellation MUST NOT interrupt an accepted frame or close the session.</p>
+<p><strong>Security:</strong> Cancellation MUST be scoped to the original inbound request, not
+only its reusable flow ID. Progress MUST NOT buffer without a bound.</p>
+<p><strong>Acceptance:</strong> Tests exercise ordered progress, overflow, early/repeated
+cancellation, final-response races, local wait cancellation, disposal and
+disconnect. Early cancellation tests run before generated dispatch. Final-response
+race tests keep cancellation active while a later request reuses the flow ID.
+Native execution covers progress and explicit cancellation.</p>
+<h3 id="feat-0008-006---interface-result-contracts">FEAT-0008-006 - Interface result contracts</h3>
+<p>The generator MUST support a direct <code>Task&lt;T&gt;</code> or <code>ValueTask&lt;T&gt;</code> result when
+<code>T</code> is an interface with <code>RpcInterface</code> and generated binding metadata. It
+MUST also support such a <code>T</code> as the final result of
+<code>Task&lt;RpcCall&lt;T, TProgress&gt;&gt;</code>. The existing rules for progress types MUST
+remain in effect. The declared result interface MUST determine the methods
+exposed by the reference.</p>
+<p>A nullable interface result MUST encode a null implementation as CBOR null
+and return null to the importer. A non-nullable interface result MUST reject
+a null implementation without sending a successful result. The importer
+MUST reject CBOR null for a non-nullable interface result. The generator MUST
+reject an interface result without a valid generated RPC contract.</p>
+<p>The generated structural fingerprint MUST distinguish an interface result
+from data results and include its declared interface ID, version, and
+nullability. The exporter and importer MUST independently use the declared
+result interface's generated schema fingerprint when producing and validating
+the reference. The fingerprints of contracts that do not use interface
+results MUST remain unchanged.</p>
+<p><strong>Security:</strong> A peer-supplied interface identity MUST NOT select arbitrary
+local types or cause runtime assembly scanning. Unsupported result types
+MUST NOT fall back to reflection serialization.</p>
+<p><strong>Acceptance:</strong> Generator and behavioral tests cover <code>Task</code>,
+<code>ValueTask</code>, and long-running results, nullable and non-nullable values,
+missing or invalid contract metadata, fingerprint changes, and unchanged
+fingerprints for existing contracts.</p>
+<h3 id="feat-0008-007---export-and-proxy-routing">FEAT-0008-007 - Export and proxy routing</h3>
+<p>For a non-null interface result, the exporter MUST create an export for the
+returned implementation before sending a successful final response. Each
+export MUST have a base target unique among live exports on that session.
+During an exporter process lifetime, an export target MUST NOT identify an
+export on any other session, including a later session.
+The exporter MUST route calls on that target to the associated implementation
+using the declared interface's generated dispatcher. It MUST NOT replace a
+separately bound interface or route calls to another export.</p>
+<p>The importer MUST create the generated proxy only after validating the
+complete successful result. Its method calls MUST use the reference's base
+target and the originating proxy's snapshot of <code>RpcBindingOptions</code>, including
+authorization, traceparent, and headers. A returned proxy MUST use the same
+session as the originating call. Either peer MUST be able to export and
+import interfaces, including during reverse calls.</p>
+<p>Each successful return MAY create a distinct export even when the same
+implementation was returned before. The API MUST NOT promise reference
+identity or equality across returns. Calls through a returned proxy MUST
+retain the existing typed dispatch, error, correlation, cancellation, and
+raw-handler coexistence rules.</p>
+<p><strong>Security:</strong> A target identifies a route, not a peer identity or an
+authorization grant. Applications remain responsible for authorization on
+each call and for deciding which implementations to return. Inherited
+authorization and headers MUST NOT be included in the reference payload or
+automatically logged.</p>
+<p><strong>Acceptance:</strong> Tests return different implementations of the same
+interface and verify isolated dispatch, multiple exports, reverse calls,
+nested calls, concurrent calls, option propagation, and coexistence with
+ordinary bindings and raw requests. Tests verify that returning the same
+implementation twice does not require proxy identity equality.</p>
+<h3 id="feat-0008-008---reference-validation-and-compatibility">FEAT-0008-008 - Reference validation and compatibility</h3>
+<p>A non-null reference MUST be one CBOR map with exactly four text keys: <code>id</code>,
+<code>version</code>, <code>schema</code>, and <code>target</code>. The <code>id</code> MUST be a text string equal to
+the declared result interface's ID. The <code>version</code> MUST be an integer equal
+to its positive version. The <code>schema</code> MUST be a byte string equal to its
+32-byte structural fingerprint. The <code>target</code> MUST be a text string containing
+an export base target in the <code>/objects/</code> namespace with one nonempty ASCII
+token segment, using only letters, digits, <code>-</code>, or <code>_</code>. The whole target MUST
+be at most 256 characters. Proxy calls MUST append the generated method name
+to that base target using a single <code>/</code> separator.</p>
+<p>The importer MUST reject missing, duplicate, or unknown fields, wrong CBOR
+types, invalid targets, mismatched identities, versions or fingerprints,
+and trailing data. It MUST fail the typed call explicitly without creating a
+proxy. Existing payload and decoding limits MUST apply. The exporter MUST NOT
+use a target in the <code>/builtin/</code> or <code>/interfaces/</code> namespaces for an export.</p>
+<p>An interface-result call MUST NOT require the importer to query a global
+binding for the returned interface. Ordinary negotiation and existing
+data-valued calls MUST remain unchanged. A peer that cannot negotiate or
+dispatch the new contract MUST fail through existing typed-call error paths;
+it MUST NOT yield a success-shaped placeholder.</p>
+<p><strong>Security:</strong> The importer MUST treat every reference field as untrusted.
+Validation MUST NOT make a target an authorization credential. A malformed
+or incompatible reference MUST NOT cause a request to its target.</p>
+<p><strong>Acceptance:</strong> Tests exercise malformed and oversized references,
+every descriptor mismatch, invalid or reserved targets, duplicate and
+unknown fields, and trailing data. Compatibility tests cover existing
+contracts and an older or unsupported peer. Tests verify that no global
+binding for the result interface is required.</p>
+<h3 id="feat-0008-009---export-lifetime-and-resource-limits">FEAT-0008-009 - Export lifetime and resource limits</h3>
+<p>An export MUST remain callable until its session ends. Session shutdown or
+disconnect MUST remove that session's exports and release the runtime's
+references to their implementations. Calls on an imported proxy after its
+session ends MUST fail through the existing session failure path. The
+runtime MUST NOT dispose an application-owned implementation merely because
+its export or session ends.</p>
+<p>Each session MUST have a configurable positive limit on its locally created
+exports. The default MUST be finite and documented. The limit MUST apply
+independently to exports created by each peer. Invalid configured limits MUST
+fail explicitly. Reserving an export MUST be
+atomic with respect to the limit and concurrent registrations. Exhaustion
+MUST fail the producing call explicitly without a successful reference.</p>
+<p>An export whose reference cannot have been sent MUST be removed if result
+encoding or response transmission fails. If the exporter cannot determine
+whether the reference was sent, it MUST retain the export until the session
+ends. Local cancellation or disposal of the originating call MUST NOT
+invalidate a reference that may have been sent. The implementation MUST NOT
+reuse a live export's target for a different implementation.</p>
+<p><strong>Security:</strong> A finite per-session limit bounds runtime-held implementation
+references even when a peer repeatedly requests new exports. Export lookup
+MUST be scoped to the current session. Applications remain responsible for
+any resources held outside the binding runtime.</p>
+<p><strong>Acceptance:</strong> Tests cover limit configuration, concurrent
+exhaustion, independent sessions and peers, encoding and send failures,
+ambiguous sends, cancellation races, disconnect, shutdown, and calls through
+old proxies. Tests verify that targets are not reused across sessions during
+the exporter process lifetime and that cleanup does not dispose application
+instances.</p>
+<h2 id="design">Design</h2>
+<p>The optional bindings project owns concrete CBOR serialization. The raw runtime
+and protocol remain serializer-neutral. Binding types and extensions use the
+<code>Mauve.Rpc.Bindings</code> namespace. The raw session stays in <code>Mauve.Rpc</code>.
+See ADR-005 for payload schemas and lifecycle tradeoffs.</p>
+<p>The reference is a typed result value, not a new message type or a global
+interface binding. It uses the existing <code>arguments</code> CBOR payload and final
+response rules. The importer validates it against compile-time metadata and
+creates a generated proxy without an additional discovery round trip.</p>
+<pre><code class="lang-csharp">[RpcInterface(&quot;example.tools&quot;, version: 1)]
+public interface ITools
+{
+    Task&lt;string&gt; GetName();
+}
+
+[RpcInterface(&quot;example.moretools&quot;, version: 2)]
+public interface IMoreTools
+{
+    Task&lt;ITools&gt; CreateTools();
+}
+</code></pre>
+<p>The returned proxy calls the specific <code>ITools</code> instance returned by that
+invocation. A long-running method exposes the same result through its call
+handle's completion.</p>
+<p>Interface arguments, interfaces nested in data, interface-valued progress,
+explicit reference release, and cross-session reference transfer are not
+supported. The export target is session-local and has no stability guarantee
+across sessions. Raw requests can address an export, so application
+authorization cannot depend on callers having used generated proxies.</p>
+<p><code>RpcOptions.MaxInterfaceExports</code> bounds the exports each session creates. The
+default is 1024 and a non-positive value fails option validation. Exhaustion
+fails the producing call with status 503 and no reference. Targets come from a
+process-wide counter and are never reused. An export is removed when its
+session completes; the runtime never disposes application instances. If the
+exporter cannot prove the response was not written, it keeps the export until
+the session ends.</p>
+<h2 id="metrics-impact">Metrics Impact</h2>
+<p><strong>Instruments:</strong> none - tasks, explicit exceptions and flow counters expose outcomes.</p>
+<p><strong>Emission points:</strong> none.</p>
+<p><strong>Tags:</strong> none.</p>
+<p><strong>Privacy:</strong> No payloads or authorization values are logged.</p>
+<p><strong>Dashboards:</strong> none.</p>
+<p><strong>Tests:</strong> none for metrics.</p>
+<h2 id="verification">Verification</h2>
+<p>See the <a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Bindings.Tests/BindingTests.cs">binding tests</a>,
+<a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Bindings.Tests/LongBindingTests.cs">long-running tests</a>,
+<a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Generators.Tests/GeneratorTests.cs">generator tests</a>
+and <a href="../validation-gaps.html">validation ledger</a>. Follow the
+<a href="../internals/contributing.html#local-verification">local verification procedure</a> to publish
+and execute the NativeAOT smoke host. It exercises cross-assembly negotiation,
+generated DTO codecs, reverse calls, ordered progress and explicit cancellation,
+interface-valued results (including a reverse call and a long-running result),
+then verifies real CLI exchanges. A successful publish or source declaration
+does not establish that the executable ran or passed. The merged version
+requires a fresh test run and native execution.</p>
+<h2 id="diagrams">Diagrams</h2>
+<pre><code class="lang-text">contract -&gt; source generator -&gt; proxy + dispatcher + codecs
+peer A proxy -- queryinterface / req --&gt; peer B registered implementation
+             &lt;-- not / crs / res -----
+</code></pre>
+<pre><code class="lang-text">importer                                  exporter
+IMoreTools proxy -- CreateTools --------&gt; IMoreTools implementation
+                 &lt;-- reference --------- export: target -&gt; ITools instance
+ITools proxy     -- target/method -------&gt; generated ITools dispatcher
+                 &lt;-- result ------------- same ITools instance
+</code></pre>
+<p>Either peer can be the importer or exporter. Both references and routes are
+valid only within their session.</p>
+
+</article>
+
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          Mauve.Rpc documentation
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

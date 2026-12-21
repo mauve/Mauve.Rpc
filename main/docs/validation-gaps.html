@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Validation methods and gaps | Mauve.Rpc </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Validation methods and gaps | Mauve.Rpc ">
+      
+      
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="../toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="Mauve.Rpc">
+            Mauve.Rpc
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="validation-methods-and-gaps">Validation methods and gaps</h1>
+
+<p>This editable ledger lists how each active requirement is checked. Add at
+least one row for <strong>every active requirement</strong> in <code>docs/Requirements/</code>,
+including requirements with automated tests. This file is yours to edit;
+bundle updates do not overwrite it.</p>
+<p>The ledger describes validation methods. It does not record that a test ran
+or passed. Use test-run reports and the evidence matrix to review actual
+outcomes. Follow the <a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/governance.md">installed Governance policy</a>.
+The merged flow-ID and string-trace layout, updated test metadata, and bindings
+require fresh verification; earlier branch results do not prove the merge.</p>
+<table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Validation method</th>
+<th>Evidence or procedure</th>
+<th>Owner</th>
+<th>Validation targets</th>
+<th>Prerequisites</th>
+<th>Gap or waiver details</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FEAT-0001-012</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Protocol.Tests/MessageReaderTests.cs">MessageReaderTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>.NET SDK</td>
+<td>None</td>
+</tr>
+<tr>
+<td>FEAT-0001-013</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Protocol.Tests/MessageReaderTests.cs">MessageReaderTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>.NET SDK</td>
+<td>None</td>
+</tr>
+<tr>
+<td>FEAT-0001-016</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Protocol.Tests/MessageReaderTests.cs">MessageReaderTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>.NET SDK</td>
+<td>None</td>
+</tr>
+<tr>
+<td>FEAT-0001-017</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Protocol.Tests/MessageReaderTests.cs">MessageReaderTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>.NET SDK</td>
+<td>None</td>
+</tr>
+<tr>
+<td>FEAT-0001-018</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Protocol.Tests/MessageReaderTests.cs">MessageReaderTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>.NET SDK</td>
+<td>None</td>
+</tr>
+<tr>
+<td>FEAT-0001-019</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Protocol.Tests/MessageWriterTests.cs">MessageWriterTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>.NET SDK</td>
+<td>None</td>
+</tr>
+<tr>
+<td>FEAT-0001-020</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Protocol.Tests/MessageWriterTests.cs">MessageWriterTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>.NET SDK</td>
+<td>None</td>
+</tr>
+<tr>
+<td>FEAT-0001-021</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Protocol.Tests/MessageReaderTests.cs">MessageReaderTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>.NET SDK</td>
+<td>Recheck all five types after merge</td>
+</tr>
+<tr>
+<td>FEAT-0001-022</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Protocol.Tests/MessageReaderTests.cs">MessageReaderTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>.NET SDK</td>
+<td>Recheck merged reader tests</td>
+</tr>
+<tr>
+<td>FEAT-0001-022</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Protocol.Tests/MessageWriterTests.cs">MessageWriterTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>.NET SDK</td>
+<td>Recheck merged writer tests</td>
+</tr>
+<tr>
+<td>FEAT-0002-001</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Protocol.Tests/MessageReaderFuzzTests.cs">MessageReaderFuzzTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>.NET SDK</td>
+<td>None</td>
+</tr>
+<tr>
+<td>FEAT-0002-001</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Protocol.Tests/PushParserFuzzTests.cs">PushParserFuzzTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>.NET SDK</td>
+<td>None</td>
+</tr>
+<tr>
+<td>FEAT-0003-001</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Protocol.Tests/PushParserTests.cs">PushParserTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>.NET SDK</td>
+<td>None</td>
+</tr>
+<tr>
+<td>FEAT-0003-002</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Protocol.Tests/PushParserTests.cs">PushParserTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>.NET SDK</td>
+<td>None</td>
+</tr>
+<tr>
+<td>FEAT-0003-003</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Protocol.Tests/PushParserTests.cs">PushParserTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>.NET SDK</td>
+<td>None</td>
+</tr>
+<tr>
+<td>FEAT-0003-004</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Protocol.Tests/PushParserTests.cs">PushParserTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>.NET SDK</td>
+<td>None</td>
+</tr>
+<tr>
+<td>FEAT-0004-001</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Tests/TransportTests.cs">TransportTests</a>, <a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Tests/LifecycleConcurrencyTests.cs">LifecycleConcurrencyTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>.NET SDK</td>
+<td>None</td>
+</tr>
+<tr>
+<td>FEAT-0004-002</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Tests/TransportTests.cs">TransportTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>Loopback TCP</td>
+<td>None</td>
+</tr>
+<tr>
+<td>FEAT-0004-003</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Tests/TransportTests.cs">TransportTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>Unix-domain socket support</td>
+<td>Unsupported platforms are unavailable, not passing</td>
+</tr>
+<tr>
+<td>FEAT-0004-004</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Tests/SessionFactoryTests.cs">SessionFactoryTests</a>, <a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Tests/TransportTests.cs">TransportTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>.NET SDK</td>
+<td>None</td>
+</tr>
+<tr>
+<td>FEAT-0005-001</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Tests/RpcTests.cs">RpcTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>.NET SDK</td>
+<td>None</td>
+</tr>
+<tr>
+<td>FEAT-0005-002</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Tests/RpcTests.cs">RpcTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>Loopback TCP</td>
+<td>None</td>
+</tr>
+<tr>
+<td>FEAT-0005-003</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Tests/RpcTests.cs">RpcTests</a>, <a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Tests/LifecycleConcurrencyTests.cs">LifecycleConcurrencyTests</a>, <a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Tests/LongRunningTests.cs">LongRunningTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>Loopback TCP</td>
+<td>Includes EOF cleanup cancellation and sequential capacity recovery</td>
+</tr>
+<tr>
+<td>FEAT-0005-004</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Tests/BidirectionalTests.cs">BidirectionalTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>Loopback TCP; native procedure also exercises reverse requests</td>
+<td>None</td>
+</tr>
+<tr>
+<td>FEAT-0005-005</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Tests/LongRunningTests.cs">LongRunningTests</a>, <a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Tests/BidirectionalTests.cs">BidirectionalTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>Loopback TCP</td>
+<td>None</td>
+</tr>
+<tr>
+<td>FEAT-0005-006</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Tests/LongRunningTests.cs">LongRunningTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>Loopback TCP</td>
+<td>None</td>
+</tr>
+<tr>
+<td>FEAT-0005-007</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Tests/LongRunningTests.cs">LongRunningTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>Loopback TCP</td>
+<td>Includes failed-flow retirement after delivery stops on disposal and disconnect</td>
+</tr>
+<tr>
+<td>FEAT-0005-008</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Tests/SessionFactoryTests.cs">SessionFactoryTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>Loopback TCP</td>
+<td>None</td>
+</tr>
+<tr>
+<td>FEAT-0005-009</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Tests/SessionFactoryTests.cs">SessionFactoryTests</a>, <a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Bindings.Tests/ReconnectBindingTests.cs">ReconnectBindingTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>Loopback TCP</td>
+<td>None</td>
+</tr>
+<tr>
+<td>FEAT-0006-001</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Cli.Tests/CliTests.cs">CliTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>Built executable; TCP and Unix sockets</td>
+<td>None</td>
+</tr>
+<tr>
+<td>FEAT-0006-002</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Cli.Tests/CliTests.cs">CliTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>.NET SDK</td>
+<td>None</td>
+</tr>
+<tr>
+<td>FEAT-0006-003</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Cli.Tests/CliTests.cs">CliTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>NativeAOT verification also requires the README procedure and native toolchain</td>
+<td>JIT runs alone do not prove native execution</td>
+</tr>
+<tr>
+<td>FEAT-0007-001</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Tests/DistributedTracingTests.cs">DistributedTracingTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>.NET SDK</td>
+<td>The full W3C string-vector and invalid-context matrix remains incomplete</td>
+</tr>
+<tr>
+<td>FEAT-0007-002</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Tests/DistributedTracingTests.cs">DistributedTracingTests</a>; <a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Smoke/Program.cs">NativeAOT smoke host</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>.NET SDK; native verification also requires the README procedure and NativeAOT toolchain</td>
+<td>Native smoke verifies automatic raw propagation and sampled parentage; typed AOT and full ambient-context matrices remain incomplete</td>
+</tr>
+<tr>
+<td>FEAT-0007-003</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Tests/DistributedTracingTests.cs">DistributedTracingTests</a>; <a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Smoke/Program.cs">NativeAOT smoke host</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>Loopback TCP; native verification also requires the README procedure and NativeAOT toolchain</td>
+<td>Native smoke verifies sampled remote parentage; the full execution-context restoration matrix remains incomplete</td>
+</tr>
+<tr>
+<td>FEAT-0007-004</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Tests/DistributedTracingTests.cs">DistributedTracingTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>Loopback TCP</td>
+<td>Concurrency, reverse requests, failures, cancellation, late replies, and shutdown remain incomplete</td>
+</tr>
+<tr>
+<td>FEAT-0007-005</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Tests/DistributedTracingTests.cs">DistributedTracingTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>Loopback TCP</td>
+<td>The complete explicit and automatic response-correlation matrix remains incomplete</td>
+</tr>
+<tr>
+<td>FEAT-0007-006</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Tests/DistributedTracingTests.cs">DistributedTracingTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>.NET SDK</td>
+<td>Complete listener/exporter-installation and transmitted-header coverage remains incomplete</td>
+</tr>
+<tr>
+<td>FEAT-0008-001</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Bindings.Tests/BindingTests.cs">BindingTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>.NET SDK; loopback TCP</td>
+<td>Recheck after merge</td>
+</tr>
+<tr>
+<td>FEAT-0008-002</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Generators.Tests/GeneratorTests.cs">GeneratorTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>.NET SDK</td>
+<td>Includes shared DTO graph output bounds, fingerprint compatibility and compiler complexity limits</td>
+</tr>
+<tr>
+<td>FEAT-0008-003</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Bindings.Tests/BindingTests.cs">BindingTests</a>, <a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Generators.Tests/GeneratorTests.cs">GeneratorTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>.NET SDK; native procedure requires a NativeAOT toolchain</td>
+<td>JIT runs alone do not prove native execution</td>
+</tr>
+<tr>
+<td>FEAT-0008-004</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Bindings.Tests/BindingTests.cs">BindingTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>.NET SDK; loopback TCP</td>
+<td>Recheck after merge</td>
+</tr>
+<tr>
+<td>FEAT-0008-005</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Bindings.Tests/LongBindingTests.cs">LongBindingTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>.NET SDK; loopback TCP</td>
+<td>Includes queued progress, cancellation before dispatch, repeated cancellation and flow-ID reuse races</td>
+</tr>
+<tr>
+<td>FEAT-0008-006</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Generators.Tests/GeneratorTests.cs">GeneratorTests</a>, <a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Bindings.Tests/InterfaceResultTests.cs">InterfaceResultTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>.NET SDK; loopback TCP</td>
+<td>Task, ValueTask, RpcCall, nullability, invalid contracts and fingerprint changes</td>
+</tr>
+<tr>
+<td>FEAT-0008-007</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Bindings.Tests/InterfaceResultTests.cs">InterfaceResultTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>.NET SDK; loopback TCP</td>
+<td>Distinct implementations and progress results over loopback; option propagation and concurrent-call matrices remain incomplete</td>
+</tr>
+<tr>
+<td>FEAT-0008-008</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Bindings.Tests/InterfaceResultTests.cs">InterfaceResultTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>.NET SDK; loopback TCP</td>
+<td>Reference field/target validation; the full per-field mismatch and older-peer matrix remains incomplete</td>
+</tr>
+<tr>
+<td>FEAT-0008-009</td>
+<td>portable automated</td>
+<td><a href="https://github.com/mauve/Mauve.Rpc/blob/286bf604fef3a942f9183d3dd8f1fa1d73a38608/tests/Mauve.Rpc.Bindings.Tests/InterfaceResultTests.cs">InterfaceResultTests</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>.NET SDK; loopback TCP</td>
+<td>Limit exhaustion and session-end behavior; concurrent exhaustion and ambiguous-send races remain incomplete</td>
+</tr>
+<tr>
+<td>FEAT-0008-001</td>
+<td>environment-gated automated</td>
+<td><a href="internals/contributing.html#local-verification">NativeAOT smoke procedure</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>NativeAOT compiler/linker toolchain; supported RID; TCP and Unix sockets</td>
+<td>Execute the published smoke host; publish alone is not evidence</td>
+</tr>
+<tr>
+<td>FEAT-0008-002</td>
+<td>environment-gated automated</td>
+<td><a href="internals/contributing.html#local-verification">NativeAOT smoke procedure</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>NativeAOT compiler/linker toolchain; supported RID; TCP and Unix sockets</td>
+<td>Exercises generated registration from a separate contract assembly</td>
+</tr>
+<tr>
+<td>FEAT-0008-003</td>
+<td>environment-gated automated</td>
+<td><a href="internals/contributing.html#local-verification">NativeAOT smoke procedure</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>NativeAOT compiler/linker toolchain; supported RID; TCP and Unix sockets</td>
+<td>Exercises generated DTO codecs in the published executable</td>
+</tr>
+<tr>
+<td>FEAT-0008-004</td>
+<td>environment-gated automated</td>
+<td><a href="internals/contributing.html#local-verification">NativeAOT smoke procedure</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>NativeAOT compiler/linker toolchain; supported RID; TCP and Unix sockets</td>
+<td>Exercises reverse calls in the published executable</td>
+</tr>
+<tr>
+<td>FEAT-0008-005</td>
+<td>environment-gated automated</td>
+<td><a href="internals/contributing.html#local-verification">NativeAOT smoke procedure</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>NativeAOT compiler/linker toolchain; supported RID; TCP and Unix sockets</td>
+<td>Exercises ordered progress and cooperative cancellation</td>
+</tr>
+<tr>
+<td>FEAT-0008-006</td>
+<td>environment-gated automated</td>
+<td><a href="internals/contributing.html#local-verification">NativeAOT smoke procedure</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>NativeAOT compiler/linker toolchain; supported RID; TCP and Unix sockets</td>
+<td>Exercises interface-valued results in the published executable</td>
+</tr>
+<tr>
+<td>FEAT-0008-007</td>
+<td>environment-gated automated</td>
+<td><a href="internals/contributing.html#local-verification">NativeAOT smoke procedure</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>NativeAOT compiler/linker toolchain; supported RID; TCP and Unix sockets</td>
+<td>Exercises interface-valued results in the published executable</td>
+</tr>
+<tr>
+<td>FEAT-0008-008</td>
+<td>environment-gated automated</td>
+<td><a href="internals/contributing.html#local-verification">NativeAOT smoke procedure</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>NativeAOT compiler/linker toolchain; supported RID; TCP and Unix sockets</td>
+<td>Exercises interface-valued results in the published executable</td>
+</tr>
+<tr>
+<td>FEAT-0008-009</td>
+<td>environment-gated automated</td>
+<td><a href="internals/contributing.html#local-verification">NativeAOT smoke procedure</a></td>
+<td>Maintainers</td>
+<td>portable</td>
+<td>NativeAOT compiler/linker toolchain; supported RID; TCP and Unix sockets</td>
+<td>Exercises interface-valued results in the published executable</td>
+</tr>
+</tbody>
+</table>
+<p>Use one row for each validation method. The method must be one of
+<strong>missing</strong>, <strong>manual</strong>, <strong>portable automated</strong>,
+<strong>environment-gated automated</strong>, or <strong>waived</strong>. List the applicable target
+IDs, or leave the target cell empty when the method applies to every target
+for that requirement.</p>
+<p>Link to the test or procedure. Name any required environment or other
+prerequisite. Keep run results separate from the planned method. A missing
+or unavailable check is a gap, not a pass. A non-C# automated check must
+link to a procedure file in this repository.</p>
+<p>A waiver needs an approver, an owner, a reason, and an expiry. Record
+<code>approver: Name; reason: Explanation; expiry: YYYY-MM-DD</code> in the final
+column. A waiver accepts a gap; it does not turn the requirement into a
+passing test.</p>
+<p>The source declaration check validates the ledger but does not combine it
+with test-run reports. The evidence matrix can combine the ledger with TRX,
+manual, and procedure reports. It is report-only unless you run it with
+<code>--verify</code>. See the
+<a href="https://github.com/mauve/Mauve.Governance/blob/main/docs/validation-targets.md">Mauve.Governance validation-target guide</a>.</p>
+
+</article>
+
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          Mauve.Rpc documentation
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

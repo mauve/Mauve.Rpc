@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>ADR-004: Activity context across RPC sessions | Mauve.Rpc </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="ADR-004: Activity context across RPC sessions | Mauve.Rpc ">
+      
+      
+      <link rel="icon" href="../../favicon.ico">
+      <link rel="stylesheet" href="../../public/docfx.min.css">
+      <link rel="stylesheet" href="../../public/main.css">
+      <meta name="docfx:navrel" content="../../toc.html">
+      <meta name="docfx:tocrel" content="../../toc.html">
+      
+      <meta name="docfx:rel" content="../../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../../index.html">
+            <img id="logo" class="svg" src="../../logo.svg" alt="Mauve.Rpc">
+            Mauve.Rpc
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="adr-004-activity-context-across-rpc-sessions">ADR-004: Activity context across RPC sessions</h1>
+
+<h2 id="status">Status</h2>
+<p>PARTIAL. The session instrumentation and automatic overloads are implemented;
+the complete behavioral test matrix remains in FEAT-0007.</p>
+<h2 id="context">Context</h2>
+<p><a href="../Requirements/FEAT-0007-Distributed-Tracing.html">FEAT-0007</a> specifies
+connecting distributed traces across RPC participants. The existing message
+format contains a length-prefixed ASCII traceparent. The protocol reader preserves
+ASCII values, while <code>RpcSession.Request</code> requires callers to supply one.
+Responses echo that value. Sessions are bidirectional: either endpoint can
+send requests, including reverse requests from inside a handler.
+<a href="ADR-003-Rpc-Runtime-And-Transports.html">ADR-003</a> describes the runtime boundary,
+correlation, and cancellation behavior.</p>
+<p>Automatically replacing explicit traceparent values would change an existing public
+contract. Starting an Activity without an appropriate remote parent could join
+unrelated traces. Requiring a listener on every participant would break
+context propagation through unobserved intermediaries.</p>
+<h2 id="decision">Decision</h2>
+<p>Implement tracing at the session boundary rather than in protocol readers,
+writers, or transports. A library-owned <code>ActivitySource</code> creates client and
+server Activities with stable, low-cardinality names. Incoming requests use a
+remote parent decoded from the traceparent field. The handler executes with its
+server Activity current, including across awaits. Reverse requests use the same
+outbound mechanism as forward requests.</p>
+<p>Add separate automatic raw and typed request paths. Keep existing explicit-string
+overloads and their wire behavior unchanged. The automatic path writes the
+client Activity context when one is created; otherwise it forwards a usable
+ambient W3C context. If neither exists, it writes an empty string.
+Existing callers must opt into the automatic path to obtain connected client
+spans. Final responses continue to echo the request value and resolve by flow
+ID and per-flow message ID within the outbound ID space. Opposite-direction
+flows use separate ID spaces.</p>
+<p>Interpret valid W3C version <code>00</code> traceparent strings as Activity contexts and
+mark incoming contexts as remote. Zero IDs, unsupported versions, and unusable
+context mean no remote parent; they do not invalidate the RPC. Protocol-layer
+validation and ASCII value preservation remain unchanged. The automatic path
+cannot use a non-W3C Activity as a W3C parent. The variable-length field can
+represent extensions, but future semantics still require runtime support.</p>
+<p>When a valid remote parent is received but <code>ActivitySource.CreateActivity</code>
+returns no Activity, keep its context in a scoped <code>AsyncLocal&lt;ActivityContext?&gt;</code>
+carrier for automatic outgoing calls. This preserves propagation across awaits
+without creating an Activity, requesting data, or bypassing listener sampling.
+Keep <code>Activity.Current</code> empty when the listener declines the server Activity.
+Without a usable remote parent and without an observable server Activity, do
+not manufacture a trace.</p>
+<p>Inbound execution must be isolated from Activities captured during session
+creation or receive-loop execution. In particular, passing a default parent to
+an API that falls back to <code>Activity.Current</code> is not sufficient to guarantee a
+new root. Scope and restore context correctly across asynchronous dispatch,
+capacity rejection, handlerless requests, exceptions, and cancellation.
+Do not let concurrent requests or bidirectional requests share mutable
+Activity state.</p>
+<p>Client spans end when the local request returns, fails, or is canceled.
+Server spans cover dispatch through the response attempt or terminal failure.
+A sent request may retain its correlation slot after local cancellation under
+ADR-003; a late response does not extend or modify its completed client span.
+Do not infer HTTP status semantics for arbitrary RPC status values. Avoid
+exception messages and other sensitive values in telemetry.</p>
+<p>The design propagates traceparent only. It does not automatically transmit
+tracestate or baggage, alter custom headers, install an exporter, or send
+telemetry to a central platform. Applications choose listeners, sampling,
+exporters, and transport protection. Trace context is untrusted and cannot
+authorize a request.</p>
+<h2 id="consequences">Consequences</h2>
+<p>Existing explicit-string callers do not automatically produce connected
+outbound client spans. Adoption requires the new automatic path. This Activity
+proposal does not itself change the wire layout. The earlier unreleased binary
+layout is incompatible with the current string layout and requires migration.</p>
+<p>An unobserved participant can keep a trace connected through the scoped context
+carrier without creating an intermediate span. The design respects listener
+sampling and does not present carried context as an exported span.
+Tracestate-dependent vendor behavior and baggage propagation are not provided.</p>
+<p>Activity creation and context conversion add work and may allocate. The design
+does not add payload copies or dependencies and makes no numeric performance
+claim. NativeAOT and compatibility remain subject to focused verification.
+Tracing metadata excludes credentials, payloads, custom headers, arbitrary
+targets, and raw traceparent values.</p>
+<p>Acceptance conditions and verification status are in
+<a href="../Requirements/FEAT-0007-Distributed-Tracing.html">FEAT-0007</a>. Existing focused
+tests are evidence only for the behaviors they cover, not the complete matrix.</p>
+
+</article>
+
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          Mauve.Rpc documentation
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

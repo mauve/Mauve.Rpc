@@ -94,7 +94,7 @@
 <h1 id="05---long-running-requests">05 - Long-running requests</h1>
 
 <blockquote>
-<p>Source code: <a href="https://github.com/mauve/Mauve.Rpc/tree/b07d220909a2897152fa18187e9cc0e366fd8364/examples/05-LongRunning">examples/05-LongRunning</a></p>
+<p>Source code: <a href="https://github.com/mauve/Mauve.Rpc/tree/286bf604fef3a942f9183d3dd8f1fa1d73a38608/examples/05-LongRunning">examples/05-LongRunning</a></p>
 </blockquote>
 <p>A server handler sends notifications before its final response. The client
 starts the flow with <code>StartRequestAsync</code>, observes ordered notifications and
@@ -104,7 +104,7 @@ sends an explicit cancel, which the server acknowledges with 201.</p>
 <p>A cancel response does not end the flow; notifications can continue until the
 final response. Applications own cancellation authorization and semantics. A
 cancellation token cancels only the local wait. See
-<a href="../../index.html#long-running-requests">long-running requests</a>.</p>
+<a href="../../docs/guides/runtime.html#long-running-requests">long-running requests</a>.</p>
 
 </article>
 

@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>FEAT-0009: RPC session middleware | Mauve.Rpc </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="FEAT-0009: RPC session middleware | Mauve.Rpc ">
+      
+      
+      <link rel="icon" href="../../../favicon.ico">
+      <link rel="stylesheet" href="../../../public/docfx.min.css">
+      <link rel="stylesheet" href="../../../public/main.css">
+      <meta name="docfx:navrel" content="../../../toc.html">
+      <meta name="docfx:tocrel" content="../../../toc.html">
+      
+      <meta name="docfx:rel" content="../../../">
+      
+      
+      
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../../../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../../../index.html">
+            <img id="logo" class="svg" src="../../../logo.svg" alt="Mauve.Rpc">
+            Mauve.Rpc
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="feat-0009-rpc-session-middleware">FEAT-0009: RPC session middleware</h1>
+
+<h2 id="status">Status</h2>
+<p><strong>PLANNED</strong></p>
+<h2 id="capability">Capability</h2>
+<p>Applications can configure middleware for a bidirectional RPC session. The
+middleware can observe request flows and encoded frames, short-circuit inbound
+requests, and map inbound handler exceptions to responses. Applications supply
+the middleware; this feature does not provide a tracing exporter or a built-in
+exception mapper.</p>
+<h2 id="context">Context</h2>
+<p><a href="../FEAT-0005-Rpc-Runtime.html">FEAT-0005</a> owns session behavior, request
+correlation, long-running flows, cancellation, and failure handling.
+<a href="../FEAT-0007-Distributed-Tracing.html">FEAT-0007</a> owns the existing Activity
+instrumentation and traceparent behavior.
+<a href="../FEAT-0008-Generated-Interface-Bindings.html">FEAT-0008</a> owns generated
+dispatch and typed calls. <a href="../../Architecture/ADR-006-Rpc-Session-Middleware.html">ADR-006</a>
+proposes the middleware boundary and records its tradeoffs.</p>
+<p>A <em>flow</em> is one request, its notifications and cancellation attempts, and its
+final response or local failure. Either peer can initiate a flow. <em>Inbound</em>
+and <em>outbound</em> describe the direction of a request relative to one session,
+not the direction of every message in that flow. A <em>frame</em> is the complete
+message buffer passed to or returned by <code>ITransportConnection</code>; it excludes
+transport-specific length prefixes. An observer is application code that
+receives flow or frame events.</p>
+<h2 id="requirements">Requirements</h2>
+<h3 id="feat-0009-001---session-configuration">FEAT-0009-001 - Session configuration</h3>
+<p>An application MUST be able to configure middleware before a session starts
+processing traffic. The same capability MUST apply to <code>RpcSession</code>,
+sessions established by <code>RpcSessionFactory</code>, and accepted sessions. Accepted sessions MUST
+use their configured pipeline during session initialization, including
+outbound requests sent by initialization. A session's middleware configuration
+MUST remain fixed for its lifetime. With no middleware configured, existing
+session behavior MUST remain unchanged.</p>
+<p><strong>Security:</strong> Middleware configuration MUST be local to the session. A peer
+MUST NOT be able to install or change middleware through a wire message.</p>
+<p><strong>Acceptance:</strong> Planned tests configure each session entry point, including an
+initialization request. They check that sessions do not share configuration
+unless the application supplies it and that an empty pipeline preserves
+existing request and failure behavior.</p>
+<h3 id="feat-0009-002---inbound-request-pipeline">FEAT-0009-002 - Inbound request pipeline</h3>
+<p>The session MUST invoke inbound middleware in registration order around
+generated dispatch and the raw fallback handler. Middleware that invokes the
+next stage MUST observe its completion before its own completion. A stage MUST
+NOT invoke its next stage more than once for the same request. Middleware MAY
+short-circuit an inbound request by sending its final response without invoking
+the next stage. A stage that returns without a final response MUST use the
+existing missing-response failure behavior.</p>
+<p>The pipeline MUST run outside the receive loop. It MUST permit a handler or
+middleware stage to await a reverse request. The session MUST retain its
+existing final-response, notification ordering, correlation, capacity, and
+shutdown rules.</p>
+<p><strong>Security:</strong> Short-circuit responses MUST pass the same status, payload,
+correlation, and size validation as handler responses. Middleware MUST NOT
+grant access merely because a peer supplied a target or other metadata.</p>
+<p><strong>Acceptance:</strong> Planned tests verify registration and unwind order, rejection
+of a second next-stage invocation, short-circuiting, missing responses, reverse
+requests, generated dispatch, and raw fallback. Tests exercise concurrent flows
+and the single-final-response rule.</p>
+<h3 id="feat-0009-003---bidirectional-flow-observation">FEAT-0009-003 - Bidirectional flow observation</h3>
+<p>An application MUST be able to observe inbound and outbound flow lifecycles
+without intercepting request handling. Flow events MUST identify the local
+request direction and flow ID. Events for cancellation messages MUST also
+identify the per-flow message ID. Events MUST distinguish request start,
+notification, cancellation request, cancellation response, final response,
+local cancellation, failure, and local flow completion. Events MUST
+distinguish messages sent from messages received. The observer MUST receive
+events for each flow in the order the session records them.</p>
+<p>Flow events for received messages MUST describe messages accepted for a
+correlated flow, not stale or unmatched messages. A final response event MUST
+NOT imply that accepted notification callbacks have finished. A local
+cancellation event MUST NOT imply that the remote flow ended or that a wire
+cancellation was sent. For an outbound flow, local completion MUST follow
+completion of accepted notification delivery or its failure. For an inbound
+flow, local completion MUST follow request-stage completion. The session MUST
+NOT claim to observe cancellation of a wait performed outside the session API.</p>
+<p><strong>Security:</strong> Flow IDs are session-local correlation values, not identities or
+authorization evidence. Flow observation MUST NOT implicitly log or export
+request metadata or contents.</p>
+<p><strong>Acceptance:</strong> Planned tests cover both request directions, equal IDs in
+opposite directions, generated and raw calls, notifications, repeated
+cancellation attempts, final-response races, local cancellation, failed
+notification delivery, and unmatched messages. They verify the distinction
+between a final response and local delivery completion. Tests verify per-flow
+event ordering without assuming a global order across concurrent flows.</p>
+<h3 id="feat-0009-004---encoded-frame-observation">FEAT-0009-004 - Encoded frame observation</h3>
+<p>An application MUST be able to opt in to observing complete inbound and
+outbound frames. Frame observation MUST be disabled by default. An inbound
+frame event MUST describe a frame returned by the transport, including a frame
+that the message reader later rejects. An outbound attempt event MUST describe
+the encoded frame submitted to the transport. Each attempt MUST have a
+corresponding outcome that distinguishes successful send, cancellation before
+transmission, and other failure. A successful send MUST NOT be described as
+remote receipt.</p>
+<p>Frame access MUST be read-only for observers. The frame contract MUST state the
+valid access lifetime and whether an observer must copy bytes for later use.
+An observer MUST NOT be able to alter bytes used by the session. Inbound frame
+events MUST preserve transport receive order. The contract MUST NOT represent
+the observation order of concurrent outbound attempts as transport send order.</p>
+<p><strong>Security:</strong> Frames can contain authorization, headers, payloads, and trace
+identifiers. The runtime MUST NOT log or export frame contents automatically.
+Applications that enable frame observation are responsible for protecting and
+redacting retained data.</p>
+<p><strong>Acceptance:</strong> Planned tests compare observed bytes with the buffers at the
+transport boundary for requests, responses, notifications, cancellation
+messages, and malformed inbound frames. Tests distinguish send outcomes,
+exercise concurrent sends, and verify that observer access cannot change
+transmitted or parsed bytes.</p>
+<h3 id="feat-0009-005---bounded-observation-and-failure">FEAT-0009-005 - Bounded observation and failure</h3>
+<p>The session MUST dispatch observer code outside the receive loop. Observer
+work retained by the session MUST have finite event-count and byte bounds.
+Bounds MUST include retained frame data. The session MUST fault when an
+observer queue reaches a bound or an observer throws. The session MUST expose
+that failure through its completion task and fail affected pending work.
+An observer failure after a successful send MUST NOT be reported as proof
+that the frame was not sent. The runtime MUST NOT retry that send.</p>
+<p>When observation remains healthy, each accepted event MUST be delivered once.
+When shutdown or observation failure prevents delivery, the session MUST NOT
+represent the resulting event stream as complete.</p>
+<p>Shutdown MUST signal cancellation to observer work and await the work it
+started. Observers MUST honor cancellation. The session MUST release retained
+observation data after the work completes or is discarded during shutdown.</p>
+<p><strong>Security:</strong> Bounded retention limits memory consumed by untrusted traffic.
+Explicit failure prevents silent loss from being mistaken for a complete wire
+trace. Applications MUST treat observers as trusted code.</p>
+<p><strong>Acceptance:</strong> Planned tests block an observer, exhaust each configured
+bound, and verify session failure and pending-work cleanup. Tests cover an
+observer exception after a successful send, cancellation-aware shutdown,
+and reverse-request progress while an observer is delayed but capacity remains.</p>
+<h3 id="feat-0009-006---exception-mapping">FEAT-0009-006 - Exception mapping</h3>
+<p>Inbound middleware MAY catch an exception from a later request stage and map
+it to one validated final response before a final response has started.
+The middleware MUST report the caught exception through the configured error
+observer. Without an error observer, the session MUST retain the existing
+handler-failure behavior instead of silently mapping the exception. A mapped
+response MUST NOT include exception details unless application middleware
+explicitly supplies them.</p>
+<p>Middleware MUST NOT map session-lifetime cancellation to an ordinary response.
+An exception after a final response has started MUST NOT cause a second
+response. An exception thrown by a mapper or error observer MUST remain
+observable through the existing failure path. Transport and protocol failures
+MUST retain their existing session-failure behavior.</p>
+<p><strong>Security:</strong> The mapper is application-owned and MUST NOT expose secrets or
+internal exception details to an untrusted peer. Mapping MUST NOT bypass
+response validation or authorization checks.</p>
+<p><strong>Acceptance:</strong> Planned tests cover a mapped handler exception, an absent or
+throwing error observer, a throwing mapper, session cancellation, a failure
+after a final response starts, and send or protocol failure. Tests verify the
+reported original exception, response status and payload, and absence of a
+second final response.</p>
+<h3 id="feat-0009-007---compatibility-and-existing-tracing">FEAT-0009-007 - Compatibility and existing tracing</h3>
+<p>Middleware MUST apply to requests initiated by either peer. Existing public
+callers MUST remain source and binary compatible. The middleware feature MUST
+NOT change the wire format or require a concrete serializer. The feature MUST
+preserve the existing explicit traceparent and Activity contracts. It MUST
+remain compatible with NativeAOT without runtime code generation or
+metadata-dependent reflection.</p>
+<p><strong>Security:</strong> Existing message validation and per-direction limits MUST apply
+when middleware is enabled. Middleware MUST NOT automatically copy
+authorization into responses or telemetry.</p>
+<p><strong>Acceptance:</strong> Planned compatibility tests exercise existing callers and
+traceparent behavior with no middleware and with middleware enabled. Planned
+NativeAOT execution exercises configured middleware on an actual bidirectional
+exchange. Tests verify existing limits and response authorization behavior.</p>
+<h2 id="design">Design</h2>
+<h3 id="scope-and-dependencies">Scope and dependencies</h3>
+<p>The proposed design has an ordered inbound request pipeline and separate
+observation hooks for flow events and frames. Observation is not itself a
+second request pipeline. Both peers use the same session semantics.</p>
+<p>The exact public types and registration syntax are not fixed here. They must
+allow configuration before traffic begins without changing existing
+constructor signatures or their meaning. Server configuration must be
+available before <code>OnSessionAsync</code> runs. Middleware instances can be invoked
+concurrently; applications must make shared instances safe for concurrent use.</p>
+<p>Frame observers see RPC message buffers, not TCP or Unix framing prefixes.
+An asynchronous observer may require a bounded snapshot to isolate the
+session's bytes and preserve their lifetime. The implementation must account
+for that memory in its byte bound. No numerical performance claim is made.</p>
+<p>Exception mapping handles an exception within the inbound pipeline. The active
+runtime requirement currently specifies a reported exception and safe 500 for
+a handler failure. Promotion must resolve whether the mapped case requires a
+narrow amendment to <a href="../FEAT-0005-Rpc-Runtime.html#feat-0005-002---concurrent-correlation-and-dispatch">FEAT-0005-002</a>.
+Until then, the active requirement remains unchanged.</p>
+<h3 id="configuration-and-diagnostics">Configuration and diagnostics</h3>
+<p>No observers are installed by default. Configured observation limits must be
+finite and validated before the session starts. Invalid configuration must
+fail explicitly. Observer failures use session completion and pending-work
+failure; this proposal adds no logging provider or diagnostic event code.
+Applications own observer scheduling, storage, and redaction beyond the
+bounded work performed by the session.</p>
+<h2 id="implementation-plan">Implementation Plan</h2>
+<ol>
+<li>Resolve the proposed architecture and active-requirement interaction before
+promoting behavior. Design a compatible pre-start registration API.</li>
+<li>Implement the inbound pipeline and bounded observation boundary without
+blocking the receive loop or changing existing tracing and correlation.</li>
+<li>Add focused behavioral and compatibility tests, applicable NativeAOT
+execution, feature traceability, and validation-ledger entries.</li>
+<li>Promote implemented requirements with their tests and evidence; leave any
+unimplemented requirements in <code>Planned/</code>.</li>
+</ol>
+<h2 id="metrics-impact">Metrics Impact</h2>
+<p><strong>Instruments:</strong> none - application observers own their telemetry.</p>
+<p><strong>Emission points:</strong> none for metrics. Configured observers receive flow or
+frame events at the specified boundaries.</p>
+<p><strong>Tags:</strong> none are added by the runtime.</p>
+<p><strong>Privacy:</strong> Frames and request context can contain secrets and sensitive
+application data. Observation is opt-in and does not imply safe storage.</p>
+<p><strong>Dashboards:</strong> Applications own any dashboards and exporters.</p>
+<p><strong>Tests:</strong> Planned tests check that the runtime does not emit frame contents
+or request metadata to logs or telemetry by default.</p>
+<h2 id="verification">Verification</h2>
+<p>The acceptance cases above are planned, not observed test evidence.
+Implementation requires behavioral tests and traceability under the
+<a href="../README.html">feature lifecycle</a>, plus the applicable
+<a href="../../validation-targets.html">validation targets</a>. NativeAOT-sensitive
+behavior requires execution of a published native executable.</p>
+<h2 id="diagrams">Diagrams</h2>
+<pre><code class="lang-mermaid">flowchart LR
+    Caller[Local caller] --&gt; Outbound[Outbound flow] --&gt; OutFrame[Outbound frame]
+    InFrame[Inbound frame] --&gt; Parser[Message parser] --&gt; Pipeline[Inbound middleware pipeline]
+    Pipeline --&gt; Dispatch[Dispatch]
+    Dispatch --&gt; Generated[Generated dispatch]
+    Dispatch --&gt; Raw[Raw fallback handler]
+    Outbound -.-&gt; FlowObserver[Flow observer]
+    Pipeline -.-&gt; FlowObserver
+    OutFrame -.-&gt; FrameObserver[Frame observer]
+    InFrame -.-&gt; FrameObserver
+</code></pre>
+<p>Both sides can initiate a flow. Observation events do not imply peer receipt.</p>
+
+</article>
+
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          Mauve.Rpc documentation
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

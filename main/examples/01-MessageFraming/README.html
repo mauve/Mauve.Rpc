@@ -94,7 +94,7 @@
 <h1 id="01---message-framing">01 - Message framing</h1>
 
 <blockquote>
-<p>Source code: <a href="https://github.com/mauve/Mauve.Rpc/tree/b07d220909a2897152fa18187e9cc0e366fd8364/examples/01-MessageFraming">examples/01-MessageFraming</a></p>
+<p>Source code: <a href="https://github.com/mauve/Mauve.Rpc/tree/286bf604fef3a942f9183d3dd8f1fa1d73a38608/examples/01-MessageFraming">examples/01-MessageFraming</a></p>
 </blockquote>
 <p>Writes one request message with <code>MessageWriter</code>, reads it back with
 <code>MessageReader</code>, and shows that a truncated frame is rejected. It uses only the
@@ -104,7 +104,7 @@ protocol library and no transport.</p>
 <p>The reader's payloads borrow the frame memory, so keep the frame unchanged
 while using the message. Choose <code>MessageReaderLimits</code> for your application;
 a violation throws <code>FormatException</code>. See the
-<a href="https://github.com/mauve/Mauve.Rpc/blob/b07d220909a2897152fa18187e9cc0e366fd8364/docs/Requirements/FEAT-0001-Message-Format.md">message format</a>.</p>
+<a href="../../docs/Requirements/FEAT-0001-Message-Format.html">message format</a>.</p>
 
 </article>
 
