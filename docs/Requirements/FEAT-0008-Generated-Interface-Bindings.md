@@ -329,7 +329,7 @@ See the [binding tests](../../tests/Mauve.Rpc.Bindings.Tests/BindingTests.cs),
 [long-running tests](../../tests/Mauve.Rpc.Bindings.Tests/LongBindingTests.cs),
 [generator tests](../../tests/Mauve.Rpc.Generators.Tests/GeneratorTests.cs)
 and [validation ledger](../validation-gaps.md). Follow the
-[local verification procedure](../../README.md#local-verification) to publish
+[local verification procedure](../internals/contributing.md#local-verification) to publish
 and execute the NativeAOT smoke host. It exercises cross-assembly negotiation,
 generated DTO codecs, reverse calls, ordered progress and explicit cancellation,
 interface-valued results (including a reverse call and a long-running result),

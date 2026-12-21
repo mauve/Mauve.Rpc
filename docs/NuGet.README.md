@@ -1,6 +1,8 @@
 # Mauve.Rpc NuGet packages
 
-Mauve.Rpc is a .NET 11 bidirectional RPC runtime. Its packages target `net11.0`.
+Mauve.Rpc is a .NET 11 bidirectional RPC runtime for components that share a
+repository and deployment lifecycle, not a general-purpose RPC framework for
+independently deployed services. Its packages target `net11.0`.
 
 Install the runtime and a transport implementation:
 

@@ -9,5 +9,5 @@ here is not enforced until its own validator or required gate exists.
 
 Follow the [runtime compatibility and performance policy](Policies/POL-0001-Runtime-Compatibility-And-Performance.md)
 for .NET 11, NativeAOT and copy avoidance. Add feature requirements and
-MSTest/MTP behavioral tests alongside new functionality. See the root README
-for local verification commands.
+MSTest/MTP behavioral tests alongside new functionality. See the
+[contributor guide](internals/contributing.md) for local verification commands.

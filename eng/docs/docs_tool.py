@@ -222,6 +222,13 @@ def _find_example_sources(source):
     return sorted(found)
 
 
+def _find_docs(source):
+    docs = source / "docs"
+    if not docs.is_dir():
+        return []
+    return sorted(path.relative_to(source).as_posix() for path in docs.rglob("*.md"))
+
+
 def _write(out, relative, content):
     path = out / relative
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -240,17 +247,28 @@ def _root_toc(documents):
     toc = _toc_item("Overview", "index.md")
     if "FEATURES.md" in documents:
         toc += _toc_item("Features", "FEATURES.md")
+    if "docs/guides/runtime.md" in documents:
+        toc += _toc_item("Runtime guide", "docs/guides/runtime.md")
+    if "docs/guides/cli.md" in documents:
+        toc += _toc_item("Diagnostic CLI", "docs/guides/cli.md")
     if "examples/README.md" in documents:
         toc += _toc_item("Examples", "examples/", "  topicHref: examples/README.md\n")
     toc += _toc_item("API", "api/")
     if "CHANGELOG.md" in documents:
         toc += _toc_item("Changelog", "CHANGELOG.md")
+    if "docs/internals/README.md" in documents:
+        toc += _toc_item("Internals", "docs/internals/README.md")
     return toc
 
 
 def _examples_toc(source, documents, staged):
     toc = ""
-    for document in (d for d in documents if d.startswith("examples/")):
+    examples = (d for d in documents if d.startswith("examples/"))
+    for document in sorted(examples, key=lambda d: (
+        0 if d == "examples/README.md" else
+        1 if d.startswith("examples/06-") else
+        3 if d.startswith(("examples/01-", "examples/02-")) else 2, d
+    )):
         title = document
         for line in _read(source / document).split("\n"):
             if line.startswith("# "):
@@ -376,7 +394,8 @@ def stage(args):
     if not source.is_dir() or not llms_template.is_file() or not api_metadata.is_dir():
         raise DocsError("The source directory, llms.txt template and apimd metadata directory must exist.")
 
-    documents = [d for d in ROOT_DOCUMENTS if (source / d).is_file()] + _find_example_readmes(source)
+    documents = ([d for d in ROOT_DOCUMENTS if (source / d).is_file()]
+                 + _find_example_readmes(source) + _find_docs(source))
     if "README.md" not in documents:
         raise DocsError("The documented source has no README.md.")
     staged = {d: "index.md" if d == "README.md" else d for d in documents}
@@ -398,7 +417,7 @@ def stage(args):
     _write(out, "llms.txt", llms)
 
     full = [llms.rstrip(), "", "# Full documentation", "",
-            "The sections below contain the guides, example READMEs, complete example sources and a "
+            "The sections below contain the guides, internals, example READMEs, complete example sources and a "
             f"public API summary for Mauve.Rpc {version}. Links point to {version_base}."]
     for document in documents:
         text = rewriter.rewrite(_read(source / document), document, version_base)

@@ -18,6 +18,8 @@ fail() {
 }
 
 for file in index.html README.md FEATURES.md llms.txt llms-full.txt examples/README.md \
+    docs/guides/runtime.md docs/internals/README.md docs/internals/protocol.md \
+    docs/Requirements/FEAT-0001-Message-Format.md \
     api/Mauve.Rpc.RpcSession.html; do
     [[ -f "$site/$file" ]] || fail "missing $file"
 done
@@ -28,6 +30,9 @@ fi
 grep -q '^# Public API summary' "$site/llms-full.txt" || fail "llms-full.txt has no API summary"
 grep -q '^## Class RpcSession' "$site/llms-full.txt" || fail "llms-full.txt API summary lacks RpcSession"
 grep -q '^## examples/01-MessageFraming/Program.cs' "$site/llms-full.txt" || fail "llms-full.txt lacks example sources"
+grep -q '^Source: docs/internals/protocol.md' "$site/llms-full.txt" || fail "llms-full.txt lacks protocol internals"
+[[ -f "$site/docs/internals/protocol.html" ]] || fail "missing rendered protocol internals"
+grep -q 'docs/internals/README.html' "$site/index.html" || fail "overview does not link to internals"
 grep -q 'href="https://github.com/mauve/Mauve.Rpc/tree/[^"]*/examples/01-MessageFraming"' "$site/examples/01-MessageFraming/README.html" \
     || fail "example page lacks a link to its source folder"
 

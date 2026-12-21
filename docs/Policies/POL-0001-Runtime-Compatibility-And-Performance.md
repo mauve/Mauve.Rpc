@@ -51,7 +51,7 @@ or ADRs MUST describe material design choices and verification.
 The [CI workflow](../../.github/workflows/ci.yml) builds the solution with
 warnings treated as errors and publishes and runs the CLI with NativeAOT on
 `linux-x64`. The production projects set `IsAotCompatible`; the
-[local verification instructions](../../README.md#local-verification)
+[local verification instructions](../internals/contributing.md#local-verification)
 give the same commands. These checks cover the built code and the paths
 reached by the CLI smoke run; they do not prove that every public protocol
 API, dependency, or deployment platform works under NativeAOT.
