@@ -11,4 +11,4 @@ dotnet run --project examples/05-LongRunning
 A cancel response does not end the flow; notifications can continue until the
 final response. Applications own cancellation authorization and semantics. A
 cancellation token cancels only the local wait. See
-[long-running requests](../../README.md#long-running-requests).
+[long-running requests](../../docs/guides/runtime.md#long-running-requests).

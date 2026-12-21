@@ -1,42 +1,30 @@
 # Mauve.Rpc features
 
-This guide describes what you can do with Mauve.Rpc, with a runnable example
-for each capability. Commands run from the repository root with the .NET 11
-SDK. Behavior is specified in the [requirements](docs/Requirements/README.md);
-features that are not implemented are listed under [Planned](#planned).
+Mauve.Rpc connects components that share a repository and deployment lifecycle,
+not independently evolving services in a general-purpose RPC ecosystem. This
+guide describes the application-facing capabilities and links to runnable
+examples. Commands run from the repository root with the .NET 11 SDK.
+Features that are not implemented are listed under [Planned](#planned).
 The [API reference](https://mauve.github.io/Mauve.Rpc/latest/api/Mauve.Rpc.html)
 documents every public type.
 
-## Read and write messages
+## Call typed interfaces
 
-`MessageWriter` writes one version 1 message to a stream you own, and
-`MessageReader` reads one complete frame. Payloads can be sized or chunked,
-and limits bound header, payload and message sizes. Invalid or oversized
-input throws `FormatException`.
-
-```csharp
-var limits = new MessageReaderLimits(1_000_000, 16_384, 16, 500_000);
-Message message = new MessageReader(limits).Read(frame);
-```
-
-Read payloads borrow the frame memory, so keep it unchanged while you use the
-message. The first payload is always CBOR `arguments`, which may be empty.
-See the [Message framing example](examples/01-MessageFraming/README.md) and the
-[message format](docs/Requirements/FEAT-0001-Message-Format.md).
-
-## Parse incrementally
-
-`FrameParser`, `HeaderParser` and `MessageParser` accept arbitrary chunks and
-report events to a receiver, so you need not buffer a whole frame. Parsing
-failures return a `ParseError`; receiver exceptions propagate.
+Share an `[RpcInterface]` and any `[RpcDataContract]` DTOs between components.
+A source generator creates proxies, dispatchers and CBOR codecs at build time,
+without reflection. Bind an implementation on one peer and query it from the
+other:
 
 ```csharp
-var parser = new MessageParser(limits, receiver);
-ParseResult result = parser.Parse(chunk);
+session.BindInterface<ITools>(new Tools());
+ITools tools = await peer.QueryInterfaceAsync<ITools>(token);
 ```
 
-See the [Incremental parsing example](examples/02-IncrementalParsing/README.md)
-and the [push-parsing requirements](docs/Requirements/FEAT-0003-Push-Parsing.md).
+Both sides must agree on the interface ID, version and schema. A call returning
+`RpcCall<TResult, TProgress>` supports typed progress and cancellation; remote
+failures throw `RpcRemoteException`. Negotiation is not authorization. See the
+[generated bindings example](examples/06-GeneratedBindings/README.md) and
+[runtime guide](docs/guides/runtime.md#generated-interface-bindings).
 
 ## Connect over TCP or Unix-domain sockets
 
@@ -97,24 +85,6 @@ wait. Notification queues are bounded; overflow either fails the flow or drops
 notifications and counts them. See the
 [Long-running requests example](examples/05-LongRunning/README.md).
 
-## Call typed interfaces
-
-Declare an `[RpcInterface]` with `[RpcDataContract]` DTOs. A source generator
-creates proxies, dispatchers and CBOR codecs at build time, without reflection.
-Bind an implementation on one peer and query it from the other.
-
-```csharp
-session.BindInterface<ITools>(new Tools());
-ITools tools = await peer.QueryInterfaceAsync<ITools>(token);
-```
-
-Querying negotiates the interface ID, version and schema fingerprint. A call
-returning `RpcCall<TResult, TProgress>` streams typed progress and supports
-cancellation; remote failures throw `RpcRemoteException`. Negotiation is not
-authorization. See the [Generated bindings example](examples/06-GeneratedBindings/README.md),
-the [binding requirements](docs/Requirements/FEAT-0008-Generated-Interface-Bindings.md)
-and its [design record](docs/Architecture/ADR-005-Generated-Interface-Bindings.md).
-
 ## Trace requests
 
 Requests propagate the current W3C `Activity` context, and servers start
@@ -144,7 +114,7 @@ dotnet run --project src/Mauve.Rpc.Cli -- client tcp://127.0.0.1:8080/ /hello
 ```
 
 See the [Diagnostic CLI example](examples/09-DiagnosticCli/README.md) and the
-[CLI requirements](docs/Requirements/FEAT-0006-Diagnostic-Cli.md).
+[CLI guide](docs/guides/cli.md).
 
 ## Publish with NativeAOT
 
@@ -169,3 +139,6 @@ it is not implemented. Native integration for typed CLI arguments is also
 
 The [examples index](examples/README.md) lists every runnable sample.
 `scripts/verify-examples.sh` builds, runs and checks them.
+
+For framing, parsing, design records and requirements, see the
+[internals index](docs/internals/README.md).
